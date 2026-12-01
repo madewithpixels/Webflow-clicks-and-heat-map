@@ -1,0 +1,33 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "mwp-interaction-maps",
+	"main": "worker.mjs",
+	"compatibility_date": "2026-09-18",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": {
+		"directory": "./.maps/worker-assets"
+	},
+	"build": {
+		"command": "node webflow/build-worker-assets.mjs",
+		"watch_dir": [
+			"public",
+			"webflow"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "mwp-interaction-maps",
+			"database_id": "37ecf7a9-b3e7-4cb7-91a4-c1d8d933a532"
+		}
+	],
+	"triggers": {
+		"crons": [
+			"17 3 * * *"
+		]
+	}
+}

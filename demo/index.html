@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Interaction maps demo | Madewithpixels</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script defer src="/maps.js" data-site="demo" data-estimate-steps="project,scope,timing,result"></script>
+  <script defer src="/demo.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="/">madewithpixels<span>.</span></a>
+    <div class="tools">
+      <label><input type="checkbox" id="collect"> Collect demo interactions</label>
+      <button type="button" id="open-maps">Open overlay</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">Madewithpixels / Interaction maps</p>
+      <h1>Selected work<span>.</span></h1>
+      <p>Explore the folio and try the estimate. Open the overlay to see the seeded activity.</p>
+      <p class="access">Demo passcode <code>mwp-demo-overlay</code></p>
+    </section>
+    <section class="folio" aria-label="Selected projects" data-heatmap-zone="folio">
+      <article class="project">
+        <button type="button" class="art halstead" data-track="project-halstead" data-track-hover="explicit" aria-expanded="false">
+          <span class="tile-mark" aria-hidden="true">HG</span><span class="tile-text">View preview</span>
+        </button>
+        <div class="project-info"><h2>Halstead Glass</h2><p data-preview hidden>Windows, doors and a clearer route to the right product.</p></div>
+      </article>
+      <article class="project">
+        <button type="button" class="art voice" data-track="project-voice-focus" data-track-hover="explicit" aria-expanded="false">
+          <span class="tile-mark" aria-hidden="true">Vf</span><span class="tile-text">View preview</span>
+        </button>
+        <div class="project-info"><h2>Voice Focus</h2><p data-preview hidden>A calm space for exploring voice and identity.</p></div>
+      </article>
+      <article class="project">
+        <button type="button" class="art farmer" data-track="project-farmer-norton" data-track-hover="explicit" aria-expanded="false">
+          <span class="tile-mark" aria-hidden="true">FN</span><span class="tile-text">View preview</span>
+        </button>
+        <div class="project-info"><h2>Farmer Norton</h2><p data-preview hidden>An engineering portfolio built around the work.</p></div>
+      </article>
+    </section>
+    <section class="estimate" id="estimate" data-heatmap-zone="estimate" aria-labelledby="estimate-title">
+      <div>
+        <p class="eyebrow">Project planner</p>
+        <h2 id="estimate-title">Get an estimate<span>.</span></h2>
+        <p>Choose the scope and timing of a sample website project.</p>
+        <button type="button" class="primary" id="start" data-track="estimate-open">Start estimate</button>
+      </div>
+      <form id="estimate-form" hidden>
+        <fieldset data-step="project">
+          <legend tabindex="-1">1. What are you working on?</legend>
+          <label><input name="project" type="radio" value="new" required> A new website</label>
+          <label><input name="project" type="radio" value="update" required> An update to an existing site</label>
+        </fieldset>
+        <fieldset data-step="scope" hidden disabled>
+          <legend tabindex="-1">2. How large is the site?</legend>
+          <label><input name="scope" type="radio" value="one" required> A single page</label>
+          <label><input name="scope" type="radio" value="many" required> Several pages</label>
+        </fieldset>
+        <fieldset data-step="timing" hidden disabled>
+          <legend tabindex="-1">3. When do you want to launch?</legend>
+          <label><input name="timing" type="radio" value="soon" required> In the next few months</label>
+          <label><input name="timing" type="radio" value="flexible" required> The schedule is flexible</label>
+        </fieldset>
+        <div data-step="result" hidden>
+          <h3 tabindex="-1">Your starting range</h3>
+          <p id="range"></p>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="back" data-track="estimate-back" hidden>Back</button>
+          <button type="submit" class="primary" id="next" data-track="estimate-next">Next</button>
+          <button type="button" id="restart" data-track="estimate-restart" hidden>Start again</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <footer>Madewithpixels</footer>
+</body>
+</html>

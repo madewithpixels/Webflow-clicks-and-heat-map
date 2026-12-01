@@ -1,0 +1,136 @@
+{
+  "mwp-staging": {
+    "origins": [
+      "https://madewithpixels-dev.webflow.io"
+    ],
+    "pages": {
+      "/": {
+        "zones": [
+          "folio"
+        ],
+        "events": {
+          "click": [
+            "project-farmer-norton",
+            "project-shepherd-machinery",
+            "project-halstead-glass",
+            "project-travel-ledger",
+            "project-origin-global",
+            "project-shogun-nutrients",
+            "project-dolphin-dynamics",
+            "project-ay-pe",
+            "project-continuum-group",
+            "project-marek-wojciechowski",
+            "project-futura",
+            "project-jessop-financial-planning",
+            "project-erich-kadow",
+            "project-now-then-magazine",
+            "project-fairness-on-the-83",
+            "project-opus-independents",
+            "project-guild-of-st-george",
+            "project-writing-sheffield",
+            "project-trading-histories",
+            "project-coronation-street-the-tour",
+            "project-oxford-castle",
+            "project-kent-life",
+            "project-the-antonine-wall",
+            "project-creswell-crags",
+            "project-black-cat-white-cat",
+            "project-mustt-audio",
+            "project-club-60",
+            "project-dionne-bromfield",
+            "project-soyo",
+            "project-soyo-live",
+            "project-molly-malones",
+            "project-code",
+            "project-mr-wilsons",
+            "project-ohm",
+            "project-voice-focus",
+            "project-mednet",
+            "project-insight-cbt-partnership",
+            "project-stephen-mcculley",
+            "project-origin-e-commerce",
+            "project-aquaculture"
+          ],
+          "preview": [
+            "project-farmer-norton",
+            "project-shepherd-machinery",
+            "project-halstead-glass",
+            "project-travel-ledger",
+            "project-origin-global",
+            "project-shogun-nutrients",
+            "project-dolphin-dynamics",
+            "project-ay-pe",
+            "project-continuum-group",
+            "project-marek-wojciechowski",
+            "project-futura",
+            "project-jessop-financial-planning",
+            "project-erich-kadow",
+            "project-now-then-magazine",
+            "project-fairness-on-the-83",
+            "project-opus-independents",
+            "project-guild-of-st-george",
+            "project-writing-sheffield",
+            "project-trading-histories",
+            "project-coronation-street-the-tour",
+            "project-oxford-castle",
+            "project-kent-life",
+            "project-the-antonine-wall",
+            "project-creswell-crags",
+            "project-black-cat-white-cat",
+            "project-mustt-audio",
+            "project-club-60",
+            "project-dionne-bromfield",
+            "project-soyo",
+            "project-soyo-live",
+            "project-molly-malones",
+            "project-code",
+            "project-mr-wilsons",
+            "project-ohm",
+            "project-voice-focus",
+            "project-mednet",
+            "project-insight-cbt-partnership",
+            "project-stephen-mcculley",
+            "project-origin-e-commerce",
+            "project-aquaculture"
+          ]
+        }
+      },
+      "/estimate": {
+        "zones": [
+          "estimate"
+        ],
+        "events": {
+          "click": [
+            "estimate-next",
+            "estimate-back",
+            "estimate-result",
+            "estimate-book"
+          ],
+          "dwell": [
+            "estimate-next",
+            "estimate-back",
+            "estimate-result",
+            "estimate-book"
+          ],
+          "reach": [
+            "project_type",
+            "website_size",
+            "brand_state",
+            "content_state",
+            "visual_assets",
+            "features",
+            "result"
+          ],
+          "advance": [
+            "project_type",
+            "website_size",
+            "brand_state",
+            "content_state",
+            "visual_assets",
+            "features"
+          ]
+        }
+      }
+    }
+  }
+}

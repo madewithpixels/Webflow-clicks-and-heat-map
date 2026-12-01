@@ -1,0 +1,25 @@
+<!-- Madewithpixels staging. Install in the site footer. -->
+<script>
+(() => {
+  if (location.origin !== 'https://madewithpixels-dev.webflow.io' ||
+      !['/', '/estimate'].includes(location.pathname)) return;
+
+  const api = 'https://mwp-interaction-maps.madewithpixels.workers.dev';
+  const loader = document.createElement('script');
+  loader.src = api + '/maps.js';
+  loader.referrerPolicy = 'no-referrer';
+  loader.dataset.site = 'mwp-staging';
+  loader.dataset.endpoint = api;
+  loader.dataset.estimateSteps = 'project_type,website_size,brand_state,content_state,visual_assets,features,result';
+  loader.addEventListener('load', () => {
+    if (new URLSearchParams(location.search).has('mwp-maps-test')) {
+      window.MWPMaps?.setCollectionEnabled(true);
+    }
+    const adapter = document.createElement('script');
+    adapter.src = api + '/webflow/staging.js';
+    adapter.referrerPolicy = 'no-referrer';
+    document.head.append(adapter);
+  }, { once: true });
+  document.head.append(loader);
+})();
+</script>

@@ -1,0 +1,26 @@
+# Webflow Click/Heat Map - Scope
+
+**Owner:** Michael Auty  
+**Baseline:** 1 December 2026
+
+## Purpose
+
+Give Michael a low-cost way to see where people interact with Webflow pages. Start with the madewithpixels Work section and estimate tool. The prototype combines click maps, desktop mouse coverage, portfolio previews and estimate step counts in a private overlay on the page.
+
+## Principles
+
+- **S-01 · Show interactions in context.** Draw maps over the section that generated the data. Keep desktop, tablet and both phone layouts separate so hotspots line up with the right layout.
+- **S-02 · Use stable names for meaningful actions.** Count labelled links and controls, actual portfolio preview reveals, and validated estimate progress. Keep the names stable when styles change.
+- **S-03 · Keep collection small.** Aggregate in the browser and persist daily counts. Measure desktop movement as coverage per page load. The collector accepts counts and approved labels. Form values, typed text and visitor identifiers stay outside the data model.
+- **S-04 · Keep reports private.** The reader passcode belongs in the Worker secret and Michael's password manager. Test staging with deliberate opt-in and pause collection in a tab once the overlay opens.
+
+## First release
+
+- Webflow staging Home and Estimate pages, using `data-heatmap-zone` and `data-track` attributes.
+- Clicks and taps by heatmap cell, named activations including keyboard, pointer movement coverage, and hover or preview counts.
+- Estimate runs showing how many reach and advance from each step, with each step counted once per run.
+- Date range and layout filters in an on-page overlay, a Cloudflare Worker and D1 for hosted staging, and a local demo with seeded data.
+
+The first release is ready for review when a staged test produces the expected maps and step counts, the overlay follows the page when it scrolls, and ordinary staging visits leave collection off. Live-domain rollout and a Webflow Designer panel are separate scope decisions.
+
+**Source:** The project brief and the install, backend and map behaviour described in [README.md](README.md).
