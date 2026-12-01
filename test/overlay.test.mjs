@@ -28,12 +28,10 @@ class Node {
   removeEventListener(name) { delete this.listeners[name]; }
 }
 
-test('overlay refreshes reports and follows zone and control rectangles after scroll and resize', async () => {
+function setupOverlay(fetch, saved = new Map()) {
   let width = 1320;
   let scroll = 0;
   let rectWidth = 480;
-  let reportRows = report;
-  const requests = [];
   const frame = new Map();
   let frameId = 0;
   const resizeHandlers = [];
@@ -70,23 +68,41 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   runInNewContext(client, {
     window, document, Element: Node, HTMLElement: Node, location: new URL('https://example.org/'),
     URL, URLSearchParams, AbortController, sessionStorage: { getItem() {}, setItem() {} },
+    localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
     matchMedia: query => ({ matches: width <= Number(query.match(/\d+/)[0]) }),
     get innerWidth() { return width; }, innerHeight: 900,
     setInterval() {}, setTimeout() {}, clearTimeout() {},
     requestAnimationFrame(cb) { frame.set(++frameId, cb); return frameId; },
     cancelAnimationFrame(id) { frame.delete(id); },
-    fetch: async url => {
-      requests.push(url);
-      return { ok: true, json: async () => ({ rows: reportRows }) };
-    }
+    fetch
   });
   const tick = () => {
     const callbacks = [...frame.values()];
     frame.clear();
     for (const cb of callbacks) cb();
   };
+  return {
+    get, open: () => window.MWPMaps.open(),
+    scrollTo(value) { scroll = value; tick(); },
+    resizeTo(value, zoneWidth = rectWidth) {
+      width = value;
+      rectWidth = zoneWidth;
+      resizeHandlers.forEach(callback => callback());
+      tick();
+    }
+  };
+}
 
-  window.MWPMaps.open();
+test('overlay refreshes reports and follows zone and control rectangles after scroll and resize', async () => {
+  let reportRows = report;
+  let responseStatus = 200;
+  const requests = [];
+  const { get, open, scrollTo, resizeTo } = setupOverlay(async url => {
+    requests.push(url);
+    if (responseStatus !== 200) return { ok: false, status: responseStatus };
+    return { ok: true, json: async () => ({ rows: reportRows }) };
+  });
+  open();
   get('input[type=password]').value = 'test-token';
   get('.login').listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
@@ -99,19 +115,14 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.equal(mark.children[0].style.gridRow, 2);
   assert.equal(tag.style.transform, 'translate(150px,434px)');
 
-  scroll = 280;
-  tick();
+  scrollTo(280);
   assert.equal(mark.style.transform, 'translate(100px,120px)');
   assert.equal(tag.style.transform, 'translate(150px,154px)');
 
-  rectWidth = 600;
-  width = 1440;
-  resizeHandlers.forEach(callback => callback());
-  tick();
+  resizeTo(1440, 600);
   assert.equal(mark.style.width, '600px');
 
-  width = 390;
-  resizeHandlers.forEach(callback => callback());
+  resizeTo(390);
   assert.equal(get('.maps').children.length, 0);
   assert.match(get('.status').textContent, /selected breakpoint/);
   get('select').value = 'mobile';
@@ -125,4 +136,83 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.equal(requests.length, 3);
   assert.equal(requests[2], requests[1]);
   assert.deepEqual(get('tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 1]);
+
+  responseStatus = 503;
+  get('.refresh').listeners.click();
+  assert.equal(get('.sample').textContent, '10 measured page loads');
+  assert.equal(get('.maps').children.length, 2);
+  await new Promise(setImmediate);
+  assert.match(get('.status').textContent, /Showing the last report/);
+  assert.equal(get('.maps').children.length, 2);
+
+  get('select').value = 'tablet';
+  get('select').listeners.change();
+  await new Promise(setImmediate);
+  assert.equal(get('.sample').textContent, '');
+  assert.equal(get('.maps').children.length, 0);
+  assert.doesNotMatch(get('.status').textContent, /Showing the last report/);
+});
+
+test('overlay pairs with the keypad, remembers the browser and offers passcode reset', async () => {
+  const stored = new Map();
+  const requests = [];
+  const device = 'a'.repeat(64);
+  let locked = false;
+  const { get, open } = setupOverlay(async (url, options) => {
+    requests.push({ url, ...options });
+    if (url.endsWith('/v1/pin-pair')) return { ok: true, json: async () => ({ device }) };
+    if (url.endsWith('/v1/pin-unlock')) {
+      return locked
+        ? { ok: false, status: 429, json: async () => ({ error: 'Pair this browser again using your passcode' }) }
+        : { ok: true, json: async () => ({ token: 'test-PIN-session' }) };
+    }
+    return {
+      ok: true,
+      json: async () => ({ rows: report, pinPairing: options.headers.Authorization === 'Bearer test-token' })
+    };
+  }, stored);
+  const clickKey = digit => get('.keypad').listeners.click({
+    target: { closest: () => ({ dataset: { key: digit } }) }
+  });
+  const enterPin = async digits => {
+    for (const digit of digits) clickKey(digit);
+    await get('.pin-login').listeners.submit({ preventDefault() {} });
+  };
+
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(get('.pair').hidden, false);
+  get('.pair').listeners.click();
+  assert.equal(get('.report').hidden, true);
+  clickKey('8');
+  clickKey('back');
+  await enterPin('074268');
+  assert.equal(get('.pin-label').textContent, 'Confirm your PIN');
+  await enterPin('825460');
+  assert.match(get('.status').textContent, /didn’t match/);
+  assert.equal(requests.length, 1);
+  await enterPin('074268');
+  await enterPin('074268');
+  assert.deepEqual(JSON.parse(requests.at(-1).body), { site: 'demo', device: '', pin: '074268' });
+  assert.equal(requests.at(-1).headers.Authorization, 'Bearer test-token');
+  assert.deepEqual([...stored], [['mwp-maps-reader:demo', device]]);
+  assert.equal(get('.report').hidden, false);
+
+  get('.close').listeners.click();
+  open();
+  assert.equal(get('.login').hidden, true);
+  assert.equal(get('.pin-login').hidden, false);
+  await enterPin('074268');
+  assert.equal(requests.at(-1).headers.Authorization, 'Bearer test-PIN-session');
+  assert.equal(get('.pair').hidden, true);
+  assert.equal(get('.report').hidden, false);
+
+  locked = true;
+  get('.lock').listeners.click();
+  await enterPin('074268');
+  assert.equal(get('.login').hidden, false);
+  assert.equal(get('.use-pin').hidden, true);
+  assert.match(get('.status').textContent, /Pair this browser again/);
 });

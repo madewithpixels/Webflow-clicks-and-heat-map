@@ -25,9 +25,11 @@
   const result = 'result';
   const last = steps.length;
   const labels = [...steps, result];
-  const progressIndex = value => Number(value) - 1;
-  let reached = progressIndex(progress.getAttribute('aria-valuenow'));
-  if (reached < 0 || reached >= last) return;
+  const progressIndex = value => {
+    const index = Number(value) - 1;
+    return Number.isInteger(index) && index >= 0 && index < last ? index : -1;
+  };
+  let reached = -1;
 
   // The inline layout shows its estimate and contact form on the last question.
   if (root.querySelector('form [data-mwp="book-first"]') &&
@@ -44,20 +46,20 @@
     for (const control of root.querySelectorAll(selector)) control.dataset.track ||= label;
   }
 
-  maps.beginEstimate(steps[reached]);
-
   function commit(to) {
-    if (!Number.isInteger(to) || to === reached || to < 0 || to > last) return;
-    maps.estimateTransition(labels[reached], labels[to], to > reached ? 'forward' : 'back');
+    if (to < 0 || to === reached) return;
+    if (reached < 0) maps.beginEstimate(steps[to]);
+    else maps.estimateTransition(labels[reached], labels[to], to > reached ? 'forward' : 'back');
     reached = to;
   }
+
+  commit(progressIndex(progress.getAttribute('aria-valuenow')));
 
   // v4.6.1 writes this only from showStage() after the navigation/validation decision.
   // Using old values also captures two synchronous stage changes before the observer runs.
   function commitStages(changes, latest) {
     for (const value of [...changes.slice(1).map(change => change.oldValue), latest]) {
-      const index = progressIndex(value);
-      if (index < last) commit(index);
+      commit(progressIndex(value));
     }
   }
 

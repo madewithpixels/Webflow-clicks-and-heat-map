@@ -35,3 +35,19 @@ Enable collection only when a tester opens a supported staging page with `?mwp-m
 **Rationale:** Test interactions are attributable to deliberate checks. Reviewing a report pauses collection in that tab.  
 **Consequence:** A live install needs its own explicit collection and visitor-choice setup.  
 **Source:** [Staging loader](webflow/install.html) and [collector tests](test/collector.test.mjs).
+
+## D-004 - Use a keypad after pairing the browser
+
+**Status:** Accepted
+
+**Qualifier:** Michael approved one-time pairing and keeping the passcode as a reset mechanism on 1 December 2026.
+
+**Date:** 1 December 2026
+
+Use the existing reader passcode to pair a browser. The reader chooses and confirms a six-digit PIN on the keypad. Limit attempts against each pairing and issue a short-lived report session after a successful unlock.
+
+**Rationale:** A paired browser can use the keypad for everyday access. The longer reader passcode remains the recovery credential.
+
+**Consequence:** The existing Worker needs the reader-device migration before it can offer PIN pairing.
+
+**Source:** [Overlay](public/maps.js), [reader PIN code](reader-pins.mjs) and [Worker tests](test/worker.test.mjs).

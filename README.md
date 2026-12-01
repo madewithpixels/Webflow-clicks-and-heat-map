@@ -79,6 +79,21 @@ Run the non-demo server behind HTTPS on a Node host. Set `MAPS_READ_TOKEN` to a 
 
 Every report requires the reader passcode. Enter it in the overlay instead of putting it in page markup or a URL. The API checks origin, page, zone and event allowlists on writes. The collector is public by design, so apply request and body limits at the HTTPS edge if exposing it to traffic. Run one instance so the in-memory retry receipts are shared by all requests.
 
+## Use a PIN on a paired browser
+
+On the Cloudflare-hosted overlay, unlock with the existing reader passcode and choose **Set up PIN**. Enter and confirm six digits with the keypad or your keyboard. The next time you open the overlay in that browser, use your PIN. The pairing covers both Work and Estimate on the same site.
+
+To reset, choose **Use passcode**, unlock with the reader passcode and choose **Change PIN**. Five wrong attempts also send you back to the passcode. A pairing lasts 90 days and each PIN unlock gives you a one-hour report session. Changing the PIN revokes the old pairing and its report sessions.
+
+The browser saves a random pairing key. D1 stores a hash of that key and a PIN verifier keyed with the Worker secret. The keypad accepts PINs only with a valid pairing key. The reader passcode still works for recovery and for browsers you haven't paired.
+
+On an existing Worker, apply the additive D1 migration before deploying the keypad build:
+
+```sh
+npx wrangler d1 migrations apply DB --remote
+npm run cloudflare:deploy
+```
+
 ## Reading the maps
 
 | View | What it counts |

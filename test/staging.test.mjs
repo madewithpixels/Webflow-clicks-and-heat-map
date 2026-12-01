@@ -56,12 +56,14 @@ test('Webflow estimate adapter follows committed progress and records a terminal
   ]);
 });
 
-test('inline Estimate identifies the last question without recording a separate advance', () => {
+test('inline Estimate starts tracking when its progress value becomes valid', () => {
   const calls = [];
+  let value = null;
+  let progressChanged;
   const root = {
     dataset: {},
     querySelector(selector) {
-      if (selector === '[data-mwp="progress"]') return { getAttribute: () => '1' };
+      if (selector === '[data-mwp="progress"]') return { getAttribute: () => value };
       if (selector === 'form [data-mwp="book-first"]') return {};
       return null;
     },
@@ -78,8 +80,23 @@ test('inline Estimate identifies the last question without recording a separate 
     },
     document: { querySelector: () => root },
     location: new URL('https://madewithpixels-dev.webflow.io/estimate'),
-    MutationObserver: class { observe() {} }
+    MutationObserver: class {
+      constructor(callback) { progressChanged = callback; }
+      observe() {}
+    }
   });
   assert.equal(root.dataset.heatmapFinalStep, 'features');
-  assert.deepEqual(calls, [['begin', 'project_type']]);
+  assert.deepEqual(calls, []);
+
+  value = '1.5';
+  progressChanged([{ oldValue: null }]);
+  assert.deepEqual(calls, []);
+
+  // Webflow sets the first question and advances before the observer runs.
+  value = '2';
+  progressChanged([{ oldValue: '1.5' }, { oldValue: '1' }]);
+  assert.deepEqual(calls, [
+    ['begin', 'project_type'],
+    ['transition', 'project_type', 'features', 'forward']
+  ]);
 });

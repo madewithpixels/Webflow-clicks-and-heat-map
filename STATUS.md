@@ -2,9 +2,35 @@
 
 **Stage:** Webflow staging has recorded desktop and phone-width Work clicks and Estimate progress. Refresh and the Estimate final-step update are deployed.  
 **Last updated:** 1 December 2026 - Codex  
-**Reviewed at commit:** Working tree on `main`, before the first commit.  
+**Reviewed at commit:** `710ebdf` on `main`.
 **Next action:** Check Refresh and the final-step row in an unlocked published report. Finish the physical touch and mobile alignment checks (R-003).  
 **Needs Michael:** The unlocked report check uses the saved reader passcode. A real phone can test physical touch.
+
+## 1 December 2026 - Built the report PIN keypad - Codex
+
+- The keypad is ready for staging. Unlock with the existing passcode to set and confirm a PIN on that browser. The same passcode can be used to replace a PIN or recover a locked pairing.
+- Local tests exercise keypad setup and confirmation, re-opening a paired browser, reset, session expiry, and parallel attempt limits against the D1 schema.
+- The staged Worker needs the migration and deployment commands in [README.md](README.md#use-a-pin-on-a-paired-browser). The published overlay can then be checked with a PIN Michael sets himself.
+
+## 1 December 2026 - Deployed the staged tracking fixes - Codex
+
+- Michael deployed the Estimate load-order, collection toggle and report refresh fixes. Wrangler recorded Worker version `9b372473` at 23:43.
+- A fresh visit to the [staging Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) loaded both Worker scripts and identified Features as the final step. The report was locked in that tab, so the new refresh behaviour is verified by the local regression test.
+
+## 1 December 2026 - Fixed collection and report refresh edge cases - Codex
+
+- Switching collection off discards unsent activity. Switching it back on counts newly repeated movements and Estimate actions once, while keeping the counts previously submitted from the same page.
+- The report stays visible while Refresh runs. If Refresh fails, the overlay says it is showing the last report. Changing the date range or breakpoint clears the previous report as it loads the selected one.
+- Regression tests reproduced both issues before the fixes. All eleven tests and the Worker deployment dry run passed. The changes are ready for staging deployment.
+
+## 1 December 2026 - Fixed Estimate tracking when Webflow loads late - Codex
+
+- Estimate tracking now waits for a valid progress value before starting a run. It still records the first step when Webflow initialises and advances before the browser delivers its change notifications.
+- All ten tests passed, including the new load-order case. The change is ready for a staging Worker deploy.
+
+## 1 December 2026 - Matched the roadmap to Boss - Codex
+
+- Verified the four existing tasks in [Webflow Heat and Click Maps](https://boss.madewithpixels.workers.dev/projects/1235623) and recorded their IDs on R-001 through R-004 in `ROADMAP.md`.
 
 ## 1 December 2026 - Confirmed the report update on staging - Codex
 

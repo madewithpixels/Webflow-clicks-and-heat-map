@@ -1,4 +1,5 @@
 import { createMapsHandler, REPORT_SQL } from './maps-api.mjs';
+import { createReaderPins } from './reader-pins.mjs';
 import sites from './webflow/sites.example.json' with { type: 'json' };
 
 const RECEIPT_RETENTION_MS = 9 * 24 * 60 * 60 * 1000;
@@ -42,10 +43,16 @@ export default {
         headers: { 'Cache-Control': 'no-store' }
       });
     }
-    return createMapsHandler({ sites, token: env.MAPS_READ_TOKEN, store: d1Store(env.DB) })(request);
+    return createMapsHandler({
+      sites, token: env.MAPS_READ_TOKEN, store: d1Store(env.DB),
+      pins: createReaderPins(env.DB, env.MAPS_READ_TOKEN)
+    })(request);
   },
   async scheduled(controller, env) {
-    await env.DB.prepare('DELETE FROM batch_receipts WHERE received_at <= ?')
-      .bind(controller.scheduledTime - RECEIPT_RETENTION_MS).run();
+    await Promise.all([
+      env.DB.prepare('DELETE FROM batch_receipts WHERE received_at <= ?')
+        .bind(controller.scheduledTime - RECEIPT_RETENTION_MS).run(),
+      env.DB.prepare('DELETE FROM reader_devices WHERE expires_at <= ?').bind(controller.scheduledTime).run()
+    ]);
   }
 };

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { validDevice } from './reader-pins.mjs';
 
 const KEY = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const BREAKPOINTS = new Set(['desktop', 'tablet', 'mobile-landscape', 'mobile']);
@@ -43,8 +44,8 @@ function json(status, data, headers) {
   return new Response(JSON.stringify(data), { status, headers });
 }
 
-async function readBatch(request) {
-  if (!request.body || Number(request.headers.get('Content-Length')) > MAX_BODY) return null;
+async function readJson(request, maxBody = MAX_BODY) {
+  if (!request.body || Number(request.headers.get('Content-Length')) > maxBody) return null;
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
   let size = 0;
@@ -54,7 +55,7 @@ async function readBatch(request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY) return null;
+      if (size > maxBody) return null;
       body += decoder.decode(value, { stream: true });
     }
     return JSON.parse(body + decoder.decode());
@@ -65,7 +66,7 @@ async function readBatch(request) {
   }
 }
 
-export function createMapsHandler({ sites, token, store, now = () => new Date() }) {
+export function createMapsHandler({ sites, token, store, pins, now = () => new Date() }) {
   if (typeof token !== 'string' || token.length < 16) throw new Error('Set MAPS_READ_TOKEN to at least 16 characters.');
   const encoder = new TextEncoder();
   const expected = encoder.encode('Bearer ' + token);
@@ -79,7 +80,8 @@ export function createMapsHandler({ sites, token, store, now = () => new Date() 
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff'
     });
-    if (route !== '/v1/collect' && route !== '/v1/report') return json(404, { error: 'Not found' }, headers);
+    const pinRoute = pins && (route === '/v1/pin-pair' || route === '/v1/pin-unlock');
+    if (route !== '/v1/collect' && route !== '/v1/report' && !pinRoute) return json(404, { error: 'Not found' }, headers);
 
     const origin = request.headers.get('Origin');
     headers.set('Vary', 'Origin');
@@ -92,9 +94,36 @@ export function createMapsHandler({ sites, token, store, now = () => new Date() 
     }
 
     try {
+      const auth = request.headers.get('Authorization') || '';
+      const authBytes = encoder.encode(auth);
+      const master = authBytes.length === expected.length && timingSafeEqual(authBytes, expected);
+      if (pinRoute && request.method === 'POST') {
+        if (!allowedOrigins.has(origin)) return json(403, { error: 'Origin denied' }, headers);
+        const pairing = route === '/v1/pin-pair';
+        if (pairing && !master) return json(401, { error: 'Passcode required to pair' }, headers);
+        const { site, pin, device } = await readJson(request, 1024) || {};
+        if (typeof site !== 'string' || !Object.hasOwn(sites, site) || !sites[site].origins.includes(origin)) {
+          return json(403, { error: 'Origin denied' }, headers);
+        }
+        if (typeof pin !== 'string' || pin.length !== 6 || !/^\d{6}$/.test(pin)) {
+          return json(400, { error: 'Enter a six-digit PIN' }, headers);
+        }
+        if (pairing) {
+          if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321') {
+            return json(400, { error: 'Choose a less obvious PIN' }, headers);
+          }
+          return json(200, { device: await pins.pair(site, origin, pin, device, +now()) }, headers);
+        }
+        if (!validDevice(device)) return json(400, { error: 'This browser needs pairing' }, headers);
+        const result = await pins.unlock(site, origin, device, pin, +now());
+        if (result.token) return json(200, { token: result.token }, headers);
+        if (result.locked) return json(429, { error: 'Pair this browser again using your passcode' }, headers);
+        return json(401, { error: 'PIN did not match' }, headers);
+      }
+
       if (route === '/v1/collect' && request.method === 'POST') {
         if (!allowedOrigins.has(origin)) return json(403, { error: 'Origin denied' }, headers);
-        const body = await readBatch(request);
+        const body = await readJson(request);
         const { site, page, bp, day, batch, rows } = body || {};
         const policy = typeof site === 'string' && typeof page === 'string' && Object.hasOwn(sites, site)
           && Object.hasOwn(sites[site].pages, page) && sites[site].pages[page];
@@ -111,16 +140,17 @@ export function createMapsHandler({ sites, token, store, now = () => new Date() 
       }
 
       if (route === '/v1/report' && request.method === 'GET') {
-        const auth = encoder.encode(request.headers.get('Authorization') || '');
-        if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) {
+        const { site, page, bp, from, to } = Object.fromEntries(url.searchParams);
+        if (!master && !(await pins?.accepts(auth, site, origin, +now()))) {
           return json(401, { error: 'Passcode required' }, headers);
         }
-        const { site, page, bp, from, to } = Object.fromEntries(url.searchParams);
         if (!Object.hasOwn(sites, site) || !Object.hasOwn(sites[site].pages, page) || !BREAKPOINTS.has(bp) ||
             !validDate(from) || !validDate(to) || from > to || Date.parse(to) - Date.parse(from) >= 93 * DAY) {
           return json(400, { error: 'Invalid report filters. Select up to 93 days.' }, headers);
         }
-        return json(200, { rows: await store.read(site, page, bp, from, to) }, headers);
+        const result = { rows: await store.read(site, page, bp, from, to) };
+        if (pins && master && sites[site].origins.includes(origin)) result.pinPairing = true;
+        return json(200, result, headers);
       }
       return json(405, { error: 'Method not allowed' }, headers);
     } catch (error) {

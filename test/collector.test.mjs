@@ -93,6 +93,38 @@ test('validated advances and reaches stay unique per run and use its starting la
   assert.equal(total(batches, 'mobile', 'reach', 'project'), 1);
 });
 
+test('resuming collection counts repeated activity that was discarded before upload', async () => {
+  const { maps, batches, fire } = collector();
+  maps.setCollectionEnabled(true);
+  maps.beginEstimate('project');
+  fire('pointermove', { timeStamp: 150, pointerType: 'mouse' });
+  await maps.flush();
+
+  fire('pointermove', { timeStamp: 300, pointerType: 'mouse', clientX: 45 });
+  fire('click', { detail: 0 });
+  maps.estimateTransition('project', 'scope', 'forward');
+  maps.setCollectionEnabled(false);
+  fire('pointermove', { timeStamp: 450, pointerType: 'mouse', clientX: 55 });
+  await maps.flush();
+  assert.equal(batches.length, 1);
+
+  maps.setCollectionEnabled(true);
+  fire('pointermove', { timeStamp: 600, pointerType: 'mouse' });
+  fire('pointermove', { timeStamp: 750, pointerType: 'mouse', clientX: 45 });
+  maps.estimateTransition('scope', 'project', 'back');
+  maps.estimateTransition('project', 'scope', 'forward');
+  await maps.flush();
+
+  assert.equal(total(batches, 'desktop', 'sample', ''), 1);
+  assert.equal(total(batches, 'desktop', 'move', 'folio', 17), 1);
+  assert.equal(total(batches, 'desktop', 'move', 'folio', 19), 1);
+  assert.equal(total(batches, 'desktop', 'move', 'folio', 20), 0);
+  assert.equal(total(batches, 'desktop', 'click', 'project-halstead'), 0);
+  assert.equal(total(batches, 'desktop', 'reach', 'project'), 1);
+  assert.equal(total(batches, 'desktop', 'reach', 'scope'), 1);
+  assert.equal(total(batches, 'desktop', 'advance', 'project'), 1);
+});
+
 test('explicit preview counts and opening the overlay clears and pauses collection', async () => {
   const { maps, batches, target, storage, fire } = collector();
   maps.setCollectionEnabled(true);

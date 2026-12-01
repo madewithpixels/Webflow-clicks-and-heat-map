@@ -35,6 +35,13 @@
     collectionVersion++;
     for (const [bp, rows] of pending) {
       if (rows.has('sample')) measured.delete(bp);
+      for (const [kind, label, cell] of rows.values()) {
+        if (kind === 'move') crossed.delete(bp + ':' + label + ':' + cell);
+      }
+    }
+    if (run) {
+      for (const [steps, step] of run.queued) steps.delete(step);
+      run.queued.length = 0;
     }
     pending.clear();
     retry = [];
@@ -105,6 +112,8 @@
       for (let i = 0; i < rows.length; i += 300) batches.push(makeBatch(bp, rows.slice(i, i + 300)));
     }
     pending.clear();
+    // Submitted events may already be counted even if their response is lost.
+    if (run) run.queued.length = 0;
     return Promise.all(batches.map((body) => {
       const request = fetch(endpoint + '/v1/collect', {
         method: 'POST', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer',
@@ -176,16 +185,19 @@
   }, { passive: true });
   setInterval(() => { void flush(); }, 10000);
 
-  function reach(step) {
-    if (!collecting() || !run || run.reached.has(step)) return;
-    run.reached.add(step);
-    add(run.bp, 'reach', step);
+  function trackStep(kind, step) {
+    if (!collecting() || !run) return;
+    const steps = kind === 'reach' ? run.reached : run.advanced;
+    if (steps.has(step)) return;
+    steps.add(step);
+    run.queued.push([steps, step]);
+    add(run.bp, kind, step);
   }
 
   function beginEstimate(firstStep) {
     if (!key.test(firstStep)) return;
-    run = { bp: breakpoint(), reached: new Set(), advanced: new Set(), step: firstStep };
-    reach(firstStep);
+    run = { bp: breakpoint(), reached: new Set(), advanced: new Set(), queued: [], step: firstStep };
+    trackStep('reach', firstStep);
   }
 
   function openOverlay() {
@@ -203,7 +215,7 @@
         discardPending();
       } else {
         sample();
-        if (run) reach(run.step);
+        if (run) trackStep('reach', run.step);
       }
     },
     async flush() {
@@ -225,11 +237,8 @@
       if (!run) beginEstimate(from);
       if (run.step !== from) return;
       run.step = to;
-      if (collecting() && direction === 'forward' && !run.advanced.has(from)) {
-        run.advanced.add(from);
-        add(run.bp, 'advance', from);
-      }
-      reach(to);
+      if (direction === 'forward') trackStep('advance', from);
+      trackStep('reach', to);
     },
     open: openOverlay
   });
@@ -248,9 +257,13 @@
           color:#fff;background:#171b21;border:1px solid #46515c;border-radius:12px;box-shadow:0 8px 32px #0008;font:14px/1.4 system-ui,sans-serif;padding:15px}
         header,.views,.filters,.login,.session {display:flex;gap:8px;align-items:center}
         header,.session {justify-content:space-between}
-        .report-actions {display:flex;gap:8px}
+        .report-actions {display:flex;flex-wrap:wrap;gap:8px}
         h2,h3,p {margin:0} h2 {font-size:18px} h3 {font-size:14px;margin-top:12px}
         .views,.login,.filters,.session {margin-top:10px;flex-wrap:wrap}
+        .pin-login {display:grid;gap:8px;margin-top:10px}
+        .keypad {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+        .keypad button {min-height:44px}
+        .pin-actions {display:flex;flex-wrap:wrap;gap:8px}
         label {display:grid;gap:3px;min-width:0;font-size:12px;color:#d4dce4}
         .login label {flex:1}
         input,select,button {font:inherit;color:#fff;background:#222a32;border:1px solid #657280;border-radius:5px;min-height:34px;padding:5px 8px;min-width:0}
@@ -272,7 +285,16 @@
       <div class="maps" aria-hidden="true"></div>
       <aside aria-label="Interaction maps">
         <header><h2>Interaction maps</h2><button type="button" class="close" aria-label="Close interaction maps">Close</button></header>
-        <form class="login"><label>Read passcode<input type="password" required autocomplete="off"></label><button>Unlock</button></form>
+        <form class="login"><label>Read passcode<input type="password" required autocomplete="off"></label><button>Unlock</button><button type="button" class="use-pin" hidden>Use PIN</button></form>
+        <form class="pin-login" hidden>
+          <label><span class="pin-label">Six-digit PIN</span><input class="pin-input" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label>
+          <div class="keypad" role="group" aria-label="PIN keypad">
+            ${Array.from({ length: 9 }, (_, i) => '<button type="button" data-key="' + (i + 1) + '">' + (i + 1) + '</button>').join('')}
+            <button type="button" data-key="clear">Clear</button><button type="button" data-key="0">0</button>
+            <button type="button" data-key="back" aria-label="Delete last digit">⌫</button>
+          </div>
+          <div class="pin-actions"><button class="pin-submit">Unlock</button><button type="button" class="pin-cancel">Use passcode</button></div>
+        </form>
         <div class="report" hidden>
           <div class="views" role="group" aria-label="Map view">
             <button data-view="click" aria-pressed="true">Clicks</button><button data-view="move" aria-pressed="false">Movement</button><button data-view="hover" aria-pressed="false">Hover</button>
@@ -284,6 +306,7 @@
           </div>
           <div class="session"><span class="sample"></span><div class="report-actions">
             <button type="button" class="refresh">Refresh</button><button type="button" class="lock">Lock</button>
+            <button type="button" class="pair" hidden>Set up PIN</button>
           </div></div>
           <div class="legend" hidden><span class="scale-min"></span><span class="swatch" aria-hidden="true"></span><span class="scale-max"></span></div>
           <div class="funnel" hidden>
@@ -297,6 +320,17 @@
     const get = selector => shadow.querySelector(selector);
     const login = get('.login');
     const password = get('input[type=password]');
+    const pinLogin = get('.pin-login');
+    const pinInput = get('.pin-input');
+    const pinSubmit = get('.pin-submit');
+    const pairButton = get('.pair');
+    const storageKey = 'mwp-maps-reader:' + site;
+    let device = '';
+    let canStoreDevice = false;
+    try {
+      device = localStorage.getItem(storageKey) || '';
+      canStoreDevice = true;
+    } catch {}
     const filters = get('.report');
     const from = get('.from');
     const to = get('.to');
@@ -306,7 +340,14 @@
     const legend = get('.legend');
     const previousFocus = document.activeElement;
     let token = '';
+    let viaPin = false;
+    let pinNeedsReset = false;
+    let pinMode;
+    let firstPin = '';
+    let pendingPin;
     let rows = [];
+    let reportQuery;
+    let reportMessage = '';
     let view = 'click';
     let busy;
     let frame = 0;
@@ -347,6 +388,10 @@
 
     function render() {
       clearMarks();
+      if (!reportQuery) {
+        status.textContent = reportMessage;
+        return;
+      }
       const sampleSize = rows.find(row => row.kind === 'sample')?.count || 0;
       get('.sample').textContent = sampleSize.toLocaleString() + (sampleSize === 1 ? ' measured page load' : ' measured page loads');
       const steps = new Map();
@@ -380,10 +425,10 @@
         for (const value of [label.replace(/[-_]/g, ' '), data.reach, advanced]) tr.insertCell().textContent = value;
       }
       if (bp.value !== breakpoint()) {
-        status.textContent = 'Resize the page to the selected breakpoint to align the maps.';
+        status.textContent = reportMessage || 'Resize the page to the selected breakpoint to align the maps.';
         return;
       }
-      status.textContent = sampleSize ? 'Collection paused in this tab.' : 'No measured page loads in this range.';
+      status.textContent = reportMessage || (sampleSize ? 'Collection paused in this tab.' : 'No measured page loads in this range.');
       const max = view === 'move' ? sampleSize : largest;
       if (max && largest) {
         legend.hidden = false;
@@ -424,49 +469,177 @@
       busy?.abort();
       const request = new AbortController();
       busy = request;
-      rows = [];
-      clearMarks();
-      get('.sample').textContent = '';
-      get('.funnel').hidden = true;
-      status.textContent = 'Loading report…';
+      const query = new URLSearchParams({ site, page, bp: bp.value, from: from.value, to: to.value }).toString();
+      const refreshing = reportQuery === query;
+      if (!refreshing) {
+        reportQuery = undefined;
+        rows = [];
+        clearMarks();
+        get('.sample').textContent = '';
+        get('.funnel').hidden = true;
+      }
+      reportMessage = refreshing ? 'Refreshing report…' : 'Loading report…';
+      status.textContent = reportMessage;
       try {
-        const params = new URLSearchParams({ site, page, bp: bp.value, from: from.value, to: to.value });
-        const response = await fetch(endpoint + '/v1/report?' + params, {
+        const response = await fetch(endpoint + '/v1/report?' + query, {
           headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store',
           referrerPolicy: 'no-referrer', signal: request.signal
         });
         if (busy !== request || closed) return;
         if (response.status === 401) {
-          lock('Passcode rejected.');
+          lock(viaPin ? 'PIN session expired. Unlock again.' : 'Passcode rejected.', viaPin);
           return;
         }
         if (!response.ok) throw new Error(response.status === 400 ? 'Choose a valid date range of up to 93 days.' : 'Report unavailable.');
         const report = await response.json();
         if (busy !== request || closed) return;
+        reportQuery = query;
+        reportMessage = '';
         rows = report.rows;
         filters.hidden = false;
         login.hidden = true;
+        pinLogin.hidden = true;
+        pairButton.hidden = !report.pinPairing || !canStoreDevice;
+        pairButton.textContent = device ? 'Change PIN' : 'Set up PIN';
         render();
       } catch (error) {
-        if (busy === request && !closed) status.textContent = error.name === 'TypeError' ? 'Could not reach the reports server.' : error.message;
+        if (busy !== request || closed) return;
+        reportMessage = error.name === 'TypeError' ? 'Could not reach the reports server.' : error.message;
+        if (refreshing) reportMessage += ' Showing the last report.';
+        status.textContent = reportMessage;
       }
     }
 
-    function lock(message = 'Collection paused in this tab.') {
+    function clearPin() {
+      pendingPin?.abort();
+      pendingPin = undefined;
+      firstPin = '';
+      pinInput.value = '';
+      pinSubmit.disabled = false;
+    }
+
+    function showPasscode() {
+      clearPin();
+      pinLogin.hidden = true;
+      login.hidden = false;
+      get('.use-pin').hidden = !device || pinNeedsReset;
+      password.focus();
+    }
+
+    function showPin(mode) {
+      clearPin();
+      busy?.abort();
+      busy = undefined;
+      pinMode = mode;
+      password.value = '';
+      login.hidden = true;
+      filters.hidden = true;
+      pinLogin.hidden = false;
+      const pairing = mode === 'pair';
+      get('.pin-label').textContent = pairing ? 'Choose a six-digit PIN' : 'Six-digit PIN';
+      pinSubmit.textContent = pairing ? 'Continue' : 'Unlock';
+      get('.pin-cancel').textContent = pairing ? 'Cancel' : 'Use passcode';
+      status.textContent = pairing ? 'This PIN unlocks reports on this browser.' : 'Collection paused in this tab.';
+      pinInput.focus({ preventScroll: true });
+    }
+
+    function restoreReport(message) {
+      clearPin();
+      pinLogin.hidden = true;
+      filters.hidden = false;
+      pairButton.textContent = device ? 'Change PIN' : 'Set up PIN';
+      reportMessage = message;
+      if (reportQuery) render();
+      else void load();
+      pairButton.focus();
+    }
+
+    async function submitPin(event) {
+      event.preventDefault();
+      if (pendingPin || pinInput.value.length !== 6 || !/^\d{6}$/.test(pinInput.value)) return;
+      const pin = pinInput.value;
+      pinInput.value = '';
+      const pairing = pinMode === 'pair';
+      if (pairing && !firstPin) {
+        firstPin = pin;
+        get('.pin-label').textContent = 'Confirm your PIN';
+        pinSubmit.textContent = 'Save PIN';
+        pinInput.focus({ preventScroll: true });
+        return;
+      }
+      if (pairing && pin !== firstPin) {
+        showPin('pair');
+        status.textContent = 'The PINs didn’t match. Try again.';
+        return;
+      }
+
+      const request = new AbortController();
+      pendingPin = request;
+      pinSubmit.disabled = true;
+      status.textContent = pairing ? 'Saving PIN…' : 'Unlocking…';
+      try {
+        if (pairing) {
+          try { localStorage.setItem(storageKey, device); }
+          catch { throw new Error('This browser could not save a pairing.'); }
+        }
+        const headers = { 'Content-Type': 'application/json' };
+        if (pairing) headers.Authorization = 'Bearer ' + token;
+        const response = await fetch(endpoint + (pairing ? '/v1/pin-pair' : '/v1/pin-unlock'), {
+          method: 'POST', headers, body: JSON.stringify({ site, device, pin }), signal: request.signal,
+          credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
+        });
+        const data = await response.json();
+        if (pendingPin !== request || closed) return;
+        if (!response.ok) {
+          if (pairing ? response.status === 401 : response.status === 429) {
+            if (!pairing) pinNeedsReset = true;
+            lock(data.error, false);
+            return;
+          }
+          throw new Error(data.error || 'PIN unavailable.');
+        }
+        if (pairing) {
+          try { localStorage.setItem(storageKey, data.device); }
+          catch { throw new Error('This browser could not save the pairing.'); }
+          device = data.device;
+          pinNeedsReset = false;
+          restoreReport('PIN set for this browser.');
+        } else {
+          token = data.token;
+          viaPin = true;
+          await load();
+        }
+      } catch (error) {
+        if (pendingPin !== request || closed) return;
+        if (pairing) showPin('pair');
+        status.textContent = error.name === 'TypeError' ? 'Could not reach the reports server.' : error.message;
+      } finally {
+        if (pendingPin === request) {
+          pendingPin = undefined;
+          pinSubmit.disabled = false;
+        }
+      }
+    }
+
+    function lock(message = 'Collection paused in this tab.', usePin = Boolean(device) && !pinNeedsReset) {
       token = '';
+      viaPin = false;
       busy?.abort();
       busy = undefined;
       rows = [];
+      reportQuery = undefined;
+      reportMessage = '';
       clearMarks();
       filters.hidden = true;
-      login.hidden = false;
+      if (usePin) showPin('unlock');
+      else showPasscode();
       status.textContent = message;
-      password.focus();
     }
 
     function close() {
       closed = true;
       busy?.abort();
+      clearPin();
       clearMarks();
       window.removeEventListener('resize', resized);
       shadow.removeEventListener('keydown', escape);
@@ -489,8 +662,27 @@
     login.addEventListener('submit', event => {
       event.preventDefault();
       token = password.value;
+      viaPin = false;
       password.value = '';
       void load();
+    });
+    pinLogin.addEventListener('submit', submitPin);
+    get('.keypad').addEventListener('click', event => {
+      const pressed = event.target.closest('[data-key]')?.dataset.key;
+      if (!pressed || pendingPin) return;
+      if (pressed === 'clear') pinInput.value = '';
+      else if (pressed === 'back') pinInput.value = pinInput.value.slice(0, -1);
+      else if (pinInput.value.length < 6) pinInput.value += pressed;
+    });
+    pinInput.addEventListener('input', () => { pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6); });
+    get('.use-pin').addEventListener('click', () => lock(undefined, true));
+    get('.pin-cancel').addEventListener('click', () => {
+      if (pinMode === 'pair') restoreReport('');
+      else lock(undefined, false);
+    });
+    pairButton.addEventListener('click', () => {
+      clearMarks();
+      showPin('pair');
     });
     get('.close').addEventListener('click', close);
     get('.refresh').addEventListener('click', () => { if (token) void load(); });
@@ -504,7 +696,8 @@
     });
     window.addEventListener('resize', resized, { passive: true });
     shadow.addEventListener('keydown', escape);
-    password.focus();
+    if (device) showPin('unlock');
+    else password.focus();
     return host;
   }
 })();
