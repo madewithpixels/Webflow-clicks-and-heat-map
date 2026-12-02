@@ -1,13 +1,20 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging serves the updated Worker. A desktop mouse test verified the open-menu click fix. The desktop magnet hook still needs publishing.
+**Stage:** Webflow staging records desktop magnet catches and quick returns for the intro text and logo marquee.
 
 **Last updated:** 2 December 2026 - Codex
 
-**Reviewed at commit:** `dfc2d12` on `main`.
-**Next action:** Add the [desktop magnet hook](README.md#configure-a-scroll-beat) to the Webflow staging footer and verify one recorded catch.
+**Reviewed at commit:** `8db5195` on `main`.
+**Next action:** Check the private pacing report and [compare touch and frame timing on the physical devices](README.md#check-pacing-on-physical-devices).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 2 December 2026 - Verified desktop scroll catches and quick returns - Codex
+
+- **Published:** The 19:09 UTC Webflow staging publish contains the magnet hook before the desktop glide starts. The saved footer and published homepage agree. The Worker remains on `549483bd-92c7-4526-a34e-342e2249e217`.
+- **Catch (R-006):** In desktop Chrome at 2044 CSS pixels, a downward scroll settled at the intro's snap point. Continuing through the section added one catch-tagged completed pass and one incoming-speed sample for each of the intro text and logo marquee. The Folio wall exit was recorded separately as a normal pass.
+- **Opt-in and return:** An ordinary staging visit scrolled past the intro without increasing either catch count. A second opted-in run reversed just after passing the intro. That added one quick return to each beat, with its catch-tagged pass and incoming speed.
+- **Still open:** Read the live report with the saved PIN or passcode, compare steady and fast phone swipes and A/B the iPad Air 2 with the [published frame probe](README.md#check-pacing-on-physical-devices). These checks used the database rather than the unlocked report. The separate navigation-jump signal is supported by the collector and still needs wiring into the site's menu landings.
 
 ## 2 December 2026 - Verified the updated Worker and mouse menu tracking - Codex
 
