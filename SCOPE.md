@@ -23,4 +23,12 @@ Give Michael a low-cost way to see where people interact with Webflow pages. Sta
 
 The first release is ready for review when a staged test produces the expected maps and step counts, the overlay follows the page when it scrolls, and ordinary staging visits leave collection off. Live-domain rollout and a Webflow Designer panel are separate scope decisions.
 
+## Later releases
+
+Extend the private report with scroll depth, section exposure and animation pacing, plus an Estimate funnel that reaches a confirmed enquiry. The [roadmap](ROADMAP.md) also covers maps for different component states, signs of interaction friction, fixed-answer feedback and a reusable site install. These features use browser-side aggregation and the existing collection switch. Live collection follows the visitor-choice decision in R-004.
+
+Linked cross-page journeys and session replay are research items. Any implementation that stores linked visits or recordings needs a separate decision on data collection, visitor choice and retention.
+
+The [status log](STATUS.md) records which reports are deployed on staging and which checks remain.
+
 **Source:** The project brief and the install, backend and map behaviour described in [README.md](README.md).

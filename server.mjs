@@ -48,13 +48,13 @@ function dailyStore(file) {
   };
 }
 
-export function createMapsServer({ sites, token, file = ':memory:', demo = false, now = () => new Date() }) {
+export function createMapsServer({ sites, token, readerPasscodes, file = ':memory:', demo = false, now = () => new Date() }) {
   if (typeof token !== 'string' || token.length < 16) throw new Error('Set MAPS_READ_TOKEN to at least 16 characters.');
   const store = dailyStore(file);
   if (demo) seed(store, now());
   const receipts = new Map();
   const handle = createMapsHandler({
-    sites, token, now,
+    sites, token, readerPasscodes, now,
     store: {
       add(day, site, page, bp, rows, batch, time) {
         const key = site + ':' + batch;
@@ -83,6 +83,7 @@ export function createMapsServer({ sites, token, file = ':memory:', demo = false
           'Referrer-Policy': 'no-referrer',
           'X-Content-Type-Options': 'nosniff'
         });
+        if (route === '/maps.js') res.write(readFileSync(new URL('public/pace.js', import.meta.url)));
         return res.end(readFileSync(new URL(path, import.meta.url)));
       }
       const response = await handle({
@@ -107,7 +108,13 @@ export const demoSite = {
   pages: {
     '/': {
       zones: ['folio', 'estimate'],
+      states: ['project', 'scope', 'timing', 'result'],
+      scroll: { sections: ['folio'] },
+      pace: ['folio-demo-v1'],
+      feedback: { 'work-relevance': ['yes', 'partly', 'no'] },
       events: {
+        'repeat-click': ['project-halstead'],
+        'no-response': ['project-halstead'],
         click: ['project-halstead', 'project-voice-focus', 'project-farmer-norton', 'estimate-open', 'estimate-next', 'estimate-back', 'estimate-restart'],
         dwell: ['estimate-open'],
         preview: ['project-halstead', 'project-voice-focus', 'project-farmer-norton'],
@@ -127,7 +134,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     : JSON.parse(readFileSync(process.env.MAPS_CONFIG || 'webflow/sites.example.json', 'utf8'));
   const token = demo ? 'mwp-demo-overlay' : process.env.MAPS_READ_TOKEN;
   const file = demo ? ':memory:' : process.env.MAPS_DB || '.maps/counts.sqlite';
-  createMapsServer({ sites, token, file, demo }).listen(port, host, () => {
+  const readerPasscodes = JSON.parse(process.env.MAPS_SITE_READERS || '{}');
+  createMapsServer({ sites, token, readerPasscodes, file, demo }).listen(port, host, () => {
     console.log(`Interaction Maps listening on http://${host}:${port}`);
   });
 }

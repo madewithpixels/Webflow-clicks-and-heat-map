@@ -1,10 +1,45 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging has recorded desktop and phone-width Work clicks and Estimate progress. Refresh and the Estimate final-step update are deployed.  
-**Last updated:** 1 December 2026 - Codex  
-**Reviewed at commit:** `710ebdf` on `main`.
-**Next action:** Check Refresh and the final-step row in an unlocked published report. Finish the physical touch and mobile alignment checks (R-003).  
+**Stage:** Webflow staging is using the updated Worker. Test visits have recorded Work reach, homepage pacing and Estimate step clicks.
+
+**Last updated:** 2 December 2026 - Codex
+
+**Reviewed at commit:** `aff11ab` on `main`.
+**Next action:** Connect the desktop magnet signal and verify the unlocked report on staging. Repeat the pacing and touch checks on a phone.
+
 **Needs Michael:** The unlocked report check uses the saved reader passcode. A real phone can test physical touch.
+
+## 2 December 2026 - Deployed and verified the new staging collector - Codex
+
+- **Deployed:** Michael deployed Worker version `d9cd61bd-4267-409d-a66e-8df23b125433`. The hosted collector and staging adapter hashes match the local assets. A read-only D1 query confirmed that `reader_devices` and `totals` exist. The hosted report API returned `401 Passcode required` without credentials.
+- **Release guide:** The [staging checklist](README.md#verify-an-existing-staging-release) covers Work, pacing, Estimate, PIN unlock and phone checks for subsequent releases.
+- **Work and scroll depth:** Chrome recorded one Farmer Norton click after seeing Work. D1 showed one Work exposure, one click after exposure and two measured scroll-depth loads across the two opted-in Home visits. Repeating the same Farmer Norton click on an ordinary staging visit did not add a click or measured load.
+- **Scroll pacing:** A controlled desktop pass recorded one completed passage through each of the Folio wall exit, intro text and logo marquee (R-006). This checked the geometry-based measurements and upload. The desktop magnet signal and physical-phone timing remain open.
+- **Estimate:** A controlled run reached Step 3 after advancing once from each of Steps 1 and 2. D1 recorded one Next click in each of those component states. No enquiry was submitted during the test. The unlocked report and PIN still need the reader passcode.
+- **Local browser:** Chrome unlocked the seeded demo and displayed the new scroll depth, section reach, pacing, friction, feedback and Estimate reports. The 27 automated checks passed before the staging release.
+
+## 2 December 2026 - Mapped the three homepage pacing measurements - Codex
+
+- **Changed:** The staging adapter now derives the Folio wall exit, intro text and logo marquee from the page layout (R-006). Existing custom beat labels can override the defaults. A magnet catch applies to beats containing its destination, and an intentional navigation jump is kept separate from a visitor scrolling back.
+- **Checked on staging:** Chrome confirmed the Folio wall uses a sticky stage at 2044 px and 390 px. The intro stage was sticky at 2044 px and relative at 390 px. The logo mask sits within that stage. These checks established the geometry for the new measurements. They did not exercise the new collector on the published site.
+- **Checked locally:** All 27 tests passed, including stable desktop and phone bounds, a custom ScrollTrigger override, a catch after entering a beat, and an intentional jump. The Worker deployment dry run passed. [Adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs).
+- **At the time:** Cloudflare's API responded, but Wrangler had no usable Cloudflare credentials. Michael deployed the Worker later that day. The [setup guide](README.md#configure-a-scroll-beat) gives the site footer hook for the magnet. Apply it after reviewing the current footer and taking a backup, then check hosted totals and device timing. Intro exposure measures viewport geometry, and the text reveal during the stagger still needs a visual check.
+
+## 2 December 2026 - Built the next interaction reports - Codex
+
+- **Changed:** Added scroll depth and Work reach, Estimate enquiry outcomes, separate click counts by Estimate step and open menu, and repeat-click and response checks (R-005, R-007 to R-009). Added a fixed-answer feedback demo (R-010) and site-specific reader passcodes (R-011).
+- **Changed:** Built the scroll pacing collector and report, including speed and exposure bands, caught approaches, short exposures and quick returns (R-006). The [setup guide](README.md#configure-a-scroll-beat) describes the beat labels and the event that reports a catch from MWP.
+- **Checked locally:** All 23 automated tests passed. They cover the collector, report rendering, Estimate outcomes, pacing bands, site access and the Worker database writes. The Worker deployment dry run passed. [Test suite](test/).
+- **Checked on staging:** Chrome confirmed the Work section, Estimate's six steps and separate success and failure messages, and an open navigation panel whose trigger changes state. The Webflow footer contains the existing maps loader and scroll magnet.
+- **At the time:** The new Worker was still local. That session could not resolve `api.cloudflare.com` or start the demo's listening port. The release entry above records the subsequent deployment and browser checks.
+- **Still open:** Confirm the MWP beat boundaries, connect the catch signal and check the pacing report and frame timing on real devices. Choose a second site for client install testing. Linked journeys and replay remain research (R-012 and R-013), with a separate decision about visitor data before either is enabled.
+- **Git:** The changes are in the working tree. This session's permissions give read-only access to Git metadata.
+
+## 2 December 2026 - Added scroll pacing and the next analytics features to the roadmap - Codex
+
+- **Changed:** Added scroll depth and section exposure (R-005), animation pacing (R-006) and confirmed Estimate enquiries (R-007) as the first additions. The [roadmap](ROADMAP.md) also covers component-state maps, repeated and unresponsive clicks, a feedback question, a reusable install, and research into cross-page journeys and replay (R-008 to R-013). Updated the [scope](SCOPE.md) to record the later releases.
+- **Checked how:** Read the MWP pacing measurements, roadmap and scroll magnet decision. The measurements describe scroll distances at desktop and phone widths. Michael confirmed that Claude did not build scroll tracking. The new pacing item cites the MWP notes and starts with the intro, Folio wall exit and logo marquee.
+- **Still open:** Decide how visitors can control live collection and agree the privacy wording before turning it on (R-004).
 
 ## 1 December 2026 - Built the report PIN keypad - Codex
 

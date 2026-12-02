@@ -9,6 +9,7 @@
   const key = /^[a-z0-9][a-z0-9_-]{0,63}$/;
   const trackSelector = '[data-track]';
   const zoneSelector = '[data-heatmap-zone]';
+  const stateSelector = '[data-heatmap-state]';
   const width = 16;
   const height = 12;
   const breakpoint = () => matchMedia('(max-width:479px)').matches ? 'mobile'
@@ -27,6 +28,25 @@
   const measured = new Map();
   let collectionVersion = 0;
   const crossed = new Set();
+  const scrollRecorded = new Set();
+  const scrollKinds = new Set(['depth-sample', 'depth', 'section-sample', 'section-seen', 'section-engaged']);
+  const depthBands = [10, 25, 50, 75, 90, 100];
+  const exposureSelector = '[data-heatmap-exposure]';
+  const feedbackSelector = '[data-heatmap-feedback]';
+  const feedbackPrompts = new Map();
+  let feedbackObserver;
+  let scrollEnabled = false;
+  let depthFrame = 0;
+  let pageHeight = 0;
+  let viewportHeight = 0;
+  let sectionObserver;
+  let sizeObserver;
+  let exposureLayout;
+  const pace = window.MWPScrollPace?.create(add);
+  let readPaceBeats;
+  let scrollInput;
+  let repeatClicks = new WeakMap();
+  const responses = new Map();
   const inFlight = new Set();
   let retry = [];
   const collecting = () => allowed && !qa;
@@ -37,6 +57,9 @@
       if (rows.has('sample')) measured.delete(bp);
       for (const [kind, label, cell] of rows.values()) {
         if (kind === 'move') crossed.delete(bp + ':' + label + ':' + cell);
+        if (scrollKinds.has(kind)) scrollRecorded.delete(scrollKey(bp, kind, label, cell));
+        if (kind === 'pace-dwell') pace?.forget(bp, label);
+        if (kind === 'feedback-shown' && feedbackPrompts.has(label)) feedbackPrompts.get(label).bp = undefined;
       }
     }
     if (run) {
@@ -46,6 +69,10 @@
     pending.clear();
     retry = [];
     clearTimeout(dwellTimer);
+    repeatClicks = new WeakMap();
+    for (const cancel of responses.values()) cancel();
+    stopScroll();
+    updateFeedback();
   }
 
   function add(bp, kind, label, cell = -1) {
@@ -67,6 +94,92 @@
     if (collecting() && !measured.has(bp)) add(bp, 'sample', '');
   }
 
+  const scrollKey = (bp, kind, label, cell = -1) => [bp, kind, label, cell].join(':');
+
+  function recordScroll(bp, kind, label = '', cell = -1) {
+    const id = scrollKey(bp, kind, label, cell);
+    if (!collecting() || scrollRecorded.has(id)) return;
+    scrollRecorded.add(id);
+    add(bp, kind, label, cell);
+  }
+
+  function sampleDepth() {
+    if (!scrollEnabled || !collecting() || !pageHeight || !viewportHeight) return;
+    const bp = breakpoint();
+    const visibleEnd = Math.max(0, window.scrollY) + viewportHeight;
+    const progress = visibleEnd >= pageHeight - 1 ? 100 : visibleEnd / pageHeight * 100;
+    recordScroll(bp, 'depth-sample');
+    for (const depth of depthBands) {
+      if (depth <= progress) recordScroll(bp, 'depth', '', depth);
+    }
+  }
+
+  function queueDepth() {
+    if ((!scrollEnabled && !readPaceBeats) || !collecting() || document.hidden || depthFrame) return;
+    depthFrame = requestAnimationFrame(now => {
+      depthFrame = 0;
+      sampleDepth();
+      samplePace(now);
+    });
+  }
+
+  function samplePace(now) {
+    if (!readPaceBeats || document.documentElement.hasAttribute('data-lite') || !collecting()) return;
+    const perf = window.MWPPerf;
+    pace.step(window.scrollY, now, viewportHeight, breakpoint(), scrollInput || perf?.input || 'unknown', perf?.tier);
+  }
+
+  function refreshScroll() {
+    if ((!scrollEnabled && !readPaceBeats) || !collecting() || document.hidden) return;
+    const root = document.scrollingElement || document.documentElement;
+    pageHeight = root.scrollHeight;
+    viewportHeight = root.clientHeight;
+    sampleDepth();
+    if (readPaceBeats) {
+      const lite = document.documentElement.hasAttribute('data-lite');
+      pace.configure(lite ? [] : readPaceBeats());
+      samplePace(performance.now());
+    }
+    const bp = breakpoint();
+    if (!scrollEnabled || exposureLayout === bp || typeof IntersectionObserver !== 'function') return;
+    sectionObserver?.disconnect();
+    exposureLayout = bp;
+    const observer = new IntersectionObserver(entries => {
+      if (!collecting() || document.hidden || sectionObserver !== observer || bp !== breakpoint()) return;
+      for (const entry of entries) {
+        if (!entry.isIntersecting || !entry.intersectionRect.width || !entry.intersectionRect.height) continue;
+        recordScroll(bp, 'section-seen', entry.target.getAttribute('data-heatmap-exposure'));
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: [0, 0.001] });
+    sectionObserver = observer;
+    for (const section of document.querySelectorAll(exposureSelector)) {
+      const label = section.getAttribute('data-heatmap-exposure');
+      if (!key.test(label || '') || !section.getClientRects().length) continue;
+      recordScroll(bp, 'section-sample', label);
+      observer.observe(section);
+    }
+  }
+
+  function startScroll() {
+    if ((!scrollEnabled && !readPaceBeats) || !collecting()) return;
+    if (!sizeObserver && typeof ResizeObserver === 'function') {
+      sizeObserver = new ResizeObserver(refreshScroll);
+      sizeObserver.observe(document.body || document.documentElement);
+    }
+    refreshScroll();
+  }
+
+  function stopScroll() {
+    if (depthFrame) cancelAnimationFrame(depthFrame);
+    depthFrame = pageHeight = viewportHeight = 0;
+    sizeObserver?.disconnect();
+    sectionObserver?.disconnect();
+    sizeObserver = sectionObserver = exposureLayout = undefined;
+    pace?.reset();
+    scrollInput = undefined;
+  }
+
   function coordinate(el, x, y) {
     const zone = el?.closest(zoneSelector);
     const label = zone?.getAttribute('data-heatmap-zone');
@@ -85,6 +198,7 @@
       crossed.add(id);
     }
     add(bp, kind, ...cell);
+    return cell;
   }
 
   function named(el) {
@@ -94,6 +208,101 @@
   function markCentre(el) {
     const rect = el.getBoundingClientRect();
     return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+  }
+
+  function trackFriction(control, label, bp, time) {
+    if (control.hasAttribute?.('data-heatmap-repeat')) {
+      const previous = repeatClicks.get(control);
+      const burst = previous && bp === previous.bp && time - previous.last <= 700
+        ? previous : { bp, times: [], last: time, counted: false };
+      if (!burst.counted) {
+        burst.times = burst.times.filter(start => time - start <= 700);
+        burst.times.push(time);
+        if (burst.times.length === 3) {
+          add(bp, 'repeat-click', label);
+          burst.counted = true;
+        }
+      }
+      burst.last = time;
+      repeatClicks.set(control, burst);
+    }
+
+    if (control.getAttribute('data-heatmap-response') !== 'aria-expanded' ||
+        typeof MutationObserver !== 'function' || responses.has(control)) return;
+    const before = control.getAttribute('aria-expanded');
+    if (before !== 'true' && before !== 'false') return;
+    let timer;
+    const cancel = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      responses.delete(control);
+    };
+    const changed = records => control.getAttribute('aria-expanded') !== before ||
+      records.some(record => record.oldValue !== before);
+    const observer = new MutationObserver(records => { if (changed(records)) cancel(); });
+    observer.observe(control, { attributes: true, attributeFilter: ['aria-expanded'], attributeOldValue: true });
+    responses.set(control, cancel);
+    timer = setTimeout(() => {
+      if (control.isConnected && !document.hidden && !changed(observer.takeRecords())) add(bp, 'no-response', label);
+      cancel();
+    }, 1000);
+  }
+
+  function showFeedback(prompt, label) {
+    if (!collecting() || prompt.finished || prompt.bp) return;
+    prompt.bp = breakpoint();
+    add(prompt.bp, 'feedback-shown', label);
+  }
+
+  function updateFeedback() {
+    if (!feedbackPrompts.size) return;
+    feedbackObserver?.disconnect();
+    for (const [label, prompt] of feedbackPrompts) {
+      prompt.element.hidden = !collecting() || prompt.finished;
+      if (!prompt.element.hidden && !prompt.bp) {
+        if (feedbackObserver) feedbackObserver.observe(prompt.element);
+        else showFeedback(prompt, label);
+      }
+    }
+  }
+
+  function enableFeedback() {
+    if (feedbackPrompts.size) return;
+    for (const element of document.querySelectorAll(feedbackSelector)) {
+      const label = element.getAttribute('data-heatmap-feedback');
+      if (key.test(label || '') && !feedbackPrompts.has(label)) feedbackPrompts.set(label, { element, finished: false });
+    }
+    if (!feedbackPrompts.size) return;
+    if (typeof IntersectionObserver === 'function') {
+      feedbackObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || !entry.intersectionRect.width || !entry.intersectionRect.height || document.hidden) continue;
+          const label = entry.target.getAttribute('data-heatmap-feedback');
+          if (feedbackPrompts.has(label)) showFeedback(feedbackPrompts.get(label), label);
+          feedbackObserver.unobserve(entry.target);
+        }
+      }, { threshold: [0, 0.001] });
+    }
+    for (const [label, prompt] of feedbackPrompts) {
+      prompt.element.addEventListener('click', event => {
+        if (!event.isTrusted || !collecting() || prompt.finished) return;
+        const answer = event.target.closest?.('[data-heatmap-answer]')?.getAttribute('data-heatmap-answer');
+        const dismiss = event.target.closest?.('[data-heatmap-dismiss]');
+        if (!dismiss && (!key.test(answer || '') || !key.test(label + '--' + answer))) return;
+        showFeedback(prompt, label);
+        if (!dismiss) add(prompt.bp, 'feedback-answer', label + '--' + answer);
+        prompt.finished = true;
+        const confirmation = prompt.element.querySelector('[data-heatmap-feedback-confirmation]');
+        const options = prompt.element.querySelector('[data-heatmap-feedback-options]');
+        if (!dismiss && confirmation && options) {
+          options.hidden = true;
+          confirmation.hidden = false;
+          confirmation.focus();
+        } else prompt.element.hidden = true;
+        feedbackObserver?.unobserve(prompt.element);
+      });
+    }
+    updateFeedback();
   }
 
   function makeBatch(bp, rows) {
@@ -132,9 +341,23 @@
     if (!collecting() || !event.isTrusted || !(el instanceof Element)) return;
     const control = el.closest(trackSelector);
     const label = named(control);
-    if (key.test(label)) add(breakpoint(), 'click', label);
+    const state = el.closest(stateSelector)?.getAttribute('data-heatmap-state');
+    const bp = breakpoint();
+    if (key.test(label)) {
+      add(bp, 'click', label);
+      trackFriction(control, label, bp, event.timeStamp);
+      const stateLabel = state + '--' + label;
+      if (key.test(state || '') && key.test(stateLabel)) add(bp, 'state-click', stateLabel);
+      const section = scrollEnabled && control.closest(exposureSelector)?.getAttribute('data-heatmap-exposure');
+      if (section && scrollRecorded.has(scrollKey(bp, 'section-seen', section))) {
+        recordScroll(bp, 'section-engaged', section);
+      }
+    }
     if (event.detail > 0 || event.pointerType === 'touch' || event.pointerType === 'pen') {
-      point('click', el, event.clientX, event.clientY);
+      const cell = point('click', el, event.clientX, event.clientY, bp);
+      if (cell && key.test(state || '') && key.test(state + '--' + cell[0])) {
+        add(bp, 'state-click', state + '--' + cell[0], cell[1]);
+      }
     }
   }, { capture: true, passive: true });
 
@@ -168,26 +391,41 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearTimeout(dwellTimer);
+      for (const cancel of responses.values()) cancel();
+      sampleDepth();
+      samplePace(performance.now());
+      pace?.reset(true);
+      stopScroll();
       void flush();
-    }
+    } else startScroll();
   });
-  window.addEventListener('pagehide', () => { void flush(); });
+  window.addEventListener('pagehide', () => {
+    sampleDepth();
+    samplePace(performance.now());
+    pace?.reset(true);
+    stopScroll();
+    void flush();
+  });
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted || qa) return;
     try { qa = sessionStorage.getItem(pauseKey) === '1'; } catch {}
     if (qa) discardPending();
+    else startScroll();
   });
+  window.addEventListener('scroll', queueDepth, { passive: true });
+  window.addEventListener('load', refreshScroll, { once: true });
   window.addEventListener('online', () => { void flush(); });
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => sample(), 180);
+    resizeTimer = setTimeout(() => { sample(); refreshScroll(); }, 180);
   }, { passive: true });
   setInterval(() => { void flush(); }, 10000);
 
   function trackStep(kind, step) {
     if (!collecting() || !run) return;
-    const steps = kind === 'reach' ? run.reached : run.advanced;
+    if (!run.metrics.has(kind)) run.metrics.set(kind, new Set());
+    const steps = run.metrics.get(kind);
     if (steps.has(step)) return;
     steps.add(step);
     run.queued.push([steps, step]);
@@ -196,7 +434,7 @@
 
   function beginEstimate(firstStep) {
     if (!key.test(firstStep)) return;
-    run = { bp: breakpoint(), reached: new Set(), advanced: new Set(), queued: [], step: firstStep };
+    run = { bp: breakpoint(), metrics: new Map(), queued: [], step: firstStep };
     trackStep('reach', firstStep);
   }
 
@@ -215,8 +453,26 @@
         discardPending();
       } else {
         sample();
+        updateFeedback();
+        startScroll();
         if (run) trackStep('reach', run.step);
       }
+    },
+    enableScrollReport() {
+      scrollEnabled = true;
+      startScroll();
+    },
+    enablePacing(read, sampleRate = 1) {
+      if (!pace || readPaceBeats || typeof read !== 'function' || !Number.isFinite(sampleRate) || Math.random() >= sampleRate) return;
+      readPaceBeats = read;
+      window.addEventListener('wheel', () => { if (collecting()) scrollInput = 'pointer'; }, { passive: true });
+      window.addEventListener('touchstart', () => { if (collecting()) scrollInput = 'touch'; }, { passive: true });
+      startScroll();
+    },
+    refreshPacing: refreshScroll,
+    enableFeedback,
+    paceMotion(kind, position, durationMs = 1000) {
+      if (readPaceBeats && collecting()) pace.motion(kind, position, performance.now(), durationMs);
     },
     async flush() {
       await flush();
@@ -230,6 +486,15 @@
       point('hover', el, ...coords);
     },
     beginEstimate,
+    estimateBlocked(step) {
+      if (step && step === run?.step) trackStep('estimate-invalid', step);
+    },
+    estimateEnquiry(outcome, attemptVersion) {
+      if (!collecting() || !run || !['attempt', 'invalid', 'failed', 'sent'].includes(outcome)) return;
+      if ((outcome === 'failed' || outcome === 'sent') && attemptVersion !== collectionVersion) return;
+      trackStep('estimate-' + outcome, 'enquiry');
+      return collectionVersion;
+    },
     estimateTransition(from, to, direction) {
       if (!key.test(from) || !key.test(to) || from === to ||
           (direction !== 'forward' && direction !== 'back')) return;
@@ -303,15 +568,39 @@
             <label>From (UTC)<input aria-label="From date" class="from" type="date" required></label>
             <label>To (UTC)<input aria-label="To date" class="to" type="date" required></label>
             <label>Breakpoint<select><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile-landscape">Mobile landscape</option><option value="mobile">Mobile portrait</option></select></label>
+            <label class="state-filter" hidden>Component state<select class="state-select"></select></label>
           </div>
           <div class="session"><span class="sample"></span><div class="report-actions">
             <button type="button" class="refresh">Refresh</button><button type="button" class="lock">Lock</button>
             <button type="button" class="pair" hidden>Set up PIN</button>
           </div></div>
           <div class="legend" hidden><span class="scale-min"></span><span class="swatch" aria-hidden="true"></span><span class="scale-max"></span></div>
+          <div class="state-counts" hidden>
+            <h3>Clicks in this state</h3>
+            <table><thead><tr><th scope="col">Control</th><th scope="col">Clicks</th></tr></thead><tbody class="state-rows"></tbody></table>
+          </div>
+          <div class="friction" hidden>
+            <h3>Interaction friction</h3>
+            <table><thead><tr><th scope="col">Control</th><th scope="col">Repeat bursts</th><th scope="col">No response</th></tr></thead><tbody class="friction-rows"></tbody></table>
+          </div>
+          <div class="scroll-report" hidden>
+            <h3>Scroll depth</h3>
+            <table><thead><tr><th scope="col">Page depth</th><th scope="col">Page loads that reached it</th></tr></thead><tbody class="depth-rows"></tbody></table>
+            <div class="sections" hidden>
+              <h3>Section reach</h3>
+              <table><thead><tr><th scope="col">Section</th><th scope="col">Saw section</th><th scope="col">Clicked after seeing</th></tr></thead><tbody class="section-rows"></tbody></table>
+            </div>
+          </div>
+          <div class="pacing" hidden><h3>Scroll pacing</h3><div class="pacing-rows"></div></div>
+          <div class="feedback-report" hidden>
+            <h3>Page feedback</h3>
+            <table><thead><tr><th scope="col">Question</th><th scope="col">Response</th><th scope="col">Count</th></tr></thead><tbody class="feedback-rows"></tbody></table>
+          </div>
           <div class="funnel" hidden>
             <h3>Estimate runs</h3>
+            <p class="estimate-starts" hidden></p>
             <table><thead><tr><th scope="col">Step</th><th scope="col">Reached</th><th scope="col">Advanced</th></tr></thead><tbody></tbody></table>
+            <p class="estimate-extra" hidden></p>
           </div>
         </div>
         <p class="status" role="status">Collection paused in this tab.</p>
@@ -335,6 +624,7 @@
     const from = get('.from');
     const to = get('.to');
     const bp = get('select');
+    const stateSelect = get('.state-select');
     const status = get('.status');
     const maps = get('.maps');
     const legend = get('.legend');
@@ -353,6 +643,10 @@
     let frame = 0;
     let closed = false;
     let lastLayout = breakpoint();
+    const stateChanges = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+      if (stateSelect.value && token && !filters.hidden) render();
+    }) : null;
+    stateChanges?.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-heatmap-state'] });
     const marks = [];
     const iso = time => new Date(time).toISOString().slice(0, 10);
     const today = Date.now();
@@ -397,9 +691,48 @@
       const steps = new Map();
       const names = new Map();
       const zones = new Map();
+      const depths = new Map();
+      const sections = new Map();
+      const estimateOutcomes = new Map();
+      const friction = new Map();
+      const feedback = new Map();
+      const states = new Set(rows.filter(row => row.kind === 'state-click').map(row => row.label.split('--', 1)[0]));
+      const state = view === 'click' && states.has(stateSelect.value) ? stateSelect.value : '';
+      get('.state-filter').hidden = view !== 'click' || states.size === 0;
+      stateSelect.replaceChildren();
+      for (const value of ['', ...states]) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value ? value.replace(/[-_]/g, ' ') : 'All states';
+        stateSelect.append(option);
+      }
+      stateSelect.value = state;
+      let depthSample = 0;
       let largest = 0;
-      for (const { kind, label, cell, count } of rows) {
-        if (kind === 'reach' || kind === 'advance') {
+      for (let { kind, label, cell, count } of rows) {
+        if (kind === 'state-click') {
+          if (!state || !label.startsWith(state + '--')) continue;
+          kind = 'click';
+          label = label.slice(state.length + 2);
+        } else if (state && kind === 'click') continue;
+        if (kind === 'depth-sample') depthSample = count;
+        else if (kind === 'depth') depths.set(cell, count);
+        else if (kind.startsWith('section-')) {
+          if (!sections.has(label)) sections.set(label, {});
+          sections.get(label)[kind] = count;
+        } else if (kind === 'feedback-shown' || kind === 'feedback-answer') {
+          const separator = label.indexOf('--');
+          const question = kind === 'feedback-shown' ? label : label.slice(0, separator);
+          const response = kind === 'feedback-shown' ? 'Shown' : label.slice(separator + 2).replace(/[-_]/g, ' ');
+          if (!feedback.has(question)) feedback.set(question, []);
+          feedback.get(question).push([response, count]);
+        } else if (kind === 'repeat-click' || kind === 'no-response') {
+          if (!friction.has(label)) friction.set(label, {});
+          friction.get(label)[kind] = count;
+        } else if (kind.startsWith('estimate-')) {
+          if (!estimateOutcomes.has(label)) estimateOutcomes.set(label, {});
+          estimateOutcomes.get(label)[kind] = count;
+        } else if (kind === 'reach' || kind === 'advance') {
           if (!steps.has(label)) steps.set(label, { reach: 0, advance: 0 });
           steps.get(label)[kind] = count;
         } else if (kind === view && cell >= 0) {
@@ -412,20 +745,110 @@
           names.get(label)[kind] = count;
         }
       }
+      get('.feedback-report').hidden = !feedback.size;
+      const feedbackRows = get('.feedback-rows');
+      feedbackRows.replaceChildren();
+      for (const [label, counts] of feedback) {
+        for (const [response, count] of [...counts].sort(([a], [b]) => Number(b === 'Shown') - Number(a === 'Shown'))) {
+          const tr = feedbackRows.insertRow();
+          for (const value of [label.replace(/[-_]/g, ' '), response, count]) tr.insertCell().textContent = value;
+        }
+      }
+      get('.friction').hidden = !friction.size;
+      const frictionRows = get('.friction-rows');
+      frictionRows.replaceChildren();
+      for (const [label, counts] of friction) {
+        const tr = frictionRows.insertRow();
+        for (const value of [label.replace(/[-_]/g, ' '), counts['repeat-click'] || 0, counts['no-response'] || 0]) {
+          tr.insertCell().textContent = value;
+        }
+      }
+      get('.scroll-report').hidden = !depthSample && !sections.size;
+      get('.sections').hidden = !sections.size;
+      const depthRows = get('.depth-rows');
+      const sectionRows = get('.section-rows');
+      depthRows.replaceChildren();
+      sectionRows.replaceChildren();
+      const rate = (count, sample) => sample ? count + ' / ' + sample + ' (' + Math.round(count / sample * 100) + '%)' : '—';
+      for (const depth of depthBands) {
+        const tr = depthRows.insertRow();
+        tr.insertCell().textContent = depth + '%';
+        tr.insertCell().textContent = rate(depths.get(depth) || 0, depthSample);
+      }
+      for (const [label, section] of sections) {
+        const seen = section['section-seen'] || 0;
+        const tr = sectionRows.insertRow();
+        tr.insertCell().textContent = label === 'folio' ? 'Work' : label.replace(/[-_]/g, ' ');
+        tr.insertCell().textContent = rate(seen, section['section-sample']);
+        tr.insertCell().textContent = rate(section['section-engaged'] || 0, seen);
+      }
       const funnel = get('.funnel');
-      funnel.hidden = steps.size === 0;
+      funnel.hidden = steps.size === 0 && estimateOutcomes.size === 0;
       const tbody = get('tbody');
       tbody.replaceChildren();
       const order = (script.dataset.estimateSteps || '').split(',');
+      const starts = steps.get(order[0])?.reach;
+      const startSummary = get('.estimate-starts');
+      startSummary.hidden = starts === undefined;
+      startSummary.textContent = starts === undefined ? '' : 'First step opened in ' + starts + (starts === 1 ? ' run.' : ' runs.');
       const finalStep = document.querySelector('[data-heatmap-final-step]')?.getAttribute('data-heatmap-final-step');
       const rank = name => order.includes(name) ? order.indexOf(name) : order.length;
       for (const [label, data] of [...steps].sort(([a], [b]) => rank(a) - rank(b))) {
-        const advanced = label === finalStep && data.advance === 0 ? 'Final step' : data.advance;
+        const terminal = label === finalStep || label === 'result';
+        const advanced = terminal ? (data.advance || 'Final step') : rate(data.advance, data.reach);
         const tr = tbody.insertRow();
         for (const value of [label.replace(/[-_]/g, ' '), data.reach, advanced]) tr.insertCell().textContent = value;
       }
+      const extra = get('.estimate-extra');
+      extra.hidden = estimateOutcomes.size === 0;
+      const enquiry = estimateOutcomes.get('enquiry') || {};
+      const outcomeLabels = { attempt: 'attempted', sent: 'confirmed', invalid: 'blocked by validation', failed: 'failed' };
+      const outcomes = Object.entries(outcomeLabels).flatMap(([kind, label]) => {
+        const count = enquiry['estimate-' + kind];
+        return count ? [count + ' ' + label] : [];
+      });
+      const blocked = [...estimateOutcomes].filter(([label, data]) => label !== 'enquiry' && data['estimate-invalid'])
+        .map(([label, data]) => label.replace(/[-_]/g, ' ') + ' ' + data['estimate-invalid']);
+      extra.textContent = [outcomes.length && 'Enquiry runs: ' + outcomes.join(', ') + '.',
+        blocked.length && 'Blocked Next by step: ' + blocked.join(', ') + '.'].filter(Boolean).join(' ');
+      const pacing = window.MWPScrollPace?.summarize(rows) || [];
+      get('.pacing').hidden = pacing.length === 0;
+      const pacingRows = get('.pacing-rows');
+      pacingRows.replaceChildren();
+      for (const beat of pacing) {
+        const details = document.createElement('details');
+        const heading = document.createElement('summary');
+        heading.textContent = beat.label.replace(/[-_]/g, ' ') + ' · ' + beat.group + ' · ' + beat.completed + ' passes';
+        details.append(heading);
+        for (const line of [
+          'Entry speed (screens/s), p10 / p50 / p90 / p95: ' + beat.entry.join(' / ') + ' (' + beat.speedSamples + ' measured)',
+          'Median entry: ' + beat.px + ' px/s. Median before catch: ' + beat.precatch + ' screens/s.',
+          'Median exposure: ' + beat.dwell + ' ms. Median distance: ' + beat.distance + ' screens.',
+          'Interrupted: ' + beat.interrupted + '. Returns: ' + beat.returns + '.',
+          'Short exposures by entry speed: ' + beat.short.map(group => group.band + ' · ' + rate(group.short, group.count)).join(', ')
+        ]) {
+          const detail = document.createElement('p');
+          detail.textContent = line;
+          details.append(detail);
+        }
+        pacingRows.append(details);
+      }
+      get('.state-counts').hidden = !state || !names.size;
+      const stateRows = get('.state-rows');
+      stateRows.replaceChildren();
+      if (state) {
+        for (const [label, counts] of names) {
+          const tr = stateRows.insertRow();
+          tr.insertCell().textContent = label.replace(/[-_]/g, ' ');
+          tr.insertCell().textContent = counts.click;
+        }
+      }
       if (bp.value !== breakpoint()) {
         status.textContent = reportMessage || 'Resize the page to the selected breakpoint to align the maps.';
+        return;
+      }
+      if (state && !document.querySelector('[data-heatmap-state="' + state + '"]')) {
+        status.textContent = reportMessage || 'Open the matching component state to align the map.';
         return;
       }
       status.textContent = reportMessage || (sampleSize ? 'Collection paused in this tab.' : 'No measured page loads in this range.');
@@ -477,6 +900,12 @@
         clearMarks();
         get('.sample').textContent = '';
         get('.funnel').hidden = true;
+        get('.scroll-report').hidden = true;
+        get('.state-filter').hidden = true;
+        get('.state-counts').hidden = true;
+        get('.friction').hidden = true;
+        get('.pacing').hidden = true;
+        get('.feedback-report').hidden = true;
       }
       reportMessage = refreshing ? 'Refreshing report…' : 'Loading report…';
       status.textContent = reportMessage;
@@ -641,6 +1070,7 @@
       busy?.abort();
       clearPin();
       clearMarks();
+      stateChanges?.disconnect();
       window.removeEventListener('resize', resized);
       shadow.removeEventListener('keydown', escape);
       host.remove();
@@ -688,6 +1118,7 @@
     get('.refresh').addEventListener('click', () => { if (token) void load(); });
     get('.lock').addEventListener('click', () => lock());
     for (const control of [from, to, bp]) control.addEventListener('change', () => { if (token) void load(); });
+    stateSelect.addEventListener('change', render);
     get('.views').addEventListener('click', event => {
       if (!event.target.dataset.view) return;
       view = event.target.dataset.view;

@@ -5,6 +5,146 @@ import test from 'node:test';
 
 const adapter = readFileSync(new URL('../webflow/staging.js', import.meta.url), 'utf8');
 
+function homePacing() {
+  let y = 0;
+  let phone = false;
+  const height = () => phone ? 700 : 800;
+  const rect = (top, height) => ({ top, height, bottom: top + height });
+  const element = box => ({ getClientRects: () => [box()], getBoundingClientRect: box });
+  const stage = (start, length, stageHeight, sticky) => Object.assign(element(() => {
+    const size = stageHeight();
+    const top = sticky() ? Math.min(Math.max(start - y, 0), start + length() - y - size) : start - y;
+    return rect(top, size);
+  }), { isSticky: sticky });
+  const wallStage = stage(1250, () => 7000, height, () => true);
+  const introStage = stage(8250, () => phone ? 939 : 2500, () => phone ? 939 : height(), () => !phone);
+  const child = (parent, offset, size) => element(() => rect(parent.getBoundingClientRect().top + offset, size));
+  const wall = Object.assign(element(() => rect(1250 - y, 7000)), { querySelector: () => wallStage });
+  const intro = Object.assign(element(() => rect(8250 - y, phone ? 939 : 2500)), { querySelector: () => introStage });
+  const nodes = {
+    '.folio-wall': wall, '#about.intro': intro,
+    '#about.intro h3.heading-16': child(introStage, 350, 300),
+    '#about.intro .brands .logo-mask': child(introStage, 300, 250)
+  };
+  const tagged = [];
+  const signals = new Map();
+  const motions = [];
+  let measure;
+  let refreshes = 0;
+  const window = {
+    get scrollY() { return y; },
+    addEventListener: (name, listener) => signals.set(name, listener),
+    MWPMaps: {
+      enablePacing: callback => { measure = callback; },
+      refreshPacing: () => { refreshes++; },
+      paceMotion: (...args) => motions.push(args)
+    }
+  };
+  runInNewContext(adapter, {
+    window,
+    document: {
+      documentElement: { get clientHeight() { return height(); } },
+      querySelector: selector => nodes[selector],
+      querySelectorAll: selector => selector === '[data-heatmap-beat]' ? tagged : []
+    },
+    location: new URL('https://madewithpixels-dev.webflow.io/'),
+    getComputedStyle: element => ({ top: '0px', position: element.isSticky() ? 'sticky' : 'relative' })
+  });
+  return {
+    window, tagged, motions, signals, rect, element,
+    measure: () => JSON.parse(JSON.stringify(measure())),
+    scrollTo: value => { y = value; },
+    usePhone: () => { phone = true; },
+    refreshes: () => refreshes
+  };
+}
+
+test('Home staging measures the last pinned viewport and stable exposure on desktop and phone', () => {
+  const scenario = homePacing();
+  const desktop = scenario.measure();
+  const byLabel = rows => Object.fromEntries(rows.map(({ label, start, end, visibleStart, visibleEnd }) =>
+    [label, [start, end, visibleStart, visibleEnd]]));
+  assert.deepEqual(byLabel(desktop), {
+    'folio-exit-v1': [6650, 7450, 6650, 7450],
+    'intro-text-v1': [7800, 10600, 7950, 10450],
+    'logo-marquee-v1': [7750, 10500, 7875, 10375]
+  });
+  scenario.scrollTo(9050); // The intro is currently pinned.
+  assert.deepEqual(scenario.measure(), desktop);
+  scenario.scrollTo(11000); // The intro has released and passed.
+  assert.deepEqual(scenario.measure(), desktop);
+  scenario.usePhone();
+  assert.deepEqual(byLabel(scenario.measure()), {
+    'folio-exit-v1': [6850, 7550, 6850, 7550],
+    'intro-text-v1': [7900, 8900, 8050, 8750],
+    'logo-marquee-v1': [7850, 8800, 7975, 8675]
+  });
+});
+
+test('Home staging uses an explicit trigger when it becomes available and forwards motion events', () => {
+  const scenario = homePacing();
+  const custom = Object.assign(scenario.element(() => scenario.rect(200, 200)), {
+    dataset: { heatmapBeat: 'intro-text-v1', heatmapTrigger: 'intro', heatmapVisibleFrom: '0.25', heatmapVisibleTo: '0.75' }
+  });
+  scenario.tagged.push(custom);
+  assert.equal(scenario.measure().length, 2);
+  let onRefresh;
+  scenario.window.ScrollTrigger = {
+    getById: id => id === 'intro' && { start: 100, end: 500 },
+    addEventListener: (name, listener) => { if (name === 'refresh') onRefresh = listener; }
+  };
+  assert.deepEqual(scenario.measure().find(row => row.label === 'intro-text-v1'), {
+    label: 'intro-text-v1', start: 100, end: 500, visibleStart: 200, visibleEnd: 400, shortMs: 300
+  });
+  onRefresh();
+  assert.equal(scenario.refreshes(), 1);
+  scenario.signals.get('mwp:scroll-motion')({ detail: { kind: 'catch', position: 420, durationMs: 600 } });
+  assert.deepEqual(scenario.motions, [['catch', 420, 600]]);
+});
+
+test('Estimate counts Webflow confirmation separately from a form submission and a failed response', () => {
+  const calls = [];
+  const listeners = new Map();
+  const observers = new Map();
+  let shown;
+  const success = { getClientRects: () => shown === 'success' ? [{}] : [] };
+  const failure = { getClientRects: () => shown === 'failure' ? [{}] : [] };
+  const wrapper = { querySelector: selector => selector === '.w-form-done' ? success : failure };
+  const form = {
+    isConnected: true,
+    closest: () => wrapper,
+    addEventListener: (name, listener) => listeners.set(name, listener)
+  };
+  const progress = { getAttribute: () => '1' };
+  const root = {
+    dataset: {},
+    querySelector: selector => ({ '[data-mwp="progress"]': progress,
+      'form [data-mwp="book-first"]': { closest: () => form } })[selector],
+    querySelectorAll: selector => selector === '[data-stage]' ? [{ dataset: { stage: 'features' } }] : [],
+    addEventListener: (name, listener) => listeners.set(name, listener)
+  };
+  runInNewContext(adapter, {
+    document: { querySelector: () => root },
+    window: { MWPMaps: { beginEstimate() {}, estimateEnquiry: value => calls.push(value) } },
+    location: new URL('https://madewithpixels-dev.webflow.io/estimate'),
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(target) { observers.set(target, this.callback); }
+    }
+  });
+  shown = 'success';
+  observers.get(success)([{ target: success }]);
+  listeners.get('invalid')({ isTrusted: true });
+  listeners.get('submit')({ isTrusted: true });
+  shown = 'failure';
+  observers.get(failure)([{ target: failure }]);
+  listeners.get('submit')({ isTrusted: true });
+  shown = 'success';
+  observers.get(success)([{ target: success }]);
+  observers.get(success)([{ target: success }]);
+  assert.deepEqual(calls, ['invalid', 'attempt', 'failed', 'attempt', 'sent']);
+});
+
 test('Webflow estimate adapter follows committed progress and records a terminal view once', () => {
   const calls = [];
   const stages = ['project_type', 'website_size', 'brand_state'];

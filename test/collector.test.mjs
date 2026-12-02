@@ -8,34 +8,70 @@ const attrs = new Map([['data-heatmap-zone', 'folio'], ['data-track', 'project-h
 
 function collector() {
   const events = new Map();
+  const elementEvents = new Map();
   const batches = [];
   const storage = new Map();
   const page = new URL('https://example.org/?campaign=secret#private');
   let viewport = 1280;
+  let scroll = 0;
+  let expose;
+  let frame;
+  const timers = new Map();
+  let nextTimer = 0;
   const document = {
     currentScript: { src: page.origin + '/maps.js', dataset: { site: 'demo' } },
-    addEventListener: (event, listener) => events.set(event, listener)
+    addEventListener: (event, listener) => events.set(event, listener),
+    documentElement: { scrollHeight: 4000, clientHeight: 800 },
+    querySelectorAll: () => [target]
   };
-  const window = { addEventListener: (event, listener) => events.set(event, listener) };
+  const window = { addEventListener: (event, listener) => events.set(event, listener), get scrollY() { return scroll; } };
   class Element {
     isConnected = true;
     closest() { return this; }
     getAttribute(key) { return attrs.get(key); }
     getBoundingClientRect() { return { left: 10, top: 20, right: 170, bottom: 140, width: 160, height: 120 }; }
+    getClientRects() { return [this.getBoundingClientRect()]; }
+    hasAttribute(key) { return attrs.has(key); }
+    addEventListener(name, listener) { elementEvents.set(name, listener); }
+    querySelector() { return null; }
   }
+  const target = new Element();
   const context = {
     URL, URLSearchParams, Element, window, document, crypto, location: page,
     sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
-    setInterval() {}, setTimeout(fn) { fn(); }, clearTimeout() {},
+    setInterval() {}, setTimeout(fn, delay) {
+      if (delay !== 1000) return fn();
+      timers.set(++nextTimer, fn);
+      return nextTimer;
+    }, clearTimeout(id) { timers.delete(id); },
+    requestAnimationFrame(fn) { frame = fn; return 1; }, cancelAnimationFrame() { frame = undefined; },
+    IntersectionObserver: class {
+      constructor(callback) { expose = callback; }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    },
     matchMedia: query => ({ matches: viewport <= Number(query.match(/\d+/)[0]) }),
     fetch: async (_, options) => { batches.push(JSON.parse(options.body)); return { status: 204 }; }
   };
   runInNewContext(script, context);
-  const target = new Element();
   return {
     maps: window.MWPMaps, batches, storage, target,
     fire: (name, props) => events.get(name)({ target, isTrusted: true, clientX: 25, clientY: 35, ...props }),
-    resize: width => { viewport = width; events.get('resize')(); }
+    resize: width => { viewport = width; events.get('resize')(); },
+    expose: () => expose([{ target, isIntersecting: true, intersectionRect: { width: 100, height: 20 } }]),
+    advanceTimers() { for (const fn of [...timers.values()]) fn(); },
+    scrollTo(y) { scroll = y; events.get('scroll')(); frame?.(); },
+    answer(value) {
+      const button = { getAttribute: () => value };
+      elementEvents.get('click')({ isTrusted: true,
+        target: { closest: selector => selector === '[data-heatmap-answer]' ? button : null } });
+    }
   };
 }
 
@@ -71,6 +107,80 @@ test('consent, keyboard activation, touch coordinates, and movement deduplicatio
   assert.equal(total(batches, 'mobile', 'click', 'folio', 17), 1);
 });
 
+test('scroll depth and section rates count a page load once and respect the collection switch', async t => {
+  attrs.set('data-heatmap-exposure', 'folio');
+  t.after(() => attrs.delete('data-heatmap-exposure'));
+  const { maps, batches, fire, expose, scrollTo } = collector();
+  maps.enableScrollReport();
+  await maps.flush();
+  assert.equal(batches.length, 0);
+  maps.setCollectionEnabled(true);
+  fire('click', { detail: 1 });
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'depth', '', 10), 1);
+  assert.equal(total(batches, 'desktop', 'section-engaged', 'folio'), 0);
+  expose();
+  scrollTo(2200);
+  fire('click', { detail: 1 });
+  maps.setCollectionEnabled(false);
+  scrollTo(3200);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'depth', '', 75), 0);
+  maps.setCollectionEnabled(true);
+  expose();
+  scrollTo(3200);
+  fire('click', { detail: 1 });
+  fire('click', { detail: 1 });
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'depth-sample', ''), 1);
+  assert.equal(total(batches, 'desktop', 'depth', '', 100), 1);
+  assert.equal(total(batches, 'desktop', 'section-sample', 'folio'), 1);
+  assert.equal(total(batches, 'desktop', 'section-seen', 'folio'), 1);
+  assert.equal(total(batches, 'desktop', 'section-engaged', 'folio'), 1);
+});
+
+test('state clicks preserve ordinary totals and known response checks distinguish a response from no change', async t => {
+  attrs.set('data-heatmap-state', 'first');
+  attrs.set('data-heatmap-repeat', '');
+  attrs.set('data-heatmap-response', 'aria-expanded');
+  attrs.set('aria-expanded', 'false');
+  t.after(() => ['data-heatmap-state', 'data-heatmap-repeat', 'data-heatmap-response', 'aria-expanded'].forEach(key => attrs.delete(key)));
+  const { maps, fire, batches, advanceTimers } = collector();
+  maps.setCollectionEnabled(true);
+  fire('click', { detail: 1, timeStamp: 10 });
+  attrs.set('aria-expanded', 'true');
+  advanceTimers();
+  attrs.set('data-heatmap-state', 'second');
+  for (const timeStamp of [200, 350, 550]) fire('click', { detail: 1, timeStamp });
+  advanceTimers();
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'click', 'project-halstead'), 4);
+  assert.equal(total(batches, 'desktop', 'state-click', 'first--project-halstead'), 1);
+  assert.equal(total(batches, 'desktop', 'state-click', 'second--folio', 17), 3);
+  assert.equal(total(batches, 'desktop', 'repeat-click', 'project-halstead'), 1);
+  assert.equal(total(batches, 'desktop', 'no-response', 'project-halstead'), 1);
+});
+
+test('a fixed-answer prompt follows collection choice and counts its exposure and first answer only', async t => {
+  attrs.set('data-heatmap-feedback', 'work-relevance');
+  t.after(() => attrs.delete('data-heatmap-feedback'));
+  const { maps, target, batches, expose, answer, resize } = collector();
+  maps.enableFeedback();
+  assert.equal(target.hidden, true);
+  answer('yes');
+  maps.setCollectionEnabled(true);
+  assert.equal(target.hidden, false);
+  expose();
+  resize(390);
+  answer('yes');
+  answer('no');
+  await maps.flush();
+  assert.equal(target.hidden, true);
+  assert.equal(total(batches, 'desktop', 'feedback-shown', 'work-relevance'), 1);
+  assert.equal(total(batches, 'desktop', 'feedback-answer', 'work-relevance--yes'), 1);
+  assert.equal(total(batches, 'mobile', 'feedback-answer', 'work-relevance--no'), 0);
+});
+
 test('validated advances and reaches stay unique per run and use its starting layout', async () => {
   const { maps, batches, resize } = collector();
   maps.setCollectionEnabled(true);
@@ -91,6 +201,28 @@ test('validated advances and reaches stay unique per run and use its starting la
   maps.beginEstimate('project');
   await maps.flush();
   assert.equal(total(batches, 'mobile', 'reach', 'project'), 1);
+});
+
+test('estimate confirmations belong to a measured attempt within the current collection period', async () => {
+  const { maps, batches } = collector();
+  maps.beginEstimate('project');
+  const unmeasured = maps.estimateEnquiry('attempt');
+  maps.setCollectionEnabled(true);
+  maps.estimateEnquiry('sent', unmeasured);
+  const stale = maps.estimateEnquiry('attempt');
+  maps.setCollectionEnabled(false);
+  maps.setCollectionEnabled(true);
+  maps.estimateEnquiry('sent', stale);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'estimate-sent', 'enquiry'), 0);
+  const current = maps.estimateEnquiry('attempt');
+  maps.estimateEnquiry('failed', current);
+  maps.estimateEnquiry('sent', current);
+  maps.estimateEnquiry('sent', current);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'estimate-attempt', 'enquiry'), 1);
+  assert.equal(total(batches, 'desktop', 'estimate-failed', 'enquiry'), 1);
+  assert.equal(total(batches, 'desktop', 'estimate-sent', 'enquiry'), 1);
 });
 
 test('resuming collection counts repeated activity that was discarded before upload', async () => {

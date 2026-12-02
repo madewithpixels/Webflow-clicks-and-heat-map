@@ -1,6 +1,6 @@
 # Webflow Click/Heat Map - Roadmap
 
-**Last updated:** 1 December 2026 - Codex
+**Last updated:** 2 December 2026 - Codex
 
 ### R-001 · Build the tracker, overlay and local demo
 
@@ -27,9 +27,116 @@
 **Evidence links:** Michael's screenshots and the controlled Chrome checks in [STATUS.md](STATUS.md) cover the [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) and [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps). The [overlay test](test/overlay.test.mjs) checks resize alignment and report refresh.  
 **Progress:** Desktop mouse and keyboard clicks, scroll alignment, opt-in, Estimate backtracking and final-step reach were verified against the hosted reports. D1 confirmed the phone-width Work click in the mobile bucket. A fresh staging visit loaded the deployed Refresh control and Features final-step marker. The unlocked report check for these updates, physical touch, and visual alignment in a published mobile report remain open.
 
+**2 December staging check:** Worker version `d9cd61bd-4267-409d-a66e-8df23b125433` serves the updated assets. The private report opened locked, and the PIN table is present in D1. The hosted PIN unlock and physical-phone checks remain open. [Deployment evidence](STATUS.md).
+
 ### R-004 · Decide whether to use the heatmap on the live site
 
 **State:** planned · **Evidence:** none · **Acceptance:** pending  
 **Task:** 43612573 in your boss list
 **Depends on:** R-003  
 **Exit criteria:** Use the staging results to decide whether to enable collection on the live domain. If approved, agree where it runs, connect the visitor choice, and check traffic and database write costs before enabling it.
+
+## Next reports for the MWP site
+
+The first additions are scroll reach on Work, scroll pacing on the Home page and confirmed enquiry outcomes on Estimate. Verify each on staging. Live collection follows the visitor-choice decision in R-004.
+
+### R-005 · Show how far people scroll and which sections they reach
+
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**Exit criteria:** The private report shows the share of measured page loads that reach each scroll-depth band and see each tagged section. Start with Work. Show how many loads interacted with a named control after seeing its section. Count exposure and that follow-on interaction once per page load for the rate. Keep date and breakpoint filters and show the underlying counts.
+
+**Progress:** A staging test recorded one Work section exposure and one click after exposure. D1 recorded two measured scroll-depth loads from the two opted-in Home visits. An ordinary Work visit and click added nothing. [Deployment evidence](STATUS.md), [collector checks](test/collector.test.mjs).
+
+### R-006 · Measure how quickly people scroll through animated sections
+
+**State:** in progress · **Evidence:** verified (live) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**From:** The MWP pacing work measured scroll lengths at desktop and phone widths. Michael confirmed on 2 December that Claude did not build scroll tracking. Build the measurement here using the pacing notes from the MWP site. [MWP measurements (R-042)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/STATUS.md#L1244), [site pacing (R-150)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/ROADMAP.md#L596), [entry-speed brief (R-161)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/ROADMAP.md#L1224), [desktop scroll magnet (D-019)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/DECISIONS.md#L123).
+
+- **First sections.** Tag the intro text stagger, the Folio wall exit and the logo marquee where each exists. Give each beat a stable name and define the part where its content is visible. Use the same boundaries for controlled tests and field measurements.
+- **What to measure.** Capture entry speed in CSS pixels and viewport heights per second, the scroll distance through the beat, and time spent in its visible interval. Flag navigation jumps and desktop magnet catches, with speed just before the catch as well as at entry. Count a return across the beat boundary shortly after exit. Keep interrupted passes separate and use completed passes for the share under the configurable short-exposure threshold, initially 300 ms.
+- **What to report.** Show sample counts, p10/p50/p90 entry speeds and p95 once enough data is available, median exposure time, short-exposure rate by entry-speed band, and returns after exit. Group by breakpoint and broad input type. Use the MWPPerf tier when available. Keep exact viewport width and pixel ratio out of the uploaded data.
+- **How to collect.** Use the existing collection switch and configurable page-load sampling. Count speed and duration bands in the browser and batch uploads through the existing Cloudflare backend, including a final flush when the page is hidden or left. Give changed beat boundaries a new version so the report can compare pacing changes. Observe Lenis and cached ScrollTrigger bounds where available. Refresh bounds outside the scroll loop. Keep the sampler passive, avoid a dependency on `scrollend`, and leave pinned-beat sampling off in Lite mode. The module measures scroll behaviour. Pacing changes belong in the MWP site.
+
+**Exit criteria:** Known slow and fast passes, a return and a desktop magnet catch produce the expected counts in the staging report. Compare frame timing with collection on and off on the iPad Air 2. Check touch measurements on the iPhone 15 and a basic Android phone. Ordinary staging visits leave collection off.
+
+**Progress:** The staging adapter now derives the three default beats from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The magnet hook is documented for the site footer. The intro's visual reveal still needs a manual check. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
+
+**2 December staging check:** A controlled desktop pass wrote one completed pass per beat to D1. Desktop magnet reporting, tests at varied speeds and physical-device timing remain open. [Deployment evidence](STATUS.md).
+
+### R-007 · Follow the Estimate tool from first question to enquiry
+
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**Exit criteria:** The report shows starts, step reaches and advances, validation failures by approved label, and confirmed enquiry submissions. Count a submission only after the form reports success. Show the counts and drop-off at each step. Verify backtracking, repeated attempts and failed submissions on staging. Keep form values out of collection.
+
+**Progress:** Chrome confirmed the published form has separate success and failure messages. Local tests exercise both outcomes and a retry. A response after turning collection off belongs to the previous collection period and is discarded. The published enquiry check is pending. [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
+
+**2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
+
+## Further interaction reports
+
+### R-008 · Show clicks separately for each state of a component
+
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**Exit criteria:** The map and named interaction counts distinguish the same control used in different states. Verify clicks on Next at two Estimate steps and on an open menu without merging the results. Keep existing reports readable where older activity has no state label.
+
+**Progress:** The adapter labels Estimate steps and open navigation. The private report keeps an All states view. Deployed D1 totals show one Next click on Step 1 and one on Step 2 in separate states. Chrome confirmed that the published menu changes state when opened. The hosted menu count and unlocked state view remain to be checked. [Deployment evidence](STATUS.md), [collector checks](test/collector.test.mjs).
+
+### R-009 · Spot repeated clicks and controls that fail to respond
+
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**Exit criteria:** The report counts rapid repeated clicks on the same control. For selected controls with an observable outcome, count activations where the expected response fails to happen. Verify a working control, a slow animation and a failed response so normal interaction doesn't inflate the totals.
+
+**Progress:** Configured the Home menu as the first control. The local check distinguishes an expanded-state change from no response and deduplicates a repeat burst. Hosted verification is pending. [Collector checks](test/collector.test.mjs).
+
+### R-010 · Ask one quick feedback question on a page
+
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**Exit criteria:** A selected page can display a dismissible one-question prompt with fixed answers. The private report shows how many times the prompt was shown and how many times each answer was chosen. Store aggregate counts.
+
+**Progress:** The local demo has a fixed-answer Work question. Tests check one answer per load and the option allowlist. Choosing a question and page for Webflow is a separate rollout decision. [Demo](demo/index.html), [collector checks](test/collector.test.mjs), [report API checks](test/server.test.mjs).
+
+### R-011 · Make the tool reusable across client sites
+
+**State:** in progress · **Evidence:** verified (local) · **Acceptance:** pending
+
+**Depends on:** R-003
+
+**Exit criteria:** Install the same collector and private report on a second Webflow or static site using site configuration and page attributes. Verify site-specific collection settings and that a reader for one site cannot access the other's report.
+
+**Progress:** Added optional site-specific reader passcodes. The local API test used two sites and verified both origin and report isolation. A second hosted test site still needs to be chosen. [Report API checks](test/server.test.mjs), [install guide](README.md#install-on-a-static-site-or-webflow).
+
+## Further research
+
+### R-012 · Decide whether to measure journeys across pages
+
+**State:** planned · **Evidence:** none · **Acceptance:** pending
+
+**Exit criteria:** Identify a concrete question that the existing page and Estimate reports cannot answer, such as how many visits go from a project page to a submitted enquiry. Compare what can be measured with aggregate page counts against the data needed to link the steps. Record a decision on collection, visitor choice and retention before implementing linked journeys.
+
+**Research:** Start with one named journey such as Work → Estimate → confirmed enquiry. Aggregate page counts can show how many people reach Estimate and where they drop out once there. To count the specific sequence, an approved short-lived flag in browser tab storage could carry the previous step across pages on the same origin and upload only aggregate completions. General path reports would need a separate data model. [Browser tab storage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
+
+### R-013 · Decide whether to add session replay
+
+**State:** planned · **Evidence:** none · **Acceptance:** pending
+
+**Exit criteria:** Identify what replay would help diagnose on a Webflow site. Compare an off-the-shelf service with a small prototype using synthetic visits. Record what it would take to capture dynamic states and animations reliably, mask sensitive content, control access and delete recordings. Decide whether to change the project scope before collecting real recordings.
+
+**Research:** Use a synthetic run to test whether replay can explain a skipped Folio wall beat or an Estimate control that appears to do nothing. Clarity offers commercial replay with masking controls. An rrweb prototype would record the page structure and changes, then reconstruct them in a player. Verify Lenis, pins and GSAP transitions in playback and block the Estimate form and sensitive text at capture. Keep real visitor replay outside the current scope pending that evidence and a collection decision. [Clarity masking](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking), [rrweb recording and replay](https://github.com/rrweb-io/rrweb/blob/main/docs/recipes/record-and-replay.md)

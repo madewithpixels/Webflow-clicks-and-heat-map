@@ -1,8 +1,10 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const assets = new URL('../.maps/worker-assets/', import.meta.url);
 await mkdir(new URL('webflow/', assets), { recursive: true });
+const browserScripts = await Promise.all(['pace.js', 'maps.js']
+  .map(name => readFile(new URL('../public/' + name, import.meta.url), 'utf8')));
 await Promise.all([
-  copyFile(new URL('../public/maps.js', import.meta.url), new URL('maps.js', assets)),
+  writeFile(new URL('maps.js', assets), browserScripts.join('\n')),
   copyFile(new URL('staging.js', import.meta.url), new URL('webflow/staging.js', assets))
 ]);

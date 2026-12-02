@@ -3,6 +3,16 @@ const collect = document.querySelector('#collect');
 collect.checked = false;
 collect.addEventListener('change', () => maps.setCollectionEnabled(collect.checked));
 document.querySelector('#open-maps').addEventListener('click', () => maps.open());
+maps.enableScrollReport();
+maps.enableFeedback();
+maps.enablePacing(() => {
+  const folio = document.querySelector('.folio').getBoundingClientRect();
+  const estimate = document.querySelector('.estimate').getBoundingClientRect();
+  const start = Math.max(0, window.scrollY + folio.top - innerHeight * 0.75);
+  const scrollable = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  const end = Math.min(scrollable, window.scrollY + estimate.top - innerHeight * 0.5);
+  return [{ label: 'folio-demo-v1', start, end, visibleStart: start, visibleEnd: end, shortMs: 300 }];
+});
 
 for (const control of document.querySelectorAll('.art')) {
   const preview = control.parentElement.querySelector('[data-preview]');
@@ -38,6 +48,7 @@ let index = 0;
 
 function show(step) {
   index = step;
+  form.dataset.heatmapState = panels[index].dataset.step;
   for (const [i, panel] of panels.entries()) {
     panel.hidden = i !== index;
     if (panel instanceof HTMLFieldSetElement) panel.disabled = panel.hidden;

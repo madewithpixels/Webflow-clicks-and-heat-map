@@ -24,9 +24,9 @@
       <p>Explore the folio and try the estimate. Open the overlay to see the seeded activity.</p>
       <p class="access">Demo passcode <code>mwp-demo-overlay</code></p>
     </section>
-    <section class="folio" aria-label="Selected projects" data-heatmap-zone="folio">
+    <section class="folio" aria-label="Selected projects" data-heatmap-zone="folio" data-heatmap-exposure="folio">
       <article class="project">
-        <button type="button" class="art halstead" data-track="project-halstead" data-track-hover="explicit" aria-expanded="false">
+        <button type="button" class="art halstead" data-track="project-halstead" data-track-hover="explicit" data-heatmap-repeat data-heatmap-response="aria-expanded" aria-expanded="false">
           <span class="tile-mark" aria-hidden="true">HG</span><span class="tile-text">View preview</span>
         </button>
         <div class="project-info"><h2>Halstead Glass</h2><p data-preview hidden>Windows, doors and a clearer route to the right product.</p></div>
@@ -43,6 +43,18 @@
         </button>
         <div class="project-info"><h2>Farmer Norton</h2><p data-preview hidden>An engineering portfolio built around the work.</p></div>
       </article>
+    </section>
+    <section class="feedback" data-heatmap-feedback="work-relevance" aria-labelledby="feedback-question" hidden>
+      <div data-heatmap-feedback-options>
+        <h2 id="feedback-question">Did the projects help you see what we do?</h2>
+        <div class="form-actions">
+          <button type="button" data-heatmap-answer="yes">Yes</button>
+          <button type="button" data-heatmap-answer="partly">Partly</button>
+          <button type="button" data-heatmap-answer="no">No</button>
+          <button type="button" data-heatmap-dismiss>Dismiss</button>
+        </div>
+      </div>
+      <p data-heatmap-feedback-confirmation tabindex="-1" hidden>Thanks for your feedback.</p>
     </section>
     <section class="estimate" id="estimate" data-heatmap-zone="estimate" aria-labelledby="estimate-title">
       <div>

@@ -95,3 +95,40 @@ test('daily counts survive a restart', async () => {
     } finally { await new Promise(resolve => second.close(resolve)); }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('analytics rows enforce per-page labels and valid aggregate bands', async t => {
+  const server = makeServer();
+  t.after(() => server.close());
+  const write = (id, rows) => request(server, 'POST', '/v1/collect', { origin }, batch(id, rows));
+  const allowed = [['depth-sample', '', -1, 1], ['depth', '', 75, 1], ['section-sample', 'folio', -1, 1],
+    ['pace-dwell', 'folio-demo-v1', 1234, 1], ['state-click', 'project--estimate-next', -1, 1],
+    ['feedback-shown', 'work-relevance', -1, 1], ['feedback-answer', 'work-relevance--yes', -1, 1]];
+  assert.equal((await write(10, allowed)).status, 204);
+  assert.equal((await write(11, allowed.map(([kind, label, cell]) => [kind, label, cell, 1]))).status, 204);
+  const result = await request(server, 'GET', report, auth);
+  assert.equal(result.body.rows.length, allowed.length);
+  assert.ok(result.body.rows.every(row => row.count === 2));
+  for (const [index, row] of [
+    ['depth', '', 14, 1], ['section-seen', 'unknown', -1, 1], ['pace-speed', 'folio-demo-v1', 1009, 1],
+    ['pace-dwell', 'unapproved', 1234, 1], ['state-click', 'unknown--estimate-next', -1, 1],
+    ['feedback-answer', 'work-relevance--unapproved', -1, 1], ['feedback-shown', 'work-relevance', -1, 2]
+  ].entries()) assert.equal((await write(12 + index, [row])).status, 400);
+});
+
+test('site readers see only their site from its configured origin', async t => {
+  const other = 'https://second.example.org';
+  const otherReport = report.replace('site=demo', 'site=second');
+  const readerPasscodes = { demo: 'test-passcode-for-demo', second: 'test-passcode-for-second' };
+  const server = makeServer({ sites: { ...sites, second: { ...demoSite, origins: [other] } }, readerPasscodes });
+  t.after(() => server.close());
+  const sign = passcode => ({ authorization: 'Bearer ' + passcode });
+  const demoReader = sign(readerPasscodes.demo);
+  const otherReader = sign(readerPasscodes.second);
+  const observe = (url, authorization, origin) => request(server, 'GET', url, { ...authorization, origin });
+  assert.equal((await observe(report, demoReader, origin)).status, 200);
+  assert.equal((await observe(report, demoReader, other)).status, 401);
+  assert.equal((await observe(otherReport, demoReader, other)).status, 401);
+  assert.equal((await observe(report, otherReader, origin)).status, 401);
+  assert.equal((await observe(otherReport, otherReader, other)).status, 200);
+  assert.equal((await observe(otherReport, auth, other)).status, 200);
+});

@@ -18,11 +18,11 @@ Run `npm test` for the collector, estimate transition, overlay placement and dat
 
 ## Install on a static site or Webflow
 
-Add the versioned script before the closing body tag, or to **Page settings → Custom code → Before `</body>` tag** in Webflow. Set `data-site` to a key from the backend configuration and `data-endpoint` to the HTTPS API base URL. The jsDelivr example assumes the repo and pinned version are publicly readable. The API can also serve the same file at `/maps.js`.
+Add the script before the closing body tag, or to **Page settings → Custom code → Before `</body>` tag** in Webflow. Set `data-site` to a key from the backend configuration and `data-endpoint` to the HTTPS API base URL. Use the built `/maps.js` served by the Worker or Node backend for scroll pacing support.
 
 ```html
 <script defer
-  src="https://cdn.jsdelivr.net/gh/madewithpixels/Webflow-clicks-and-heat-map@COMMIT_OR_TAG/public/maps.js"
+  src="https://maps.example.org/maps.js"
   data-site="example"
   data-endpoint="https://maps.example.org"
   data-estimate-steps="project,scope,timing,result"
@@ -55,6 +55,35 @@ window.MWPMaps?.estimateTransition('scope', 'project', 'back');
 
 Coordinates for `preview()` are optional. Without them the tracked control’s centre is used. `beginEstimate()` starts a fresh run and should only be called for the first step of a new run. The estimate breakpoint is fixed when each run starts.
 
+### Configure additional reports
+
+- **Scroll reach** Add `data-heatmap-exposure="folio"` to a section and list its name in the page's `scroll.sections` allowlist. Call `enableScrollReport()` once after the page markup is ready. Depth measures the bottom of the viewport as a share of page height. The section report counts a section when it enters the viewport and deduplicates subsequent named clicks per measured load and breakpoint.
+- **Component states** Put `data-heatmap-state="scope"` on the component's wrapper while that state is open. List allowed states in the page configuration. State-specific clicks also contribute to the ordinary click map. The report shows counts from any recorded state and aligns the map when the same state is visible on the page.
+- **Friction** On known controls, use `data-heatmap-repeat` for three activations within 700 ms and `data-heatmap-response="aria-expanded"` when a working control changes that attribute. Add their tracking labels to `repeat-click` and `no-response` respectively. Allow one second for the response.
+- **Feedback** Author a hidden section with `data-heatmap-feedback="work-relevance"`, fixed buttons with `data-heatmap-answer`, and a button with `data-heatmap-dismiss`. List the question and answers in the page's `feedback` config and call `enableFeedback()` after the markup is ready. The [local demo](demo/index.html) includes an example and an optional acknowledgement. The prompt and its counts follow the collection switch.
+
+### Configure a scroll beat
+
+The MWP staging adapter reads three beats from the existing Home layout. `folio-exit-v1` covers the final viewport height before the Folio wall stops pinning. `intro-text-v1` and `logo-marquee-v1` start at viewport entry and count exposure while at least half the measured content or viewport height, whichever is smaller, is on screen. The logo beat follows the clipped mask. The intro measurement includes its CSS sticky hold on desktop and follows the normal document flow on phones. The exposure figures describe on-screen geometry. They do not measure word opacity during the text stagger.
+
+To override a default or add a beat, set a `data-heatmap-beat` label from the page's `pace` allowlist. Use `data-heatmap-trigger` to name a known ScrollTrigger instance. The adapter reads its current start and end positions after refresh. Without a trigger ID it uses the element's document bounds. Set `data-heatmap-beat-mode="viewport"` to start measurement when an unpinned element first comes into view.
+
+Set `data-heatmap-visible-from` and `data-heatmap-visible-to` to fractions of the track that bound the visible content, such as `0.25` and `0.85`. The defaults are 0 and 1. `data-heatmap-short-ms` defaults to 300. Give a beat a new version when its bounds or short-exposure threshold change. Compare slow and fast scrolls in a test tab before using a beat for field collection.
+
+For the MWP desktop magnet, put this hook in the site footer's `onLenisScroll`, immediately before the `l.scrollTo(hit, ...)` call in the `CATCH` branch. `hit` and `dur` are the magnet's existing destination in pixels and glide time in seconds. Check the current footer and take the site backup before editing. Keep the hook on the staging hostname while this is a staging test.
+
+```js
+if (location.origin === 'https://madewithpixels-dev.webflow.io') {
+  window.dispatchEvent(new CustomEvent('mwp:scroll-motion', {
+    detail: { kind: 'catch', position: hit, durationMs: dur * 1000 }
+  }));
+}
+```
+
+For a deliberate navigation jump, dispatch the same event with `kind: 'jump'` and the jump's destination and duration immediately before moving the page. The destination is held in memory for matching the motion to a beat. The upload contains the resulting count bands.
+
+The standalone API `enablePacing(readBeats, sampleRate)` takes a function returning `{ label, start, end, visibleStart, visibleEnd, shortMs }` definitions. Coordinates are CSS pixels from the top of the page. The sampling rate is a fraction of page loads from 0 to 1. Call `refreshPacing()` when bounds change and `paceMotion(kind, position, durationMs)` before an explicit jump or catch. The pacing report uses approximate percentile bands, gives p95 from 100 speed samples, and includes at most one completed forward pass per beat and breakpoint on each page load.
+
 ## Deploy to Cloudflare
 
 Use the Worker and D1 for the Webflow staging installation. The Worker serves both browser scripts and the API at one HTTPS address. Its site and event allowlist is in [webflow/sites.example.json](webflow/sites.example.json).
@@ -70,6 +99,8 @@ npx wrangler secret put MAPS_READ_TOKEN
 Use a high-entropy reader passcode of at least 16 characters. Keep it in your password manager and paste it into Wrangler's secret prompt. The deploy command provisions the D1 database and prints the `workers.dev` address. The API becomes usable after the migration and secret are in place.
 
 For local Worker development, set `MAPS_READ_TOKEN` to a test value in the ignored `.dev.vars` file, run `npx wrangler d1 migrations apply DB --local`, then `npm run cloudflare:dev`. The SQLite-backed tests exercise the Worker request handler and its SQL without needing an account.
+
+For a second site, add its own site key, origins, pages and labels to the allowlist. Keep `MAPS_READ_TOKEN` as the administrator passcode. Put distinct client passcodes in the optional `MAPS_SITE_READERS` server secret as a JSON object keyed by site. Each client passcode works only from that site's configured origins, including when pairing a PIN. Set the same optional environment variable on the Node backend for site-specific reader access. Keep all passcodes out of markup, URLs and repo files.
 
 D1 records a short-lived receipt and updates the daily totals in one transaction. This lets an upload retry land on any Worker instance without incrementing totals twice. A daily scheduled run removes receipts older than nine days. The collector limits request size and validates the staging origin, page and event labels. These checks constrain the inputs but cannot authenticate a visitor's public collection request.
 
@@ -102,6 +133,9 @@ npm run cloudflare:deploy
 | Movement | Mouse and trackpad pointer movement sampled at up to 8 Hz. Each cell counts at most once per page load per breakpoint. The movement scale uses measured page loads as its denominator. |
 | Hover | Dwell and explicit preview triggers. Named badges say which event fired. |
 | Estimate runs | Unique runs reaching or advancing from each step. Backtracking and retries within a run do not add a second reach or advance. |
+| Estimate enquiries | Runs blocked by validation, attempted, failed or confirmed by the Webflow form. A run can fail and then succeed. The result uses the form's displayed response and sends no field values. |
+| Scroll reach and pacing | Page-depth bands, section exposure, clicks after exposure, and measured passes through tagged beats. |
+| Friction and feedback | Repeated activations and selected missing responses, plus counts for configured fixed-answer questions. |
 
 A measured page load is attributed to the UTC date on which it first contributes to the selected breakpoint. A resized window can contribute a load to each layout it enters. The overlay shows counts for the chosen date range and breakpoint and draws the geometry when the page matches that breakpoint. The four buckets follow Webflow’s default widths. Create a new zone label when a major layout redesign would make older maps misleading.
 
@@ -120,3 +154,16 @@ The Work section and estimate widget have zone tags in the Webflow Designer. Pro
 5. The estimate adapter observes the progress marker updated by the engine after a validated stage change. The published six-step Estimate shows the estimate and contact options on Features, which the adapter labels as the final step. For layouts with a separate result or booking route, the existing `mwp:view` event records completion once.
 
 [Webflow staging publishing](https://help.webflow.com/hc/en-us/articles/33961419650067-Webflow-staging-subdomain)
+
+### Verify an existing staging release
+
+The published Webflow loader fetches the scripts from the Worker address. Use the staging publish step when the footer or Webflow markup changes. For a Worker-only update, apply any pending D1 migrations first, deploy the Worker, then check that the published pages fetch the updated scripts. The report endpoint should return `401` without a passcode.
+
+| Check | Where to test | What to verify |
+| --- | --- | --- |
+| Work and scroll reach | [Work test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test#portfolio) | A project click after the section comes into view counts once. Repeat the click on an ordinary staging visit and check that the totals stay the same. |
+| Homepage pacing | [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test) | Pass through the Folio wall exit, intro text and logo marquee. Check the count for each beat. After adding the magnet hook, check a desktop catch separately. |
+| Estimate step clicks | [Estimate test page](https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test) | Advance from the first two steps and check that each Next click belongs to its own step. Use a separate, agreed test for a confirmed enquiry. |
+| Private report and PIN | [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) · [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) | Unlock with the saved passcode. Set a PIN, reopen the overlay in the same browser, unlock with the PIN, then check Refresh. Use a real phone to check touch and map alignment. |
+
+The [status log](STATUS.md) records the current Worker version, verified results and open checks.

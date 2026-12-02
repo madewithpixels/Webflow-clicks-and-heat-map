@@ -5,11 +5,24 @@
     ],
     "pages": {
       "/": {
+        "states": ["menu-open"],
+        "pace": ["intro-text-v1", "folio-exit-v1", "logo-marquee-v1"],
+        "scroll": { "sections": ["folio"] },
         "zones": [
           "folio"
         ],
         "events": {
+          "repeat-click": ["menu-toggle"],
+          "no-response": ["menu-toggle"],
           "click": [
+            "menu-toggle",
+            "menu-home",
+            "menu-about",
+            "menu-pricing",
+            "menu-work",
+            "menu-testimonials",
+            "menu-contact",
+            "menu-estimate",
             "project-farmer-norton",
             "project-shepherd-machinery",
             "project-halstead-glass",
@@ -96,10 +109,15 @@
         }
       },
       "/estimate": {
+        "states": ["project_type", "website_size", "brand_state", "content_state", "visual_assets", "features", "result"],
         "zones": [
           "estimate"
         ],
         "events": {
+          "estimate-attempt": ["enquiry"],
+          "estimate-invalid": ["project_type", "website_size", "brand_state", "content_state", "visual_assets", "features", "enquiry"],
+          "estimate-failed": ["enquiry"],
+          "estimate-sent": ["enquiry"],
           "click": [
             "estimate-next",
             "estimate-back",

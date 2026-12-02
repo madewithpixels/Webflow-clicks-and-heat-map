@@ -153,6 +153,31 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.doesNotMatch(get('.status').textContent, /Showing the last report/);
 });
 
+test('the overlay shows section reach and allows an inactive component state to be read without drawing its map', async () => {
+  const rows = [...report,
+    { kind: 'depth-sample', label: '', cell: -1, count: 5 },
+    { kind: 'depth', label: '', cell: 75, count: 3 },
+    { kind: 'section-sample', label: 'folio', cell: -1, count: 5 },
+    { kind: 'section-seen', label: 'folio', cell: -1, count: 3 },
+    { kind: 'section-engaged', label: 'folio', cell: -1, count: 2 },
+    { kind: 'state-click', label: 'menu-open--menu-contact', cell: -1, count: 4 },
+    { kind: 'estimate-sent', label: 'enquiry', cell: -1, count: 1 }];
+  const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(get('.scroll-report').hidden, false);
+  assert.deepEqual(get('.section-rows').children[0].children.map(cell => cell.textContent), ['Work', '3 / 5 (60%)', '2 / 3 (67%)']);
+  assert.equal(get('.estimate-extra').textContent, 'Enquiry runs: 1 confirmed.');
+  assert.equal(get('.maps').children.length, 2);
+  get('.state-select').value = 'menu-open';
+  get('.state-select').listeners.change();
+  assert.equal(get('.state-counts').hidden, false);
+  assert.deepEqual(get('.state-rows').children[0].children.map(cell => cell.textContent), ['menu contact', 4]);
+  assert.equal(get('.maps').children.length, 0);
+});
+
 test('overlay pairs with the keypad, remembers the browser and offers passcode reset', async () => {
   const stored = new Map();
   const requests = [];

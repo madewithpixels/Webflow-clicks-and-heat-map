@@ -8,6 +8,20 @@ export function seed(store, date) {
     for (const [layout, bp] of bps.entries()) {
       const sample = 32 - layout * 5 - days;
       const rows = [['sample', '', -1, sample]];
+      const seen = Math.floor(sample * 0.8);
+      rows.push(['depth-sample', '', -1, sample], ['section-sample', 'folio', -1, sample],
+        ['section-seen', 'folio', -1, seen], ['section-engaged', 'folio', -1, Math.floor(seen * 0.4)],
+        ['feedback-shown', 'work-relevance', -1, seen], ['feedback-answer', 'work-relevance--yes', -1, Math.floor(seen * 0.35)],
+        ['feedback-answer', 'work-relevance--partly', -1, Math.floor(seen * 0.2)], ['feedback-answer', 'work-relevance--no', -1, 1]);
+      for (const [index, depth] of [10, 25, 50, 75, 90, 100].entries()) {
+        rows.push(['depth', '', depth, Math.floor(sample * (1 - index * 0.11))]);
+      }
+      const cohort = layout > 1 ? 1200 : 0;
+      rows.push(['pace-speed', 'folio-demo-v1', cohort + 3, 8], ['pace-speed', 'folio-demo-v1', cohort + 6, 3],
+        ['pace-pixels', 'folio-demo-v1', cohort + 4, 8], ['pace-pixels', 'folio-demo-v1', cohort + 6, 3],
+        ['pace-dwell', 'folio-demo-v1', cohort + 36, 8], ['pace-dwell', 'folio-demo-v1', cohort + 61, 3],
+        ['pace-short', 'folio-demo-v1', cohort + 6, 3], ['pace-distance', 'folio-demo-v1', cohort + 3, 11],
+        ['pace-return', 'folio-demo-v1', cohort, 1], ['repeat-click', 'project-halstead', -1, 1]);
       for (const [index, name] of projects.entries()) {
         rows.push(['click', name, -1, Math.max(1, 13 - index * 3 - layout - days)]);
         rows.push(['preview', name, -1, Math.max(1, 18 - index * 3 - layout - days)]);

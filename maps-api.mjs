@@ -4,7 +4,14 @@ import { validDevice } from './reader-pins.mjs';
 const KEY = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const BREAKPOINTS = new Set(['desktop', 'tablet', 'mobile-landscape', 'mobile']);
 const MAPS = new Set(['click', 'move', 'hover']);
-const EVENTS = new Set(['click', 'dwell', 'preview', 'reach', 'advance']);
+const EVENTS = new Set(['click', 'dwell', 'preview', 'reach', 'advance',
+  'estimate-attempt', 'estimate-invalid', 'estimate-failed', 'estimate-sent', 'repeat-click', 'no-response']);
+const DEPTH_BANDS = new Set([10, 25, 50, 75, 90, 100]);
+const SECTION_EVENTS = new Set(['section-sample', 'section-seen', 'section-engaged']);
+const PACE_MAX_BUCKET = new Map([
+  ['pace-speed', 8], ['pace-pixels', 8], ['pace-precatch', 8], ['pace-distance', 8],
+  ['pace-dwell', 99], ['pace-short', 9], ['pace-interrupted', 0], ['pace-return', 0]
+]);
 const DAY = 86400000;
 const MAX_BODY = 32000;
 
@@ -31,7 +38,28 @@ function validRows(rows, policy) {
     if (keys.has(key)) return false;
     keys.add(key);
     if (kind === 'sample') return label === '' && cell === -1 && count === 1;
+    if (kind === 'depth-sample' || kind === 'depth') {
+      return Boolean(policy.scroll) && label === '' && count === 1 &&
+        (kind === 'depth-sample' ? cell === -1 : DEPTH_BANDS.has(cell));
+    }
     if (!KEY.test(label)) return false;
+    if (kind === 'feedback-shown') return cell === -1 && count === 1 && Object.hasOwn(policy.feedback || {}, label);
+    if (kind === 'feedback-answer') {
+      const separator = label.indexOf('--');
+      const question = label.slice(0, separator);
+      return cell === -1 && count === 1 && separator > 0 && Object.hasOwn(policy.feedback || {}, question) &&
+        policy.feedback[question].includes(label.slice(separator + 2));
+    }
+    if (PACE_MAX_BUCKET.has(kind)) {
+      return cell >= 0 && cell < 3600 && cell % 100 <= PACE_MAX_BUCKET.get(kind) && policy.pace?.includes(label);
+    }
+    if (SECTION_EVENTS.has(kind)) return count === 1 && cell === -1 && policy.scroll?.sections?.includes(label);
+    if (kind === 'state-click') {
+      const separator = label.indexOf('--');
+      if (separator < 1 || !policy.states?.includes(label.slice(0, separator))) return false;
+      const target = label.slice(separator + 2);
+      return cell === -1 ? policy.events.click?.includes(target) : cell >= 0 && cell < 192 && policy.zones.includes(target);
+    }
     if (MAPS.has(kind) && cell >= 0 && cell < 192) {
       return (kind !== 'move' || count === 1) && policy.zones.includes(label);
     }
@@ -66,10 +94,21 @@ async function readJson(request, maxBody = MAX_BODY) {
   }
 }
 
-export function createMapsHandler({ sites, token, store, pins, now = () => new Date() }) {
+export function createMapsHandler({ sites, token, readerPasscodes = {}, store, pins, now = () => new Date() }) {
   if (typeof token !== 'string' || token.length < 16) throw new Error('Set MAPS_READ_TOKEN to at least 16 characters.');
   const encoder = new TextEncoder();
   const expected = encoder.encode('Bearer ' + token);
+  if (!readerPasscodes || typeof readerPasscodes !== 'object' || Array.isArray(readerPasscodes)) {
+    throw new Error('Invalid site reader passcode configuration.');
+  }
+  const configured = new Set([token]);
+  const siteReaders = new Map(Object.entries(readerPasscodes).map(([site, passcode]) => {
+    if (!Object.hasOwn(sites, site) || typeof passcode !== 'string' || passcode.length < 16 || configured.has(passcode)) {
+      throw new Error('Invalid site reader passcode configuration.');
+    }
+    configured.add(passcode);
+    return [site, encoder.encode('Bearer ' + passcode)];
+  }));
   const allowedOrigins = new Set(Object.values(sites).flatMap(site => site.origins));
 
   return async function handleMapsRequest(request) {
@@ -96,12 +135,14 @@ export function createMapsHandler({ sites, token, store, pins, now = () => new D
     try {
       const auth = request.headers.get('Authorization') || '';
       const authBytes = encoder.encode(auth);
-      const master = authBytes.length === expected.length && timingSafeEqual(authBytes, expected);
+      const matches = bytes => bytes?.length === authBytes.length && timingSafeEqual(authBytes, bytes);
+      const master = matches(expected);
+      const siteReader = site => matches(siteReaders.get(site)) && sites[site].origins.includes(origin);
       if (pinRoute && request.method === 'POST') {
         if (!allowedOrigins.has(origin)) return json(403, { error: 'Origin denied' }, headers);
         const pairing = route === '/v1/pin-pair';
-        if (pairing && !master) return json(401, { error: 'Passcode required to pair' }, headers);
         const { site, pin, device } = await readJson(request, 1024) || {};
+        if (pairing && !master && !siteReader(site)) return json(401, { error: 'Passcode required to pair' }, headers);
         if (typeof site !== 'string' || !Object.hasOwn(sites, site) || !sites[site].origins.includes(origin)) {
           return json(403, { error: 'Origin denied' }, headers);
         }
@@ -141,7 +182,7 @@ export function createMapsHandler({ sites, token, store, pins, now = () => new D
 
       if (route === '/v1/report' && request.method === 'GET') {
         const { site, page, bp, from, to } = Object.fromEntries(url.searchParams);
-        if (!master && !(await pins?.accepts(auth, site, origin, +now()))) {
+        if (!master && !siteReader(site) && !(await pins?.accepts(auth, site, origin, +now()))) {
           return json(401, { error: 'Passcode required' }, headers);
         }
         if (!Object.hasOwn(sites, site) || !Object.hasOwn(sites[site].pages, page) || !BREAKPOINTS.has(bp) ||
@@ -149,7 +190,7 @@ export function createMapsHandler({ sites, token, store, pins, now = () => new D
           return json(400, { error: 'Invalid report filters. Select up to 93 days.' }, headers);
         }
         const result = { rows: await store.read(site, page, bp, from, to) };
-        if (pins && master && sites[site].origins.includes(origin)) result.pinPairing = true;
+        if (pins && (master || siteReader(site)) && sites[site].origins.includes(origin)) result.pinPairing = true;
         return json(200, result, headers);
       }
       return json(405, { error: 'Method not allowed' }, headers);

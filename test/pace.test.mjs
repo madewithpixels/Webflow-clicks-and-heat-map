@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import test from 'node:test';
+
+const window = {};
+runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8'), { window });
+const { create, summarize } = window.MWPScrollPace;
+const beat = { label: 'intro-text-v1', start: 100, end: 200, visibleStart: 120, visibleEnd: 180, shortMs: 300 };
+
+test('pacing reports the first complete pass, catch speeds and a quick return from aggregate bands', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat]);
+  const scroll = (y, time) => pace.step(y, time, 800, 'desktop', 'pointer', 'high');
+  scroll(0, 0);
+  scroll(85, 100);
+  pace.motion('catch', 100, 110, 1500);
+  scroll(110, 150);
+  scroll(245, 250);
+  scroll(190, 340);
+  scroll(85, 450);
+  scroll(245, 520);
+  const [summary] = summarize(rows);
+  assert.equal(summary.group, 'pointer · high · catch');
+  assert.equal(summary.completed, 1);
+  assert.equal(summary.precatch, '1–2');
+  assert.equal(summary.entry[0], '0.5–1');
+  assert.equal(summary.entry[3], '—');
+  assert.equal(summary.returns, 1);
+  assert.equal(summary.short[0].short, 1);
+});
+
+test('pacing excludes interruptions from short exposures and includes time held while the content is visible', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat]);
+  const scroll = (y, time) => pace.step(y, time, 800, 'mobile', 'touch', 'mid');
+  scroll(0, 0);
+  scroll(150, 100);
+  pace.reset(true);
+  scroll(0, 150);
+  scroll(150, 250);
+  scroll(230, 1450);
+  const [summary] = summarize(rows);
+  assert.equal(summary.completed, 1);
+  assert.equal(summary.interrupted, 1);
+  assert.equal(summary.short[0].short, 0);
+  assert.equal(summary.dwell, '1000–2000');
+  const before = rows.length;
+  pace.reset();
+  scroll(0, 1500);
+  scroll(230, 1550);
+  assert.equal(rows.length, before);
+});
+
+test('a catch already inside a beat does not relabel a nearby beat outside the catch destination', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat, { ...beat, label: 'logo-marquee-v1', start: 170, end: 260, visibleStart: 190, visibleEnd: 240 }]);
+  const scroll = (y, time) => pace.step(y, time, 800, 'desktop', 'pointer', 'high');
+  scroll(0, 0);
+  scroll(180, 100);
+  pace.motion('catch', 245, 120, 600);
+  scroll(245, 230);
+  scroll(270, 520);
+  const byLabel = Object.fromEntries(summarize(rows).map(result => [result.label, result]));
+  assert.equal(byLabel['intro-text-v1'].group, 'pointer · high');
+  assert.equal(byLabel['logo-marquee-v1'].group, 'pointer · high · catch');
+  assert.equal(byLabel['logo-marquee-v1'].precatch, '2–3');
+});
+
+test('a navigation jump is marked on the beats it crosses and does not produce a quick-return count', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat]);
+  const scroll = (y, time) => pace.step(y, time, 800, 'desktop', 'pointer', 'high');
+  scroll(0, 0);
+  pace.motion('jump', 4000, 10, 500);
+  scroll(4000, 50);
+  pace.motion('jump', 40, 100, 500);
+  scroll(40, 150);
+  const [summary] = summarize(rows);
+  assert.equal(summary.group, 'pointer · high · jump');
+  assert.equal(summary.completed, 1);
+  assert.equal(summary.returns, 0);
+});

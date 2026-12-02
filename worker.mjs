@@ -43,10 +43,17 @@ export default {
         headers: { 'Cache-Control': 'no-store' }
       });
     }
-    return createMapsHandler({
-      sites, token: env.MAPS_READ_TOKEN, store: d1Store(env.DB),
-      pins: createReaderPins(env.DB, env.MAPS_READ_TOKEN)
-    })(request);
+    try {
+      return createMapsHandler({
+        sites, token: env.MAPS_READ_TOKEN, readerPasscodes: JSON.parse(env.MAPS_SITE_READERS || '{}'),
+        store: d1Store(env.DB), pins: createReaderPins(env.DB, env.MAPS_READ_TOKEN)
+      })(request);
+    } catch {
+      return Response.json({ error: 'Maps service is not configured' }, {
+        status: 503,
+        headers: { 'Cache-Control': 'no-store' }
+      });
+    }
   },
   async scheduled(controller, env) {
     await Promise.all([

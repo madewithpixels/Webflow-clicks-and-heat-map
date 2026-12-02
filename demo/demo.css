@@ -40,6 +40,9 @@ legend, h3 { font-size: 1.22rem; font-weight: 750; margin-bottom: 10px; }
 fieldset label { display: block; padding: 7px 0; }
 input { accent-color: var(--accent); }
 .form-actions { display: flex; gap: 8px; margin-top: 14px; }
+.feedback { margin-top: 24px; padding: 18px; border: 1px solid #495544; border-radius: 9px; }
+.feedback h2 { font-size: 1.1rem; }
+.feedback .form-actions { flex-wrap: wrap; }
 footer { padding: 32px 0 75px; font-size: .85rem; }
 @media (max-width: 767px) { .folio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .estimate { grid-template-columns: 1fr; min-height: 0; } }
 @media (max-width: 479px) { .folio { grid-template-columns: 1fr; } .art { min-height: 160px; } .estimate { margin-top: 32px; } }

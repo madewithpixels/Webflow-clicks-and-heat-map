@@ -88,8 +88,9 @@ test('a paired browser can use its PIN, while the passcode can reset a locked pa
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(schema);
-  const env = { MAPS_READ_TOKEN: token, DB: sqliteD1(db) };
   const site = 'mwp-staging';
+  const reader = 'test-mwp-specific-passcode';
+  const env = { MAPS_READ_TOKEN: token, MAPS_SITE_READERS: JSON.stringify({ [site]: reader }), DB: sqliteD1(db) };
   const pin = '074268';
   const post = (route, body, auth, host = origin) => worker.fetch(new Request(endpoint + '/v1/' + route, {
     method: 'POST',
@@ -109,7 +110,9 @@ test('a paired browser can use its PIN, while the passcode can reset a locked pa
   assert.equal((await post('pin-pair', { pin: '74268\n' }, token)).status, 400);
   const preflight = await worker.fetch(new Request(endpoint + '/v1/pin-pair', { method: 'OPTIONS', headers: { origin } }), env);
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
-  const paired = await post('pin-pair', { pin }, token);
+  assert.equal((await report(reader, 'https://example.org')).status, 401);
+  assert.equal((await (await report(reader)).json()).pinPairing, true);
+  const paired = await post('pin-pair', { pin }, reader);
   assert.equal(paired.status, 200);
   assert.equal(paired.headers.get('Cache-Control'), 'no-store');
   const { device } = await paired.json();
