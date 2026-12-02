@@ -12,6 +12,7 @@
     const panel = menu && document.getElementById(menu.getAttribute('aria-controls'));
     if (details && panel) {
       menu.dataset.track ||= 'menu-toggle';
+      menu.dataset.trackHover ||= 'off';
       menu.dataset.heatmapRepeat = '';
       menu.dataset.heatmapResponse = 'aria-expanded';
       const state = () => {
@@ -24,7 +25,10 @@
         ['#portfolio', 'work'], ['#testimonials', 'testimonials'], ['#contact', 'contact'], ['/estimate', 'estimate']]);
       for (const link of panel.querySelectorAll('a[href]')) {
         const destination = destinations.get(link.getAttribute('href'));
-        if (destination) link.dataset.track ||= 'menu-' + destination;
+        if (destination) {
+          link.dataset.track ||= 'menu-' + destination;
+          link.dataset.trackHover ||= 'off';
+        }
       }
     }
     for (const link of document.querySelectorAll('#portfolio .folio-list-link[href]')) {
@@ -40,20 +44,15 @@
   }
 
   function observeHomePacing() {
-    let boundTriggers;
-    const triggerRefresh = () => maps.refreshPacing();
-    maps.enablePacing(() => {
-      const triggers = window.ScrollTrigger || window.gsap?.plugins?.ScrollTrigger;
-      if (triggers !== boundTriggers) {
-        boundTriggers?.removeEventListener?.('refresh', triggerRefresh);
-        triggers?.addEventListener?.('refresh', triggerRefresh);
-        boundTriggers = triggers;
-      }
-      const viewport = document.documentElement.clientHeight;
+    maps.enablePacing((
+      triggers = window.ScrollTrigger || window.gsap?.plugins?.ScrollTrigger,
+      y = window.scrollY,
+      viewport = document.documentElement.clientHeight
+    ) => {
       if (!viewport) return [];
-      const y = window.scrollY;
-      const tagged = Array.from(document.querySelectorAll('[data-heatmap-beat]'));
-      const overrides = new Set(tagged.map(element => element.dataset.heatmapBeat));
+      const readTagged = window.MWPScrollPace?.readTagged;
+      const tagged = readTagged ? document.querySelectorAll('[data-heatmap-beat]') : [];
+      const overrides = new Set(Array.from(tagged, element => element.dataset.heatmapBeat));
       const beats = [];
       const add = (label, start, end, visibleStart, visibleEnd, shortMs = 300) => {
         start = Math.max(0, start);
@@ -104,26 +103,11 @@
       exposure('intro-text-v1', '#about.intro h3.heading-16', intro);
       exposure('logo-marquee-v1', '#about.intro .brands .logo-mask', intro);
 
-      for (const element of tagged) {
-        if (!element.getClientRects().length) continue;
-        const id = element.dataset.heatmapTrigger;
-        const trigger = id && triggers?.getById?.(id);
-        if (id && !trigger) continue;
-        const spacer = element.parentElement?.classList.contains('pin-spacer') ? element.parentElement : element;
-        const box = trigger ? null : spacer.getBoundingClientRect();
-        const offset = element.dataset.heatmapBeatMode === 'viewport' ? viewport : 0;
-        const start = trigger ? trigger.start : Math.max(0, y + box.top - offset);
-        const end = trigger ? trigger.end : y + box.bottom;
-        const value = (key, fallback) => element.dataset[key] === undefined ? fallback : Number(element.dataset[key]);
-        add(element.dataset.heatmapBeat, start, end,
-          start + (end - start) * value('heatmapVisibleFrom', 0),
-          start + (end - start) * value('heatmapVisibleTo', 1), value('heatmapShortMs', 300));
-      }
-      return beats;
+      return readTagged ? beats.concat(readTagged(tagged, triggers, y, viewport)) : beats;
     });
     window.addEventListener('mwp:scroll-motion', event => {
-      const { kind, position, durationMs } = event.detail || {};
-      maps.paceMotion(kind, position, durationMs);
+      const { kind, position, durationMs, from, incomingPxPerSecond } = event.detail || {};
+      maps.paceMotion(kind, position, durationMs, { from, incomingPxPerSecond });
     });
   }
 

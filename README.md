@@ -31,7 +31,7 @@ Add the script before the closing body tag, or to **Page settings → Custom cod
 
 1. Add `data-heatmap-zone="folio"` to the element whose rectangle should hold the map. Add a different zone label to each section. Use the element’s **Settings → Custom attributes** panel in Webflow.
 2. Add `data-track="project-example"` to the real link or button. Use lowercase letters, digits, hyphens and underscores. Keep labels stable across style changes. Add the matching pages, zones and labels to the backend config before testing.
-3. For a control with its own preview implementation, set `data-track-hover="explicit"`. Call the preview hook from the code that actually opens or swaps the preview. Other named controls record mouse dwell after 300 ms.
+3. For a control with its own preview implementation, set `data-track-hover="explicit"`. Call the preview hook from the code that actually opens or swaps the preview. For a click-only control, set `data-track-hover="off"`. Other named controls record mouse dwell after 300 ms and need their labels in the backend's `dwell` list.
 4. Connect the existing consent or opt-out control to `window.MWPMaps.setCollectionEnabled(true|false)` after the script loads. The default is off. Call it with the initial consent state and whenever that state changes.
 5. Visit a tagged page with `?mwp-maps` and enter the reader passcode. `window.MWPMaps.open()` opens the same overlay. Opening it discards queued activity and pauses tracking for the rest of that tab’s session, even after closing the panel.
 
@@ -57,10 +57,10 @@ Coordinates for `preview()` are optional. Without them the tracked control’s c
 
 ### Configure additional reports
 
-- **Scroll reach** Add `data-heatmap-exposure="folio"` to a section and list its name in the page's `scroll.sections` allowlist. Call `enableScrollReport()` once after the page markup is ready. Depth measures the bottom of the viewport as a share of page height. The section report counts a section when it enters the viewport and deduplicates subsequent named clicks per measured load and breakpoint.
+- **Scroll reach** Add `data-maps-scroll="on"` to the script or call `enableScrollReport()` after the page markup is ready. Add `data-heatmap-exposure="folio"` to a section and list its name in the page's `scroll.sections` allowlist. Depth measures the bottom of the viewport as a share of page height. The section report counts a section when it enters the viewport and deduplicates subsequent named clicks per measured load and breakpoint.
 - **Component states** Put `data-heatmap-state="scope"` on the component's wrapper while that state is open. List allowed states in the page configuration. State-specific clicks also contribute to the ordinary click map. The report shows counts from any recorded state and aligns the map when the same state is visible on the page.
 - **Friction** On known controls, use `data-heatmap-repeat` for three activations within 700 ms and `data-heatmap-response="aria-expanded"` when a working control changes that attribute. Add their tracking labels to `repeat-click` and `no-response` respectively. Allow one second for the response.
-- **Feedback** Author a hidden section with `data-heatmap-feedback="work-relevance"`, fixed buttons with `data-heatmap-answer`, and a button with `data-heatmap-dismiss`. List the question and answers in the page's `feedback` config and call `enableFeedback()` after the markup is ready. The [local demo](demo/index.html) includes an example and an optional acknowledgement. The prompt and its counts follow the collection switch.
+- **Feedback** Author a hidden section with `data-heatmap-feedback="work-relevance"`, fixed buttons with `data-heatmap-answer`, and a button with `data-heatmap-dismiss`. List the question and answers in the page's `feedback` config. Add `data-maps-feedback="on"` to the script or call `enableFeedback()` after the markup is ready. The [local demo](demo/index.html) includes an example and an optional acknowledgement. The prompt and its counts follow the collection switch.
 
 ### Configure a scroll beat
 
@@ -68,21 +68,25 @@ The MWP staging adapter reads three beats from the existing Home layout. `folio-
 
 To override a default or add a beat, set a `data-heatmap-beat` label from the page's `pace` allowlist. Use `data-heatmap-trigger` to name a known ScrollTrigger instance. The adapter reads its current start and end positions after refresh. Without a trigger ID it uses the element's document bounds. Set `data-heatmap-beat-mode="viewport"` to start measurement when an unpinned element first comes into view.
 
+On other sites, add `data-maps-pacing-sample="0.25"` to the collector script to measure tagged beats on a quarter of page loads where collection is enabled. Use a value from 0 to 1. The script options start the selected reports when the page is ready. They still follow the site's collection switch.
+
 Set `data-heatmap-visible-from` and `data-heatmap-visible-to` to fractions of the track that bound the visible content, such as `0.25` and `0.85`. The defaults are 0 and 1. `data-heatmap-short-ms` defaults to 300. Give a beat a new version when its bounds or short-exposure threshold change. Compare slow and fast scrolls in a test tab before using a beat for field collection.
 
-For the MWP desktop magnet, put this hook in the site footer's `onLenisScroll`, immediately before the `l.scrollTo(hit, ...)` call in the `CATCH` branch. `hit` and `dur` are the magnet's existing destination in pixels and glide time in seconds. Check the current footer and take the site backup before editing. Keep the hook on the staging hostname while this is a staging test.
+For the MWP desktop magnet, take a Webflow backup and put this hook in the site footer's `onLenisScroll`, immediately before the `l.scrollTo(hit, ...)` call in the `CATCH` branch. The published footer already computes `x` (where the glide starts), `hit` (its destination), `dur` (its duration in seconds) and `v` (the magnet's incoming speed estimate in CSS px/s). The hook uses those values and applies only on staging. A beat records a catch when the glide lands inside it or crosses its entry on the way to a later snap point.
 
 ```js
 if (location.origin === 'https://madewithpixels-dev.webflow.io') {
   window.dispatchEvent(new CustomEvent('mwp:scroll-motion', {
-    detail: { kind: 'catch', position: hit, durationMs: dur * 1000 }
+    detail: { kind: 'catch', from: x, position: hit, durationMs: dur * 1000, incomingPxPerSecond: v }
   }));
 }
 ```
 
 For a deliberate navigation jump, dispatch the same event with `kind: 'jump'` and the jump's destination and duration immediately before moving the page. The destination is held in memory for matching the motion to a beat. The upload contains the resulting count bands.
 
-The standalone API `enablePacing(readBeats, sampleRate)` takes a function returning `{ label, start, end, visibleStart, visibleEnd, shortMs }` definitions. Coordinates are CSS pixels from the top of the page. The sampling rate is a fraction of page loads from 0 to 1. Call `refreshPacing()` when bounds change and `paceMotion(kind, position, durationMs)` before an explicit jump or catch. The pacing report uses approximate percentile bands, gives p95 from 100 speed samples, and includes at most one completed forward pass per beat and breakpoint on each page load.
+The standalone API `enablePacing(readBeats, sampleRate)` takes a function returning `{ label, start, end, visibleStart, visibleEnd, shortMs }` definitions. Coordinates are CSS pixels from the top of the page. The sampling rate is a fraction of page loads from 0 to 1. Call `refreshPacing()` when bounds change and `paceMotion(kind, position, durationMs, approach)` before an explicit jump or catch. The optional approach has `from` and `incomingPxPerSecond` fields. Without it the sampler uses the last position and any recent forward speed.
+
+The pacing report groups passes by input, performance tier and motion in the selected breakpoint. It shows the share of completed passes below the beat's short-exposure threshold and breaks that share down by entry speed. Entry spread is the minimum gap between the p10 and p90 speed bands, shown when the bands are separated and there are at least 10 speed samples. The report shows p95 from 100 speed samples and counts the first completed forward pass per beat and breakpoint on each page load.
 
 ## Deploy to Cloudflare
 

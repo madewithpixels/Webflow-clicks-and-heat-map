@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const adapter = readFileSync(new URL('../webflow/staging.js', import.meta.url), 'utf8');
+const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 
 function homePacing() {
   let y = 0;
@@ -30,17 +31,15 @@ function homePacing() {
   const signals = new Map();
   const motions = [];
   let measure;
-  let refreshes = 0;
   const window = {
     get scrollY() { return y; },
     addEventListener: (name, listener) => signals.set(name, listener),
     MWPMaps: {
       enablePacing: callback => { measure = callback; },
-      refreshPacing: () => { refreshes++; },
       paceMotion: (...args) => motions.push(args)
     }
   };
-  runInNewContext(adapter, {
+  runInNewContext(pacing + adapter, {
     window,
     document: {
       documentElement: { get clientHeight() { return height(); } },
@@ -52,10 +51,9 @@ function homePacing() {
   });
   return {
     window, tagged, motions, signals, rect, element,
-    measure: () => JSON.parse(JSON.stringify(measure())),
+    measure: () => JSON.parse(JSON.stringify(measure(window.ScrollTrigger, y, height()))),
     scrollTo: value => { y = value; },
-    usePhone: () => { phone = true; },
-    refreshes: () => refreshes
+    usePhone: () => { phone = true; }
   };
 }
 
@@ -88,18 +86,17 @@ test('Home staging uses an explicit trigger when it becomes available and forwar
   });
   scenario.tagged.push(custom);
   assert.equal(scenario.measure().length, 2);
-  let onRefresh;
   scenario.window.ScrollTrigger = {
-    getById: id => id === 'intro' && { start: 100, end: 500 },
-    addEventListener: (name, listener) => { if (name === 'refresh') onRefresh = listener; }
+    getById: id => id === 'intro' && { start: 100, end: 500 }
   };
   assert.deepEqual(scenario.measure().find(row => row.label === 'intro-text-v1'), {
     label: 'intro-text-v1', start: 100, end: 500, visibleStart: 200, visibleEnd: 400, shortMs: 300
   });
-  onRefresh();
-  assert.equal(scenario.refreshes(), 1);
-  scenario.signals.get('mwp:scroll-motion')({ detail: { kind: 'catch', position: 420, durationMs: 600 } });
-  assert.deepEqual(scenario.motions, [['catch', 420, 600]]);
+  scenario.signals.get('mwp:scroll-motion')({
+    detail: { kind: 'catch', position: 420, durationMs: 600, from: 110, incomingPxPerSecond: 3400 }
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(scenario.motions)),
+    [['catch', 420, 600, { from: 110, incomingPxPerSecond: 3400 }]]);
 });
 
 test('Estimate counts Webflow confirmation separately from a form submission and a failed response', () => {

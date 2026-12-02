@@ -70,6 +70,39 @@ test('a catch already inside a beat does not relabel a nearby beat outside the c
   assert.equal(byLabel['logo-marquee-v1'].precatch, '2–3');
 });
 
+test('a catch marks beats entered during its glide and keeps the speed from the magnet', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat, { ...beat, label: 'logo-marquee-v1', start: 260, end: 360, visibleStart: 260, visibleEnd: 360 }]);
+  const scroll = (y, time) => pace.step(y, time, 800, 'desktop', 'pointer', 'high');
+  scroll(0, 0);
+  scroll(40, 80);
+  pace.motion('catch', 240, 100, 600, { from: 50, incomingPxPerSecond: 3600 });
+  scroll(115, 120);
+  scroll(240, 510);
+  scroll(280, 650);
+  scroll(390, 750);
+  const byLabel = Object.fromEntries(summarize(rows).map(result => [result.label, result]));
+  assert.equal(byLabel['intro-text-v1'].group, 'pointer · high · catch');
+  assert.equal(byLabel['intro-text-v1'].precatch, '3–5');
+  assert.equal(byLabel['logo-marquee-v1'].group, 'pointer · high');
+});
+
+test('report shows a conservative entry-speed spread and counts short exposures with unknown speed', () => {
+  const rows = [
+    ['pace-speed', 1, 12], ['pace-speed', 6, 2],
+    ['pace-dwell', 16, 12], ['pace-dwell', 61, 2], ['pace-dwell', 92, 3],
+    ['pace-short', 6, 2], ['pace-short', 9, 1]
+  ].map(([kind, cell, count]) => ({ label: beat.label, kind, cell, count }));
+  const [summary] = summarize(rows);
+  assert.equal(summary.completed, 17);
+  assert.equal(summary.speedSamples, 14);
+  assert.equal(summary.spread, 4.5);
+  assert.equal(summary.shortCount, 3);
+  assert.equal(summary.short.at(-1).band, 'Speed unknown');
+  assert.equal(summarize(rows.map(row => ({ ...row, count: 1 })))[0].spread, 0);
+});
+
 test('a navigation jump is marked on the beats it crosses and does not produce a quick-return count', () => {
   const rows = [];
   const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));

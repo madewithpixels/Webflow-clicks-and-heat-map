@@ -28,6 +28,29 @@
     .filter(value => value !== 'unknown' && value !== 'normal').join(' · ') || 'Input unknown';
   const speedBand = pass => pass.speed == null ? 9 : band(speeds, pass.speed / pass.height);
 
+  function readTagged(elements, triggers, y, viewport) {
+    const beats = [];
+    for (const element of elements) {
+      if (!element.getClientRects().length) continue;
+      const id = element.dataset.heatmapTrigger;
+      const trigger = id && triggers?.getById?.(id);
+      if (id && !trigger) continue;
+      const spacer = element.parentElement?.classList.contains('pin-spacer') ? element.parentElement : element;
+      const box = trigger ? null : spacer.getBoundingClientRect();
+      const offset = element.dataset.heatmapBeatMode === 'viewport' ? viewport : 0;
+      const start = Math.max(0, trigger ? trigger.start : y + box.top - offset);
+      const end = trigger ? trigger.end : y + box.bottom;
+      const value = (key, fallback) => element.dataset[key] === undefined ? fallback : Number(element.dataset[key]);
+      beats.push({
+        label: element.dataset.heatmapBeat, start, end,
+        visibleStart: start + (end - start) * value('heatmapVisibleFrom', 0),
+        visibleEnd: start + (end - start) * value('heatmapVisibleTo', 1),
+        shortMs: value('heatmapShortMs', 300)
+      });
+    }
+    return beats;
+  }
+
   function create(record) {
     let beats = [];
     let previous;
@@ -85,7 +108,9 @@
           beat.exit = undefined;
         }
         if (completed.has(id)) continue;
-        const caught = motion?.kind === 'catch' && motion.position >= beat.start - 1 && motion.position <= beat.end + 1;
+        const caught = motion?.kind === 'catch' && motion.position > motion.origin &&
+          motion.position >= beat.start - 1 &&
+          (motion.position <= beat.end + 1 || motion.origin <= beat.start);
         const jumpingForward = motion?.kind === 'jump' && motion.position > motion.origin &&
           motion.origin < beat.end && motion.position >= beat.start;
         const mode = jumpingForward ? 'jump' : caught ? 'catch' : 'normal';
@@ -127,10 +152,14 @@
 
     return {
       configure, step, reset,
-      motion(kind, position, now, duration) {
+      motion(kind, position, now, duration, approach) {
         if ((kind !== 'catch' && kind !== 'jump') || !Number.isFinite(position)) return;
-        motion = { kind, position, origin: previous?.y, until: now + Math.min(5000, Math.max(250, duration)),
-          before: velocity && now - velocity.now < 180 ? velocity.value : undefined };
+        const { from, incomingPxPerSecond } = approach || {};
+        const origin = Number.isFinite(from) ? from : previous?.y;
+        const durationMs = Number.isFinite(duration) ? duration : 1000;
+        const incoming = Number.isFinite(incomingPxPerSecond) && incomingPxPerSecond > 0 ? incomingPxPerSecond : undefined;
+        const before = incoming ?? (velocity && now - velocity.now < 180 ? velocity.value : undefined);
+        motion = { kind, position, origin, until: now + Math.min(5000, Math.max(250, durationMs)), before };
       },
       forget(bp, label) { completed.delete(bp + ':' + label); }
     };
@@ -141,15 +170,21 @@
     return index < bounds.length ? low + '–' + bounds[index] : '≥' + low;
   }
 
-  function percentile(histogram, bounds, fraction) {
-    const total = histogram.reduce((sum, count) => sum + count, 0);
-    if (!total || (fraction === 0.95 && total < 100)) return '—';
+  const sum = values => values.reduce((total, count) => total + count, 0);
+
+  function percentileBand(histogram, fraction, total = sum(histogram)) {
+    if (!total || (fraction === 0.95 && total < 100)) return -1;
     let remaining = Math.ceil(total * fraction);
     for (const [index, count] of histogram.entries()) {
       remaining -= count;
-      if (remaining <= 0) return rangeText(bounds, index);
+      if (remaining <= 0) return index;
     }
-    return '—';
+    return -1;
+  }
+
+  function percentile(histogram, bounds, fraction) {
+    const index = percentileBand(histogram, fraction);
+    return index < 0 ? '—' : rangeText(bounds, index);
   }
 
   function summarize(rows) {
@@ -174,22 +209,31 @@
         dwell[index % types['pace-dwell'].stride] += count;
       }
       const quantiles = (key, fractions) => fractions.map(fraction => percentile(hist(key), types[key].bins, fraction));
+      const entryHistogram = hist('pace-speed');
+      const speedSamples = sum(entryHistogram);
+      const entryBands = [0.1, 0.5, 0.9, 0.95].map(fraction => percentileBand(entryHistogram, fraction, speedSamples));
+      const spread = speedSamples >= 10
+        ? Math.max(0, (speeds[entryBands[2] - 1] ?? 0) - (speeds[entryBands[0]] ?? Infinity))
+        : 0;
+      const short = passes.flatMap((count, index) => count ? [{
+        band: index === 9 ? 'Speed unknown' : rangeText(speeds, index), count, short: read('pace-short')[index] || 0
+      }] : []);
       return {
         label, group,
-        completed: passes.reduce((sum, count) => sum + count, 0),
-        speedSamples: hist('pace-speed').reduce((sum, count) => sum + count, 0),
-        entry: quantiles('pace-speed', [0.1, 0.5, 0.9, 0.95]),
+        completed: sum(passes),
+        speedSamples, spread,
+        entry: entryBands.map(index => index < 0 ? '—' : rangeText(speeds, index)),
         px: quantiles('pace-pixels', [0.5])[0],
         precatch: quantiles('pace-precatch', [0.5])[0],
         dwell: percentile(dwell, times, 0.5),
         distance: quantiles('pace-distance', [0.5])[0],
         interrupted: read('pace-interrupted')[0] || 0,
         returns: read('pace-return')[0] || 0,
-        short: passes.flatMap((count, index) => count ? [{ band: index === 9 ? 'Speed unknown' : rangeText(speeds, index),
-          count, short: read('pace-short')[index] || 0 }] : [])
+        shortCount: sum(short.map(group => group.short)),
+        short
       };
     });
   }
 
-  window.MWPScrollPace = { create, summarize };
+  window.MWPScrollPace = { create, readTagged, summarize };
 })();

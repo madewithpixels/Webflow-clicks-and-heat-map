@@ -1,13 +1,21 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging is using the updated Worker. Test visits have recorded Work reach, homepage pacing and Estimate step clicks.
+**Stage:** Webflow staging has recorded Work reach, homepage pacing, Estimate step clicks and an open-menu click. The next pacing and installation improvements have been checked locally.
 
 **Last updated:** 2 December 2026 - Codex
 
-**Reviewed at commit:** `aff11ab` on `main`.
-**Next action:** Connect the desktop magnet signal and verify the unlocked report on staging. Repeat the pacing and touch checks on a phone.
+**Reviewed at commit:** `4302ada` on `main`.
+**Next action:** Deploy the updated Worker, add the desktop magnet hook to the Webflow staging footer, then compare recorded mouse, touch and magnet passes.
 
-**Needs Michael:** The unlocked report check uses the saved reader passcode. A real phone can test physical touch.
+**Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 2 December 2026 - Improved pacing comparisons and tested a reusable install - Codex
+
+- **Pacing (R-006):** The report shows short exposures as a share of completed passes, then breaks that share down by entry speed. Beats with a measurable gap between slow and fast scrollers rise to the top. The catch hook now uses the published magnet's start, destination and approach speed. It marks beats entered during the glide, including those before the landing point. The [hook and report guide](README.md#configure-a-scroll-beat) gives the exact footer location. The hook has been checked against the published footer and still needs applying on staging.
+- **Menu (R-008, R-009):** A keyboard test on published Home opened the menu and followed its Estimate link. D1 showed one menu-toggle click with no failure count, one Estimate link click and one link click in the open-menu state. A mouse trial produced no saved rows. The new adapter suppresses dwell on the menu and its links because the backend rejects dwell for those labels. Verify the mouse path after deploying the updated scripts.
+- **Reusable setup (R-011):** The install snippet can enable tagged scroll depth, pacing and feedback. Chrome confirmed that one local static site saved a named click, a pacing pass and one feedback answer, while a second local site reported zero activity and rejected the first site's passcode. The second site opened with its own passcode. Both used the same script and backend. A second hosted target still needs choosing.
+- **Checked:** The seeded Chrome demo showed 21 short exposures out of 77 passes and an entry spread of at least 3 screens per second. All 32 automated checks passed, including the same report, pre-catch speed, Lite mode and per-site isolation. The Worker dry run passed.
+- **Still open:** Actual magnet catches, the updated mouse path, the unlocked hosted report, physical touch and frame timing. The current staged Worker version is `d9cd61bd-4267-409d-a66e-8df23b125433`.
 
 ## 2 December 2026 - Deployed and verified the new staging collector - Codex
 

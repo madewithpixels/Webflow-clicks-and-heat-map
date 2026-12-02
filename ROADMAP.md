@@ -69,6 +69,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **2 December staging check:** A controlled desktop pass wrote one completed pass per beat to D1. Desktop magnet reporting, tests at varied speeds and physical-device timing remain open. [Deployment evidence](STATUS.md).
 
+**2 December follow-up:** Prepared the catch hook against the current published footer. It shares the magnet's approach speed and identifies beats entered during its glide. The report now ranks separated p10 and p90 bands and shows the share of completed passes with short exposure. The new report was checked in Chrome using seeded data. The catch hook still needs to be installed on Webflow staging and verified there. [Hook and report guide](README.md#configure-a-scroll-beat), [pacing checks](test/pace.test.mjs).
+
 ### R-007 · Follow the Estimate tool from first question to enquiry
 
 **State:** built · **Evidence:** verified (local) · **Acceptance:** pending
@@ -91,7 +93,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The map and named interaction counts distinguish the same control used in different states. Verify clicks on Next at two Estimate steps and on an open menu without merging the results. Keep existing reports readable where older activity has no state label.
 
-**Progress:** The adapter labels Estimate steps and open navigation. The private report keeps an All states view. Deployed D1 totals show one Next click on Step 1 and one on Step 2 in separate states. Chrome confirmed that the published menu changes state when opened. The hosted menu count and unlocked state view remain to be checked. [Deployment evidence](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** The adapter labels Estimate steps and open navigation. The private report keeps an All states view. Deployed D1 totals show one Next click on Step 1 and one on Step 2 in separate states. A keyboard activation from the published open menu recorded one ordinary Estimate link click and one separate open-menu click. The new adapter opts the menu out of dwell tracking because its allowlist covers clicks. The mouse path and unlocked state view remain to be checked after deployment. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-009 · Spot repeated clicks and controls that fail to respond
 
@@ -101,7 +103,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The report counts rapid repeated clicks on the same control. For selected controls with an observable outcome, count activations where the expected response fails to happen. Verify a working control, a slow animation and a failed response so normal interaction doesn't inflate the totals.
 
-**Progress:** Configured the Home menu as the first control. The local check distinguishes an expanded-state change from no response and deduplicates a repeat burst. Hosted verification is pending. [Collector checks](test/collector.test.mjs).
+**Progress:** Configured the Home menu as the first control. The local check distinguishes an expanded-state change from no response and deduplicates a repeat burst. A keyboard activation on staging opened the menu and recorded one click without a no-response count. Slow and unresponsive controls and repeat bursts remain covered locally. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-010 · Ask one quick feedback question on a page
 
@@ -121,7 +123,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** Install the same collector and private report on a second Webflow or static site using site configuration and page attributes. Verify site-specific collection settings and that a reader for one site cannot access the other's report.
 
-**Progress:** Added optional site-specific reader passcodes. The local API test used two sites and verified both origin and report isolation. A second hosted test site still needs to be chosen. [Report API checks](test/server.test.mjs), [install guide](README.md#install-on-a-static-site-or-webflow).
+**Progress:** Added optional site-specific reader passcodes and script settings for tagged scroll depth, pacing and feedback. Chrome tested the same install on two local sites with separate origins. One received a named click, a completed scroll pass and one feedback answer. The other had separate access and zero counts. A second hosted test site still needs to be chosen. [Collector checks](test/collector.test.mjs), [report API checks](test/server.test.mjs), [install guide](README.md#install-on-a-static-site-or-webflow).
 
 ## Further research
 

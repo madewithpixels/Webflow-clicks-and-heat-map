@@ -12,9 +12,11 @@
   const stateSelector = '[data-heatmap-state]';
   const width = 16;
   const height = 12;
-  const breakpoint = () => matchMedia('(max-width:479px)').matches ? 'mobile'
-    : matchMedia('(max-width:767px)').matches ? 'mobile-landscape'
-    : matchMedia('(max-width:991px)').matches ? 'tablet' : 'desktop';
+  const mobile = matchMedia('(max-width:479px)');
+  const mobileLandscape = matchMedia('(max-width:767px)');
+  const tablet = matchMedia('(max-width:991px)');
+  const breakpoint = () => mobile.matches ? 'mobile' : mobileLandscape.matches ? 'mobile-landscape'
+    : tablet.matches ? 'tablet' : 'desktop';
   const overlayParam = new URLSearchParams(location.search).has('mwp-maps');
   const pauseKey = 'mwp-maps-qa:' + site;
   let qa = overlayParam;
@@ -44,6 +46,8 @@
   let exposureLayout;
   const pace = window.MWPScrollPace?.create(add);
   let readPaceBeats;
+  let boundTriggers;
+  let pacingLite = false;
   let scrollInput;
   let repeatClicks = new WeakMap();
   const responses = new Map();
@@ -124,7 +128,13 @@
   }
 
   function samplePace(now) {
-    if (!readPaceBeats || document.documentElement.hasAttribute('data-lite') || !collecting()) return;
+    if (!readPaceBeats || !collecting()) return;
+    if (document.documentElement.hasAttribute('data-lite')) {
+      if (!pacingLite) pace.reset();
+      pacingLite = true;
+      return;
+    }
+    pacingLite = false;
     const perf = window.MWPPerf;
     pace.step(window.scrollY, now, viewportHeight, breakpoint(), scrollInput || perf?.input || 'unknown', perf?.tier);
   }
@@ -137,7 +147,9 @@
     sampleDepth();
     if (readPaceBeats) {
       const lite = document.documentElement.hasAttribute('data-lite');
-      pace.configure(lite ? [] : readPaceBeats());
+      const triggers = lite ? undefined : window.ScrollTrigger || window.gsap?.plugins?.ScrollTrigger;
+      bindTriggers(triggers);
+      pace.configure(lite ? [] : readPaceBeats(triggers, window.scrollY, viewportHeight));
       samplePace(performance.now());
     }
     const bp = breakpoint();
@@ -161,6 +173,13 @@
     }
   }
 
+  function bindTriggers(triggers) {
+    if (triggers === boundTriggers) return;
+    boundTriggers?.removeEventListener?.('refresh', refreshScroll);
+    triggers?.addEventListener?.('refresh', refreshScroll);
+    boundTriggers = triggers;
+  }
+
   function startScroll() {
     if ((!scrollEnabled && !readPaceBeats) || !collecting()) return;
     if (!sizeObserver && typeof ResizeObserver === 'function') {
@@ -176,6 +195,7 @@
     sizeObserver?.disconnect();
     sectionObserver?.disconnect();
     sizeObserver = sectionObserver = exposureLayout = undefined;
+    bindTriggers(undefined);
     pace?.reset();
     scrollInput = undefined;
   }
@@ -371,7 +391,7 @@
   document.addEventListener('pointerover', (event) => {
     if (!collecting() || !event.isTrusted || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
     const el = event.target.closest(trackSelector);
-    if (!el || el.getAttribute('data-track-hover') === 'explicit' || el.contains(event.relatedTarget)) return;
+    if (!el || ['explicit', 'off'].includes(el.getAttribute('data-track-hover')) || el.contains(event.relatedTarget)) return;
     const label = named(el);
     if (!key.test(label)) return;
     clearTimeout(dwellTimer);
@@ -463,7 +483,8 @@
       startScroll();
     },
     enablePacing(read, sampleRate = 1) {
-      if (!pace || readPaceBeats || typeof read !== 'function' || !Number.isFinite(sampleRate) || Math.random() >= sampleRate) return;
+      if (!pace || readPaceBeats || typeof read !== 'function' ||
+          !Number.isFinite(sampleRate) || sampleRate <= 0 || sampleRate > 1 || Math.random() >= sampleRate) return;
       readPaceBeats = read;
       window.addEventListener('wheel', () => { if (collecting()) scrollInput = 'pointer'; }, { passive: true });
       window.addEventListener('touchstart', () => { if (collecting()) scrollInput = 'touch'; }, { passive: true });
@@ -471,8 +492,10 @@
     },
     refreshPacing: refreshScroll,
     enableFeedback,
-    paceMotion(kind, position, durationMs = 1000) {
-      if (readPaceBeats && collecting()) pace.motion(kind, position, performance.now(), durationMs);
+    paceMotion(kind, position, durationMs = 1000, approach) {
+      if (readPaceBeats && collecting() && !document.hidden && !document.documentElement.hasAttribute('data-lite')) {
+        pace.motion(kind, position, performance.now(), durationMs, approach);
+      }
     },
     async flush() {
       await flush();
@@ -507,6 +530,20 @@
     },
     open: openOverlay
   });
+  if (script.dataset.mapsScroll === 'on' || script.dataset.mapsFeedback === 'on' || script.dataset.mapsPacingSample !== undefined) {
+    const enableReports = () => {
+      const maps = window.MWPMaps;
+      if (script.dataset.mapsScroll === 'on') maps.enableScrollReport();
+      if (script.dataset.mapsFeedback === 'on') maps.enableFeedback();
+      if (script.dataset.mapsPacingSample !== undefined) {
+        maps.enablePacing((triggers, y, viewport) => window.MWPScrollPace.readTagged(
+          document.querySelectorAll('[data-heatmap-beat]'), triggers, y, viewport),
+        Number(script.dataset.mapsPacingSample));
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enableReports, { once: true });
+    else enableReports();
+  }
   sample();
   if (overlayParam) window.MWPMaps.open();
 
@@ -815,21 +852,42 @@
       get('.pacing').hidden = pacing.length === 0;
       const pacingRows = get('.pacing-rows');
       pacingRows.replaceChildren();
-      for (const beat of pacing) {
+      for (const beat of pacing.sort((a, b) => b.spread - a.spread || a.label.localeCompare(b.label))) {
         const details = document.createElement('details');
         const heading = document.createElement('summary');
-        heading.textContent = beat.label.replace(/[-_]/g, ' ') + ' · ' + beat.group + ' · ' + beat.completed + ' passes';
+        const label = beat.label.replace(/[-_]/g, ' ');
+        const passes = beat.completed + (beat.completed === 1 ? ' pass' : ' passes');
+        heading.textContent = label + ' · ' + beat.group + ' · ' + passes +
+          (beat.spread ? ' · entry spread ≥' + beat.spread + ' screens/s' : '');
         details.append(heading);
         for (const line of [
           'Entry speed (screens/s), p10 / p50 / p90 / p95: ' + beat.entry.join(' / ') + ' (' + beat.speedSamples + ' measured)',
-          'Median entry: ' + beat.px + ' px/s. Median before catch: ' + beat.precatch + ' screens/s.',
-          'Median exposure: ' + beat.dwell + ' ms. Median distance: ' + beat.distance + ' screens.',
-          'Interrupted: ' + beat.interrupted + '. Returns: ' + beat.returns + '.',
-          'Short exposures by entry speed: ' + beat.short.map(group => group.band + ' · ' + rate(group.short, group.count)).join(', ')
-        ]) {
+          beat.px !== '—' && 'Median entry: ' + beat.px + ' px/s.',
+          beat.precatch !== '—' && 'Median before catch: ' + beat.precatch + ' screens/s.',
+          beat.completed && 'Median exposure: ' + beat.dwell + ' ms. Median distance: ' + beat.distance + ' screens.',
+          beat.completed && 'Short exposures: ' + rate(beat.shortCount, beat.completed) + '.',
+          (beat.interrupted || beat.completed) && 'Interrupted: ' + beat.interrupted + '. Returns: ' + rate(beat.returns, beat.completed) + '.'
+        ].filter(Boolean)) {
           const detail = document.createElement('p');
           detail.textContent = line;
           details.append(detail);
+        }
+        if (beat.short.length) {
+          const table = document.createElement('table');
+          const headers = table.createTHead().insertRow();
+          for (const text of ['Entry speed (screens/s)', 'Short exposures']) {
+            const th = document.createElement('th');
+            th.scope = 'col';
+            th.textContent = text;
+            headers.append(th);
+          }
+          const body = table.createTBody();
+          for (const { band, short, count } of beat.short) {
+            const row = body.insertRow();
+            row.insertCell().textContent = band;
+            row.insertCell().textContent = rate(short, count);
+          }
+          details.append(table);
         }
         pacingRows.append(details);
       }

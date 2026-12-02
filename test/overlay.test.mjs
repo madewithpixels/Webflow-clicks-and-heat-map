@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const client = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8');
+const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 const report = [
   { kind: 'sample', label: '', cell: -1, count: 10 },
   { kind: 'click', label: 'folio', cell: 17, count: 3 },
@@ -22,6 +23,8 @@ class Node {
   remove() { this.parent.children = this.parent.children.filter(node => node !== this); }
   focus() {}
   replaceChildren() { this.children = []; }
+  createTHead() { const head = new Node(); this.append(head); return head; }
+  createTBody() { const body = new Node(); this.append(body); return body; }
   insertRow() { const row = new Node(); this.append(row); return row; }
   insertCell() { const cell = new Node(); this.append(cell); return cell; }
   addEventListener(name, listener) { this.listeners[name] = listener; }
@@ -65,11 +68,11 @@ function setupOverlay(fetch, saved = new Map()) {
     addEventListener(name, callback) { if (name === 'resize') resizeHandlers.push(callback); },
     removeEventListener() {}
   };
-  runInNewContext(client, {
+  runInNewContext(pacing + client, {
     window, document, Element: Node, HTMLElement: Node, location: new URL('https://example.org/'),
     URL, URLSearchParams, AbortController, sessionStorage: { getItem() {}, setItem() {} },
     localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
-    matchMedia: query => ({ matches: width <= Number(query.match(/\d+/)[0]) }),
+    matchMedia: query => ({ get matches() { return width <= Number(query.match(/\d+/)[0]); } }),
     get innerWidth() { return width; }, innerHeight: 900,
     setInterval() {}, setTimeout() {}, clearTimeout() {},
     requestAnimationFrame(cb) { frame.set(++frameId, cb); return frameId; },
@@ -151,6 +154,28 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.equal(get('.sample').textContent, '');
   assert.equal(get('.maps').children.length, 0);
   assert.doesNotMatch(get('.status').textContent, /Showing the last report/);
+});
+
+test('the overlay ranks entry-speed spread and shows short-exposure counts and rates', async () => {
+  const rows = [
+    { label: 'folio-exit-v1', kind: 'pace-dwell', cell: 35, count: 12 },
+    ...[
+      ['pace-speed', 1, 12], ['pace-speed', 6, 2], ['pace-dwell', 16, 12],
+      ['pace-dwell', 61, 2], ['pace-short', 6, 2], ['pace-return', 0, 1]
+    ].map(([kind, cell, count]) => ({ label: 'intro-text-v1', kind, cell, count }))
+  ];
+  const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  const [intro, folio] = get('.pacing-rows').children;
+  assert.match(intro.children[0].textContent, /intro text v1.*entry spread ≥4.5 screens\/s/);
+  assert.match(folio.children[0].textContent, /folio exit v1.*12 passes/);
+  assert.ok(intro.children.some(node => node.textContent === 'Short exposures: 2 / 14 (14%).'));
+  assert.ok(intro.children.some(node => node.textContent === 'Interrupted: 0. Returns: 1 / 14 (7%).'));
+  assert.deepEqual(intro.children.at(-1).children[1].children.map(row => row.children[1].textContent),
+    ['0 / 12 (0%)', '2 / 2 (100%)']);
 });
 
 test('the overlay shows section reach and allows an inactive component state to be read without drawing its map', async () => {

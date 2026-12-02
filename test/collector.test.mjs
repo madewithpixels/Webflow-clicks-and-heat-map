@@ -5,8 +5,9 @@ import test from 'node:test';
 
 const script = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8');
 const attrs = new Map([['data-heatmap-zone', 'folio'], ['data-track', 'project-halstead']]);
+const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 
-function collector() {
+function collector({ scriptOptions = {}, taggedBeats = [], triggers } = {}) {
   const events = new Map();
   const elementEvents = new Map();
   const batches = [];
@@ -16,18 +17,23 @@ function collector() {
   let scroll = 0;
   let expose;
   let frame;
+  let now = 0;
+  let lite = false;
   const timers = new Map();
   let nextTimer = 0;
   const document = {
-    currentScript: { src: page.origin + '/maps.js', dataset: { site: 'demo' } },
+    currentScript: { src: page.origin + '/maps.js', dataset: { site: 'demo', ...scriptOptions } },
     addEventListener: (event, listener) => events.set(event, listener),
-    documentElement: { scrollHeight: 4000, clientHeight: 800 },
-    querySelectorAll: () => [target]
+    documentElement: { scrollHeight: 4000, clientHeight: 800, hasAttribute: name => name === 'data-lite' && lite },
+    querySelectorAll: selector => selector === '[data-heatmap-beat]' ? taggedBeats : [target]
   };
-  const window = { addEventListener: (event, listener) => events.set(event, listener), get scrollY() { return scroll; } };
+  const window = { ScrollTrigger: triggers, addEventListener: (event, listener) => events.set(event, listener),
+    get scrollY() { return scroll; } };
   class Element {
     isConnected = true;
     closest() { return this; }
+    contains(value) { return value === this; }
+    matches(selector) { return selector === ':hover'; }
     getAttribute(key) { return attrs.get(key); }
     getBoundingClientRect() { return { left: 10, top: 20, right: 170, bottom: 140, width: 160, height: 120 }; }
     getClientRects() { return [this.getBoundingClientRect()]; }
@@ -38,6 +44,7 @@ function collector() {
   const target = new Element();
   const context = {
     URL, URLSearchParams, Element, window, document, crypto, location: page,
+    performance: { now: () => now },
     sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     setInterval() {}, setTimeout(fn, delay) {
       if (delay !== 1000) return fn();
@@ -56,17 +63,25 @@ function collector() {
       disconnect() {}
       takeRecords() { return []; }
     },
-    matchMedia: query => ({ matches: viewport <= Number(query.match(/\d+/)[0]) }),
+    matchMedia: query => ({ get matches() { return viewport <= Number(query.match(/\d+/)[0]); } }),
     fetch: async (_, options) => { batches.push(JSON.parse(options.body)); return { status: 204 }; }
   };
-  runInNewContext(script, context);
+  runInNewContext(pacing + script, context);
   return {
     maps: window.MWPMaps, batches, storage, target,
     fire: (name, props) => events.get(name)({ target, isTrusted: true, clientX: 25, clientY: 35, ...props }),
     resize: width => { viewport = width; events.get('resize')(); },
     expose: () => expose([{ target, isIntersecting: true, intersectionRect: { width: 100, height: 20 } }]),
     advanceTimers() { for (const fn of [...timers.values()]) fn(); },
-    scrollTo(y) { scroll = y; events.get('scroll')(); frame?.(); },
+    scrollTo(y, at = now + 100) {
+      scroll = y;
+      now = at;
+      events.get('scroll')();
+      const draw = frame;
+      frame = undefined;
+      draw?.(now);
+    },
+    setLite(value) { lite = value; },
     answer(value) {
       const button = { getAttribute: () => value };
       elementEvents.get('click')({ isTrusted: true,
@@ -139,6 +154,42 @@ test('scroll depth and section rates count a page load once and respect the coll
   assert.equal(total(batches, 'desktop', 'section-engaged', 'folio'), 1);
 });
 
+test('a tagged install only measures opted-in passes, and reads refreshed pins outside the scroll loop', async () => {
+  let start = 400;
+  let reads = 0;
+  let onRefresh;
+  const triggers = {
+    addEventListener(event, listener) { assert.equal(event, 'refresh'); onRefresh = listener; },
+    removeEventListener(event, listener) { assert.equal(listener, onRefresh); onRefresh = undefined; },
+    getById() { reads++; return { start, end: start + 100 }; }
+  };
+  const element = { dataset: { heatmapBeat: 'pin', heatmapTrigger: 'gsap-id' }, getClientRects: () => [{}] };
+  const { maps, batches, scrollTo, setLite } = collector({
+    scriptOptions: { mapsScroll: 'on', mapsPacingSample: '1' }, taggedBeats: [element], triggers
+  });
+  scrollTo(550);
+  await maps.flush();
+  assert.equal(batches.length, 0);
+  assert.equal(reads, 0);
+  scrollTo(0);
+  maps.setCollectionEnabled(true);
+  assert.equal(reads, 1);
+  start = 800;
+  onRefresh();
+  assert.equal(reads, 2);
+  setLite(true);
+  scrollTo(950);
+  setLite(false);
+  scrollTo(0);
+  scrollTo(900);
+  await maps.flush();
+  assert.equal(reads, 2);
+  assert.equal(total(batches, 'desktop', 'pace-dwell', 'pin', 2470), 1);
+  assert.equal(total(batches, 'desktop', 'depth-sample', ''), 1);
+  maps.setCollectionEnabled(false);
+  assert.equal(onRefresh, undefined);
+});
+
 test('state clicks preserve ordinary totals and known response checks distinguish a response from no change', async t => {
   attrs.set('data-heatmap-state', 'first');
   attrs.set('data-heatmap-repeat', '');
@@ -159,6 +210,22 @@ test('state clicks preserve ordinary totals and known response checks distinguis
   assert.equal(total(batches, 'desktop', 'state-click', 'second--folio', 17), 3);
   assert.equal(total(batches, 'desktop', 'repeat-click', 'project-halstead'), 1);
   assert.equal(total(batches, 'desktop', 'no-response', 'project-halstead'), 1);
+});
+
+test('click-only controls do not enqueue a dwell row that would reject their upload', async t => {
+  attrs.set('data-track-hover', 'off');
+  t.after(() => attrs.delete('data-track-hover'));
+  const { maps, batches, fire } = collector();
+  maps.setCollectionEnabled(true);
+  fire('pointerover', { pointerType: 'mouse' });
+  fire('click', { detail: 1 });
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'click', 'project-halstead'), 1);
+  assert.equal(total(batches, 'desktop', 'dwell', 'project-halstead'), 0);
+  attrs.delete('data-track-hover');
+  fire('pointerover', { pointerType: 'mouse' });
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'dwell', 'project-halstead'), 1);
 });
 
 test('a fixed-answer prompt follows collection choice and counts its exposure and first answer only', async t => {
