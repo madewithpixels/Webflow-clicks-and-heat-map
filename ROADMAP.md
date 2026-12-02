@@ -71,6 +71,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **2 December follow-up:** Prepared the catch hook against the current published footer. It shares the magnet's approach speed and identifies beats entered during its glide. The report now ranks separated p10 and p90 bands and shows the share of completed passes with short exposure. The new report was checked in Chrome using seeded data. The catch hook still needs to be installed on Webflow staging and verified there. [Hook and report guide](README.md#configure-a-scroll-beat), [pacing checks](test/pace.test.mjs).
 
+**Worker deployment:** Version `549483bd-92c7-4526-a34e-342e2249e217` serves the new pacing report assets. The published Webflow footer still needs the catch hook. [Deployment evidence](STATUS.md).
+
 ### R-007 · Follow the Estimate tool from first question to enquiry
 
 **State:** built · **Evidence:** verified (local) · **Acceptance:** pending
@@ -93,7 +95,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The map and named interaction counts distinguish the same control used in different states. Verify clicks on Next at two Estimate steps and on an open menu without merging the results. Keep existing reports readable where older activity has no state label.
 
-**Progress:** The adapter labels Estimate steps and open navigation. The private report keeps an All states view. Deployed D1 totals show one Next click on Step 1 and one on Step 2 in separate states. A keyboard activation from the published open menu recorded one ordinary Estimate link click and one separate open-menu click. The new adapter opts the menu out of dwell tracking because its allowlist covers clicks. The mouse path and unlocked state view remain to be checked after deployment. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** The adapter labels Estimate steps and open navigation. The private report keeps an All states view. Deployed D1 totals show one Next click on Step 1 and one on Step 2 in separate states. Separate keyboard and mouse tests on staging each recorded one ordinary Estimate link click and one open-menu click. The unlocked component-state view still needs checking. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-009 · Spot repeated clicks and controls that fail to respond
 
@@ -103,7 +105,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The report counts rapid repeated clicks on the same control. For selected controls with an observable outcome, count activations where the expected response fails to happen. Verify a working control, a slow animation and a failed response so normal interaction doesn't inflate the totals.
 
-**Progress:** Configured the Home menu as the first control. The local check distinguishes an expanded-state change from no response and deduplicates a repeat burst. A keyboard activation on staging opened the menu and recorded one click without a no-response count. Slow and unresponsive controls and repeat bursts remain covered locally. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** Configured the Home menu as the first control. The local check distinguishes an expanded-state change from no response and deduplicates a repeat burst. Keyboard and mouse tests on staging each opened the menu and recorded one click without a no-response count. Slow and unresponsive controls and repeat bursts remain covered locally. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-010 · Ask one quick feedback question on a page
 

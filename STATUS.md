@@ -1,13 +1,19 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging has recorded Work reach, homepage pacing, Estimate step clicks and an open-menu click. The next pacing and installation improvements have been checked locally.
+**Stage:** Webflow staging serves the updated Worker. A desktop mouse test verified the open-menu click fix. The desktop magnet hook still needs publishing.
 
 **Last updated:** 2 December 2026 - Codex
 
-**Reviewed at commit:** `4302ada` on `main`.
-**Next action:** Deploy the updated Worker, add the desktop magnet hook to the Webflow staging footer, then compare recorded mouse, touch and magnet passes.
+**Reviewed at commit:** `dfc2d12` on `main`.
+**Next action:** Add the [desktop magnet hook](README.md#configure-a-scroll-beat) to the Webflow staging footer and verify one recorded catch.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 2 December 2026 - Verified the updated Worker and mouse menu tracking - Codex
+
+- **Deployed:** Michael deployed Worker version `549483bd-92c7-4526-a34e-342e2249e217` at 19:06 UTC. Cloudflare listed it at 100% traffic. The hosted collector and staging adapter matched the assets built from `dfc2d12` byte for byte. The report API returned `401 Passcode required` without credentials.
+- **Mouse (R-008, R-009):** In Chrome at desktop width, I opened the menu on the [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test) and clicked Estimate. D1 showed exactly one additional menu toggle, one ordinary Estimate link click and one click scoped to the open menu. The working toggle added no failed-response event.
+- **Scroll pacing (R-006):** The updated report assets are live. The published homepage footer still has the original catch branch. The [hook](README.md#configure-a-scroll-beat) needs to be added there and published to staging before desktop catches can be checked. The unlocked hosted report and physical-device timing are still pending.
 
 ## 2 December 2026 - Improved pacing comparisons and tested a reusable install - Codex
 
