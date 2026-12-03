@@ -73,7 +73,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Desktop catch verified:** Worker version `549483bd-92c7-4526-a34e-342e2249e217` and the published Webflow hook recorded catch-tagged passes and pre-catch speed for the intro text and logo marquee. A second desktop pass and quick reversal added one return for each beat. An ordinary visit left both catch counts unchanged. The unlocked pacing view, physical-device timing and the site's separate navigation-jump signal remain open. [Deployment evidence](STATUS.md), [device test](README.md#check-pacing-on-physical-devices).
 
-**Navigation on 3 December:** The Home hook is published on Webflow staging. The collector gives menu and hash jumps a separate count without using up a real pass. The automated coverage passed and Chrome verified the Work and Home landings. The Worker update must be deployed before the live navigation count can be verified. [Staging checklist](README.md#verify-an-existing-staging-release), [status](STATUS.md).
+**Navigation on 3 December:** Worker `21cadd06-6251-409e-b0b3-7eb1ef16798c` recorded one navigation count for each of the three beats from the Work and Home menu jumps. The same page load recorded a separate manual Folio wall pass. The unlocked report, delayed hash landing and physical-device checks remain open. [Staging checklist](README.md#verify-an-existing-staging-release), [deployment evidence](STATUS.md).
 
 ### R-007 · Follow the Estimate tool from first question to enquiry
 

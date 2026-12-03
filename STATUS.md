@@ -1,13 +1,19 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging has the navigation-jump hook. The Worker update that counts those jumps is ready to deploy.
+**Stage:** Webflow staging records navigation jumps separately from manual scrolling. The desktop database check passed.
 
 **Last updated:** 3 December 2026 - Codex
 
-**Reviewed at commit:** `b146383` on `main`.
-**Next action:** Deploy the [Worker update](README.md#deploy-to-cloudflare), then compare a menu jump with a manual scroll using the [staging checklist](README.md#verify-an-existing-staging-release).
+**Reviewed at commit:** `c006950` on `main`.
+**Next action:** Check the unlocked pacing report and [compare touch and frame timing on the physical devices](README.md#check-pacing-on-physical-devices).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 3 December 2026 - Verified navigation jump counts on staging - Codex
+
+- **Deployed:** Michael deployed Worker `21cadd06-6251-409e-b0b3-7eb1ef16798c` at 01:18 UTC. Cloudflare listed it at 100% traffic. Both hosted scripts matched the build from `c006950` byte for byte. The report API returned `401 Passcode required` without credentials.
+- **Navigation (R-006):** Started with no desktop pacing rows that day. In one opted-in Chrome visit at 2044 CSS pixels, I jumped to Work and back to Home through the menu, then scrolled manually. D1 recorded exactly one navigation count each for the Folio wall exit, intro text and logo marquee. There were no dwell, speed or return rows in the navigation group. The same visit also recorded one separate manual Folio wall pass with an entry-speed sample.
+- **Still open:** Check those counts in the unlocked report and on physical devices. The live delayed hash landing was not exercised in this browser check.
 
 ## 3 December 2026 - Separated navigation jumps from manual pacing - Codex
 
