@@ -37,6 +37,8 @@ Add the script before the closing body tag, or to **Page settings → Custom cod
 
 [Webflow custom attributes](https://help.webflow.com/hc/en-us/articles/33961389460115-Custom-attributes) · [Webflow page custom code](https://help.webflow.com/hc/en-us/articles/33961357265299-Custom-code-in-head-and-body-tags)
 
+Use the [isolated hosted QA fixture](QA.md#re-run-the-isolated-fixture) to check installation, feedback and separate reader access before installing on a client site.
+
 ### Event hooks
 
 ```js
@@ -171,7 +173,7 @@ The published Webflow loader fetches the scripts from the Worker address. Use th
 | Estimate step clicks | [Estimate test page](https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test) | Advance from the first two steps and check that each Next click belongs to its own step. Use a separate, agreed test for a confirmed enquiry. |
 | Private report and PIN | [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) · [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) | Unlock with the saved passcode. Set a PIN, reopen the overlay in the same browser, unlock with the PIN, then check Refresh. Use a real phone to check touch and map alignment. |
 
-The [status log](STATUS.md) records the current Worker version, verified results and open checks.
+The [status log](STATUS.md) records the current Worker version. The [QA record](QA.md) lists the published-site and isolated test results with the remaining checks.
 
 ### Check pacing on physical devices
 

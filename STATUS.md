@@ -1,13 +1,20 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging records navigation jumps separately from manual scrolling. The desktop database check passed.
+**Stage:** The desktop staging counts and the isolated second-site pilot are verified. The private madewithpixels report and physical-device checks are open.
 
 **Last updated:** 3 December 2026 - Codex
 
-**Reviewed at commit:** `c006950` on `main`.
-**Next action:** Check the unlocked pacing report and [compare touch and frame timing on the physical devices](README.md#check-pacing-on-physical-devices).
+**Reviewed at commit:** `2b2dfd8` on `main`.
+**Next action:** Compare the unlocked madewithpixels reports with the staging counts and complete the [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 3 December 2026 - Verified staging journeys and the second-site pilot - Codex
+
+- **Webflow staging:** An opted-in Work visit recorded one click and preview. The ordinary visit added neither. The six-step Estimate run recorded one advance per completed step despite a backtrack, and blocked the empty enquiry. The steady and fast desktop passes produced distinct entry-speed bands across all three pacing beats. A direct link at phone width landed at the configured offset.
+- **Isolated hosted QA (R-007 to R-011):** The separate fixture verified failed and successful enquiry responses, friction counts, and fixed-answer feedback. Two HTTPS origins shared the collector and QA database and returned distinct reports. Cross-site passcodes and PIN sessions were rejected. The hosted overlay passed Refresh, date and breakpoint filters, component-state grouping and the scroll alignment check.
+- **Evidence:** The [QA record](QA.md) lists the observed counts, both hosted fixture links and how to repeat the checks. The Webflow build still serves `21cadd06-6251-409e-b0b3-7eb1ef16798c`.
+- **Needs Michael:** Added the [private report and PIN check](ROADMAP.md#r-014--unlock-the-staging-reports-and-check-pin-pairing), [physical phone check](ROADMAP.md#r-015--check-touch-tracking-on-real-phones), [iPad Air 2 comparison](ROADMAP.md#r-016--compare-scroll-performance-on-the-ipad-air-2) and [published Estimate test recipient](ROADMAP.md#r-017--agree-a-safe-recipient-for-one-staging-estimate-enquiry) to the roadmap at Michael's request.
 
 ## 3 December 2026 - Verified navigation jump counts on staging - Codex
 

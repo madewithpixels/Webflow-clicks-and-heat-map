@@ -75,9 +75,11 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Navigation on 3 December:** Worker `21cadd06-6251-409e-b0b3-7eb1ef16798c` recorded one navigation count for each of the three beats from the Work and Home menu jumps. The same page load recorded a separate manual Folio wall pass. The unlocked report, delayed hash landing and physical-device checks remain open. [Staging checklist](README.md#verify-an-existing-staging-release), [deployment evidence](STATUS.md).
 
+**Staging QA:** Steady and fast desktop passes reached distinct entry-speed bands across all three beats. Chrome at phone width exercised the delayed Testimonials landing and matched the configured offset. The unlocked madewithpixels report and physical-device checks remain open (R-014 to R-016). [QA evidence](QA.md#published-madewithpixels-staging).
+
 ### R-007 · Follow the Estimate tool from first question to enquiry
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Depends on:** R-003
 
@@ -86,6 +88,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Progress:** Chrome confirmed the published form has separate success and failure messages. Local tests exercise both outcomes and a retry. A response after turning collection off belongs to the previous collection period and is discarded. The published enquiry check is pending. [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
 
 **2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
+
+**Staging and isolated hosted QA:** Chrome verified all six steps, one advance per completed step after a backtrack, and blank enquiry validation on Webflow staging. The separate hosted form verified a failed response and a confirmed retry. The published form delivery check awaits an agreed recipient (R-017). [QA evidence](QA.md).
 
 ## Further interaction reports
 
@@ -101,33 +105,33 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-009 · Spot repeated clicks and controls that fail to respond
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Depends on:** R-003
 
 **Exit criteria:** The report counts rapid repeated clicks on the same control. For selected controls with an observable outcome, count activations where the expected response fails to happen. Verify a working control, a slow animation and a failed response so normal interaction doesn't inflate the totals.
 
-**Progress:** Configured the Home menu as the first control. The local check distinguishes an expanded-state change from no response and deduplicates a repeat burst. Keyboard and mouse tests on staging each opened the menu and recorded one click without a no-response count. Slow and unresponsive controls and repeat bursts remain covered locally. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** Keyboard and mouse tests on Webflow staging opened the menu without adding a no-response count. The hosted QA fixture recorded one failure for the unresponsive control and one burst for three quick clicks. A working control and a 650 ms response added no failure. [QA evidence](QA.md#isolated-hosted-checks).
 
 ### R-010 · Ask one quick feedback question on a page
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Depends on:** R-003
 
 **Exit criteria:** A selected page can display a dismissible one-question prompt with fixed answers. The private report shows how many times the prompt was shown and how many times each answer was chosen. Store aggregate counts.
 
-**Progress:** The local demo has a fixed-answer Work question. Tests check one answer per load and the option allowlist. Choosing a question and page for Webflow is a separate rollout decision. [Demo](demo/index.html), [collector checks](test/collector.test.mjs), [report API checks](test/server.test.mjs).
+**Progress:** Two hosted QA pages each recorded one impression and one distinct fixed answer. The private reports displayed the matching totals and collection stayed off on an ordinary visit. Choosing a question and page for madewithpixels is a separate rollout decision. [QA evidence](QA.md#isolated-hosted-checks), [demo](demo/index.html).
 
 ### R-011 · Make the tool reusable across client sites
 
-**State:** in progress · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Depends on:** R-003
 
 **Exit criteria:** Install the same collector and private report on a second Webflow or static site using site configuration and page attributes. Verify site-specific collection settings and that a reader for one site cannot access the other's report.
 
-**Progress:** Added optional site-specific reader passcodes and script settings for tagged scroll depth, pacing and feedback. Chrome tested the same install on two local sites with separate origins. One received a named click, a completed scroll pass and one feedback answer. The other had separate access and zero counts. A second hosted test site still needs to be chosen. [Collector checks](test/collector.test.mjs), [report API checks](test/server.test.mjs), [install guide](README.md#install-on-a-static-site-or-webflow).
+**Progress:** Two static QA origins used the same collector and private report with separate site settings and passcodes. Each displayed its own totals. Cross-site passcodes and PIN sessions were rejected. The QA Worker and database are separate from madewithpixels staging. [QA evidence](QA.md#isolated-hosted-checks), [install guide](README.md#install-on-a-static-site-or-webflow).
 
 ## Further research
 
@@ -146,3 +150,45 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Exit criteria:** Identify what replay would help diagnose on a Webflow site. Compare an off-the-shelf service with a small prototype using synthetic visits. Record what it would take to capture dynamic states and animations reliably, mask sensitive content, control access and delete recordings. Decide whether to change the project scope before collecting real recordings.
 
 **Research:** Use a synthetic run to test whether replay can explain a skipped Folio wall beat or an Estimate control that appears to do nothing. Clarity offers commercial replay with masking controls. An rrweb prototype would record the page structure and changes, then reconstruct them in a player. Verify Lenis, pins and GSAP transitions in playback and block the Estimate form and sensitive text at capture. Keep real visitor replay outside the current scope pending that evidence and a collection decision. [Clarity masking](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking), [rrweb recording and replay](https://github.com/rrweb-io/rrweb/blob/main/docs/recipes/record-and-replay.md)
+
+## Checks and decisions for Michael
+
+### R-014 · Unlock the staging reports and check PIN pairing
+
+**State:** planned · **Evidence:** none · **Acceptance:** pending
+
+**Owner:** Michael · **Supports:** R-003, R-005, R-006, R-008
+
+**Try:** In Chrome, open the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps). Unlock it with your saved reader passcode or paired PIN. If you need to pair this browser, use the passcode, choose **Set up PIN**, then close and reopen the tab and use the PIN. Leave the unlocked tab open if you want Codex to compare the report with the stored test counts. The [Estimate report](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) uses the same pairing.
+
+**Exit criteria:** The saved credential unlocks the published report. A paired browser opens it with the PIN after reopening. The visible Work, Estimate and scroll-pacing totals agree with the staging checks.
+
+### R-015 · Check touch tracking on real phones
+
+**State:** planned · **Evidence:** none · **Acceptance:** pending
+
+**Owner:** Michael · **Supports:** R-003, R-006
+
+**Try:** On the iPhone 15 and a basic Android phone if available, open the [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test). Make a steady swipe through the opening sections, repeat with a fast swipe in a fresh tab, and tap one project on the [Work test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test#portfolio). Note the project and device for the [private report](https://madewithpixels-dev.webflow.io/?mwp-maps).
+
+**Exit criteria:** The report shows touch passes for the phone layout and places the project tap over the matching Work row.
+
+### R-016 · Compare scroll performance on the iPad Air 2
+
+**State:** planned · **Evidence:** none · **Acceptance:** pending
+
+**Owner:** Michael · **Supports:** R-006
+
+**Try:** On the iPad Air 2 in Safari, compare the [frame probe with collection off](https://madewithpixels-dev.webflow.io/?probe=30000) and the [same probe with collection on](https://madewithpixels-dev.webflow.io/?probe=30000&mwp-maps-test). Scroll the same sections in both runs and send a screenshot or copy of each probe result. The [device steps](README.md#check-pacing-on-physical-devices) describe how to repeat the comparison.
+
+**Exit criteria:** Record the device mode and compare the number and duration of slow frames with collection on and off.
+
+### R-017 · Agree a safe recipient for one staging Estimate enquiry
+
+**State:** planned · **Evidence:** none · **Acceptance:** pending
+
+**Owner:** Michael · **Supports:** R-007
+
+**For Michael:** Confirm which test inbox may receive one enquiry from the published staging form. The isolated QA form has already verified how the report counts a failed response and a successful retry. This check is for the published form's delivery route.
+
+**Exit criteria:** Record the agreed test recipient and verify one confirmed staging enquiry against the delivery and report count.

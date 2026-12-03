@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Interaction maps QA</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem 1.25rem; }
+    h2 { margin-top: 1.75rem; }
+    label, input, textarea { display: block; }
+    input, textarea, button { font: inherit; margin: 0.25rem 0 0.5rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Interaction maps QA</h1>
+    <p>Use test data. This form simulates its response in the browser.</p>
+    <p id="qa-status" role="status">Loading collector</p>
+    <p><a href="?mwp-maps-test">Open collection tab</a> · <a href="?mwp-maps">Open private report</a></p>
+    <section data-heatmap-feedback="fixture-question" hidden>
+      <h2>Was this test clear?</h2>
+      <div data-heatmap-feedback-options>
+        <button type="button" data-heatmap-answer="yes">Yes</button>
+        <button type="button" data-heatmap-answer="no">No</button>
+        <button type="button" data-heatmap-dismiss>Dismiss</button>
+      </div>
+      <p data-heatmap-feedback-confirmation tabindex="-1" hidden>Answer recorded.</p>
+    </section>
+    <section>
+      <h2>Interaction checks</h2>
+      <button type="button" data-track="fixture-click" data-track-hover="off">Record a test click</button>
+      <button type="button" data-track="working" data-track-hover="off" data-heatmap-response="aria-expanded" aria-controls="working" aria-expanded="false">Working control</button>
+      <button type="button" data-track="slow" data-track-hover="off" data-heatmap-response="aria-expanded" aria-controls="slow" aria-expanded="false">Slow control</button>
+      <button type="button" data-track="unresponsive" data-track-hover="off" data-heatmap-response="aria-expanded" aria-controls="unresponsive" aria-expanded="false">Unresponsive control</button>
+      <button type="button" data-track="repeat" data-track-hover="off" data-heatmap-repeat>Repeat click</button>
+      <p id="working" hidden>Working response.</p>
+      <p id="slow" hidden>Slow response.</p>
+      <p id="unresponsive" hidden>Unresponsive result.</p>
+    </section>
+    <section id="mwp-adv" data-heatmap-zone="estimate">
+      <h2>Estimate form fixture</h2>
+      <progress data-mwp="progress" aria-label="Fixture estimate progress" aria-valuenow="1" max="2" value="1"></progress>
+      <div data-stage="project_type">
+        <label><input type="checkbox" id="qa-answer"> Select a project</label>
+        <button type="button" data-mwp="next" aria-disabled="true">Next</button>
+      </div>
+      <div data-stage="features" hidden>
+        <button type="button" data-mwp="back">Back</button>
+        <div class="w-form">
+          <form>
+            <label>Email <input data-mwp="book-first" type="email" required></label>
+            <button type="submit" disabled>Submit test enquiry</button>
+          </form>
+          <p class="w-form-fail" role="status" hidden>Simulated failure. Submit again to retry.</p>
+          <p class="w-form-done" role="status" hidden>Simulated confirmation.</p>
+        </div>
+      </div>
+    </section>
+    <button type="button" id="qa-flush" hidden>Upload test counts</button>
+  </main>
+  <script src="/fixture.js"></script>
+</body>
+</html>
