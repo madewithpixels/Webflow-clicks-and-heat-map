@@ -101,7 +101,8 @@ test('analytics rows enforce per-page labels and valid aggregate bands', async t
   t.after(() => server.close());
   const write = (id, rows) => request(server, 'POST', '/v1/collect', { origin }, batch(id, rows));
   const allowed = [['depth-sample', '', -1, 1], ['depth', '', 75, 1], ['section-sample', 'folio', -1, 1],
-    ['pace-dwell', 'folio-demo-v1', 1234, 1], ['state-click', 'project--estimate-next', -1, 1],
+    ['pace-dwell', 'folio-demo-v1', 1234, 1], ['pace-jump', 'folio-demo-v1', 200, 1],
+    ['state-click', 'project--estimate-next', -1, 1],
     ['feedback-shown', 'work-relevance', -1, 1], ['feedback-answer', 'work-relevance--yes', -1, 1]];
   assert.equal((await write(10, allowed)).status, 204);
   assert.equal((await write(11, allowed.map(([kind, label, cell]) => [kind, label, cell, 1]))).status, 204);
@@ -110,7 +111,8 @@ test('analytics rows enforce per-page labels and valid aggregate bands', async t
   assert.ok(result.body.rows.every(row => row.count === 2));
   for (const [index, row] of [
     ['depth', '', 14, 1], ['section-seen', 'unknown', -1, 1], ['pace-speed', 'folio-demo-v1', 1009, 1],
-    ['pace-dwell', 'unapproved', 1234, 1], ['state-click', 'unknown--estimate-next', -1, 1],
+    ['pace-dwell', 'unapproved', 1234, 1], ['pace-jump', 'folio-demo-v1', 100, 1],
+    ['pace-jump', 'folio-demo-v1', 200, 2], ['state-click', 'unknown--estimate-next', -1, 1],
     ['feedback-answer', 'work-relevance--unapproved', -1, 1], ['feedback-shown', 'work-relevance', -1, 2]
   ].entries()) assert.equal((await write(12 + index, [row])).status, 400);
 });

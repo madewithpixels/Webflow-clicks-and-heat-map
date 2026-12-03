@@ -10,7 +10,7 @@ const DEPTH_BANDS = new Set([10, 25, 50, 75, 90, 100]);
 const SECTION_EVENTS = new Set(['section-sample', 'section-seen', 'section-engaged']);
 const PACE_MAX_BUCKET = new Map([
   ['pace-speed', 8], ['pace-pixels', 8], ['pace-precatch', 8], ['pace-distance', 8],
-  ['pace-dwell', 99], ['pace-short', 9], ['pace-interrupted', 0], ['pace-return', 0]
+  ['pace-dwell', 99], ['pace-short', 9], ['pace-interrupted', 0], ['pace-return', 0], ['pace-jump', 0]
 ]);
 const DAY = 86400000;
 const MAX_BODY = 32000;
@@ -51,7 +51,8 @@ function validRows(rows, policy) {
         policy.feedback[question].includes(label.slice(separator + 2));
     }
     if (PACE_MAX_BUCKET.has(kind)) {
-      return cell >= 0 && cell < 3600 && cell % 100 <= PACE_MAX_BUCKET.get(kind) && policy.pace?.includes(label);
+      return cell >= 0 && cell < 3600 && cell % 100 <= PACE_MAX_BUCKET.get(kind) && policy.pace?.includes(label) &&
+        (kind !== 'pace-jump' || (count === 1 && Math.floor(cell / 100) % 3 === 2));
     }
     if (SECTION_EVENTS.has(kind)) return count === 1 && cell === -1 && policy.scroll?.sections?.includes(label);
     if (kind === 'state-click') {

@@ -109,6 +109,10 @@
       const { kind, position, durationMs, from, incomingPxPerSecond } = event.detail || {};
       maps.paceMotion(kind, position, durationMs, { from, incomingPxPerSecond });
     });
+    window.addEventListener('mwp:navigation-jump', event => {
+      const { position, from } = event.detail || {};
+      maps.paceMotion('jump', position, 0, { from });
+    });
   }
 
   if (location.pathname !== '/estimate') return;

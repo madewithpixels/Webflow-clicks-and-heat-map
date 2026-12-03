@@ -82,7 +82,7 @@ if (location.origin === 'https://madewithpixels-dev.webflow.io') {
 }
 ```
 
-For a deliberate navigation jump, dispatch the same event with `kind: 'jump'` and the jump's destination and duration immediately before moving the page. The destination is held in memory for matching the motion to a beat. The upload contains the resulting count bands.
+For MWP navigation, add the [Home navigation hook](webflow/home-navigation-hook.js) to Home's **Inside &lt;head&gt; tag** code after `landing(target)`. Call `recordNavigationJump(y)` immediately after `var y = landing(target);` in both the menu click and the delayed hash landing. The hook takes the exact positions already used by the page. The staging adapter observes the move and the upload contains one navigation count per crossed beat and breakpoint per load. A jump neither creates a pacing pass nor prevents a later manual pass from being counted.
 
 The standalone API `enablePacing(readBeats, sampleRate)` takes a function returning `{ label, start, end, visibleStart, visibleEnd, shortMs }` definitions. Coordinates are CSS pixels from the top of the page. The sampling rate is a fraction of page loads from 0 to 1. Call `refreshPacing()` when bounds change and `paceMotion(kind, position, durationMs, approach)` before an explicit jump or catch. The optional approach has `from` and `incomingPxPerSecond` fields. Without it the sampler uses the last position and any recent forward speed.
 
@@ -167,6 +167,7 @@ The published Webflow loader fetches the scripts from the Worker address. Use th
 | --- | --- | --- |
 | Work and scroll reach | [Work test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test#portfolio) | A project click after the section comes into view counts once. Repeat the click on an ordinary staging visit and check that the totals stay the same. |
 | Homepage pacing | [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test) | Scroll through the Folio wall and flick down as you approach the intro. Continue past the pinned intro, then reverse promptly in a repeat test. Verify a catch and pre-catch speed for the intro and marquee, and a return when you cross back within two seconds. An ordinary staging visit should leave the counts unchanged. |
+| Navigation jumps | [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test) | From the top, use the menu to jump to Work and then back to Home. Check for one navigation count per crossed beat and no manual pass or return from either jump. Scroll through the same beats in that tab and check that their first full manual passes still count. |
 | Estimate step clicks | [Estimate test page](https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test) | Advance from the first two steps and check that each Next click belongs to its own step. Use a separate, agreed test for a confirmed enquiry. |
 | Private report and PIN | [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) · [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) | Unlock with the saved passcode. Set a PIN, reopen the overlay in the same browser, unlock with the PIN, then check Refresh. Use a real phone to check touch and map alignment. |
 

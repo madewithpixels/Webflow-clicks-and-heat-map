@@ -190,6 +190,31 @@ test('a tagged install only measures opted-in passes, and reads refreshed pins o
   assert.equal(onRefresh, undefined);
 });
 
+test('queued navigation counts follow the collection switch and a saved jump does not use up the normal pass', async () => {
+  const { maps, batches, scrollTo } = collector();
+  const label = 'intro';
+  maps.enablePacing(() => [{ label, start: 100, end: 200, visibleStart: 100, visibleEnd: 200, shortMs: 300 }]);
+  maps.setCollectionEnabled(true);
+  maps.paceMotion('jump', 300, 0, { from: 0 });
+  scrollTo(300);
+  maps.setCollectionEnabled(false);
+  await maps.flush();
+  assert.equal(batches.length, 0);
+  maps.setCollectionEnabled(true);
+  maps.paceMotion('jump', 0, 0, { from: 300 });
+  scrollTo(0);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'pace-jump', label, 2600), 1);
+  maps.paceMotion('jump', 300, 0, { from: 0 });
+  scrollTo(300);
+  scrollTo(0);
+  scrollTo(120);
+  scrollTo(220);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'pace-jump', label, 2600), 1);
+  assert.equal(batches.flatMap(batch => batch.rows).filter(([kind]) => kind === 'pace-dwell').length, 1);
+});
+
 test('state clicks preserve ordinary totals and known response checks distinguish a response from no change', async t => {
   attrs.set('data-heatmap-state', 'first');
   attrs.set('data-heatmap-repeat', '');

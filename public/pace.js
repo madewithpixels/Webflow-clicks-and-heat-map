@@ -24,7 +24,8 @@
     const tierIndex = Math.max(0, tiers.indexOf(tier));
     return (inputIndex * tiers.length + tierIndex) * motions.length + motions.indexOf(motion);
   };
-  const groupName = group => [inputs[Math.floor(group / 12)], tiers[Math.floor(group / 3) % 4], motions[group % 3]]
+  const groupName = group => [inputs[Math.floor(group / 12)], tiers[Math.floor(group / 3) % 4],
+    group % 3 === 2 ? 'navigation jump' : motions[group % 3]]
     .filter(value => value !== 'unknown' && value !== 'normal').join(' · ') || 'Input unknown';
   const speedBand = pass => pass.speed == null ? 9 : band(speeds, pass.speed / pass.height);
 
@@ -57,6 +58,7 @@
     let motion;
     let velocity;
     const completed = new Set();
+    const jumped = new Set();
 
     function emit(beat, pass, kind, index = 0) {
       record(pass.bp, kind, beat.label, pass.group * 100 + index);
@@ -94,26 +96,39 @@
       }
       if (motion && now > motion.until) motion = undefined;
       const delta = y - from.y;
+      const jump = motion?.kind === 'jump' ? motion : undefined;
+      const jumpDirection = jump && Math.sign(jump.position - jump.origin);
+      const onJump = jumpDirection && Math.sign(delta) === jumpDirection;
+      if (jump && delta && (!onJump || (y - jump.position) * jumpDirection >= -1)) motion = undefined;
+      const jumpStart = onJump ? Math.min(jump.origin, jump.position) : 0;
+      const jumpEnd = onJump ? Math.max(jump.origin, jump.position) : 0;
       const elapsed = now - from.now;
-      const speed = elapsed <= 120 && delta > 0 ? delta * 1000 / elapsed : null;
-      if (speed != null) velocity = { value: speed, now };
+      const speed = !onJump && elapsed <= 120 && delta > 0 ? delta * 1000 / elapsed : null;
+      if (onJump) velocity = undefined;
+      else if (speed != null) velocity = { value: speed, now };
       const travel = Math.min(elapsed, 80);
       const overlap = (low, high) => Math.max(0, Math.min(Math.max(y, from.y), high) - Math.max(Math.min(y, from.y), low));
 
       for (const beat of beats) {
         const id = bp + ':' + beat.label;
-        const jumpingBack = motion?.kind === 'jump' && motion.origin >= beat.end && motion.position < beat.end;
+        if (onJump && overlap(Math.max(beat.start, jumpStart), Math.min(beat.end, jumpEnd)) > 0) {
+          if (!jumped.has(id)) {
+            emit(beat, { bp, group: groupFor(input, tier, 'jump') }, 'pace-jump');
+            jumped.add(id);
+          }
+          if (beat.pass) emit(beat, beat.pass, 'pace-interrupted');
+          beat.pass = beat.exit = undefined;
+          continue;
+        }
         if (beat.exit && now - beat.exit.now <= 2000 && from.y >= beat.end && y < beat.end) {
-          if (!jumpingBack) emit(beat, beat.exit, 'pace-return');
+          if (!onJump) emit(beat, beat.exit, 'pace-return');
           beat.exit = undefined;
         }
         if (completed.has(id)) continue;
         const caught = motion?.kind === 'catch' && motion.position > motion.origin &&
           motion.position >= beat.start - 1 &&
           (motion.position <= beat.end + 1 || motion.origin <= beat.start);
-        const jumpingForward = motion?.kind === 'jump' && motion.position > motion.origin &&
-          motion.origin < beat.end && motion.position >= beat.start;
-        const mode = jumpingForward ? 'jump' : caught ? 'catch' : 'normal';
+        const mode = caught ? 'catch' : 'normal';
         if (!beat.pass && delta > 0 && from.y <= beat.start && y >= beat.start) {
           beat.pass = { bp, height, speed, group: groupFor(input, tier, mode), time: 0, distance: 0,
             before: mode === 'catch' ? motion.before : undefined };
@@ -161,7 +176,10 @@
         const before = incoming ?? (velocity && now - velocity.now < 180 ? velocity.value : undefined);
         motion = { kind, position, origin, until: now + Math.min(5000, Math.max(250, durationMs)), before };
       },
-      forget(bp, label) { completed.delete(bp + ':' + label); }
+      forget(bp, label, kind) {
+        const recorded = kind === 'pace-jump' ? jumped : completed;
+        recorded.delete(bp + ':' + label);
+      }
     };
   }
 
@@ -229,6 +247,7 @@
         distance: quantiles('pace-distance', [0.5])[0],
         interrupted: read('pace-interrupted')[0] || 0,
         returns: read('pace-return')[0] || 0,
+        jumps: read('pace-jump')[0] || 0,
         shortCount: sum(short.map(group => group.short)),
         short
       };

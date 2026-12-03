@@ -62,7 +62,7 @@
       for (const [kind, label, cell] of rows.values()) {
         if (kind === 'move') crossed.delete(bp + ':' + label + ':' + cell);
         if (scrollKinds.has(kind)) scrollRecorded.delete(scrollKey(bp, kind, label, cell));
-        if (kind === 'pace-dwell') pace?.forget(bp, label);
+        if (kind === 'pace-dwell' || kind === 'pace-jump') pace?.forget(bp, label, kind);
         if (kind === 'feedback-shown' && feedbackPrompts.has(label)) feedbackPrompts.get(label).bp = undefined;
       }
     }
@@ -853,20 +853,24 @@
       const pacingRows = get('.pacing-rows');
       pacingRows.replaceChildren();
       for (const beat of pacing.sort((a, b) => b.spread - a.spread || a.label.localeCompare(b.label))) {
-        const details = document.createElement('details');
-        const heading = document.createElement('summary');
+        const jumpOnly = beat.jumps && !beat.completed && !beat.interrupted;
+        const details = document.createElement(jumpOnly ? 'div' : 'details');
+        const heading = document.createElement(jumpOnly ? 'p' : 'summary');
         const label = beat.label.replace(/[-_]/g, ' ');
         const passes = beat.completed + (beat.completed === 1 ? ' pass' : ' passes');
-        heading.textContent = label + ' · ' + beat.group + ' · ' + passes +
+        const jumpLoads = beat.jumps + (beat.jumps === 1 ? ' page load' : ' page loads');
+        const total = jumpOnly ? jumpLoads : passes;
+        heading.textContent = label + ' · ' + beat.group + ' · ' + total +
           (beat.spread ? ' · entry spread ≥' + beat.spread + ' screens/s' : '');
         details.append(heading);
         for (const line of [
-          'Entry speed (screens/s), p10 / p50 / p90 / p95: ' + beat.entry.join(' / ') + ' (' + beat.speedSamples + ' measured)',
+          beat.completed && 'Entry speed (screens/s), p10 / p50 / p90 / p95: ' + beat.entry.join(' / ') + ' (' + beat.speedSamples + ' measured)',
           beat.px !== '—' && 'Median entry: ' + beat.px + ' px/s.',
           beat.precatch !== '—' && 'Median before catch: ' + beat.precatch + ' screens/s.',
           beat.completed && 'Median exposure: ' + beat.dwell + ' ms. Median distance: ' + beat.distance + ' screens.',
           beat.completed && 'Short exposures: ' + rate(beat.shortCount, beat.completed) + '.',
-          (beat.interrupted || beat.completed) && 'Interrupted: ' + beat.interrupted + '. Returns: ' + rate(beat.returns, beat.completed) + '.'
+          (beat.interrupted || beat.completed) && 'Interrupted: ' + beat.interrupted + '. Returns: ' + rate(beat.returns, beat.completed) + '.',
+          beat.jumps && !jumpOnly && 'Navigation jumps: ' + jumpLoads + '.'
         ].filter(Boolean)) {
           const detail = document.createElement('p');
           detail.textContent = line;

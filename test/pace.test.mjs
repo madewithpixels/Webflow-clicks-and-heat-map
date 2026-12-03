@@ -103,7 +103,7 @@ test('report shows a conservative entry-speed spread and counts short exposures 
   assert.equal(summarize(rows.map(row => ({ ...row, count: 1 })))[0].spread, 0);
 });
 
-test('a navigation jump is marked on the beats it crosses and does not produce a quick-return count', () => {
+test('navigation jumps count separately and leave the first real pass and its quick return measurable', () => {
   const rows = [];
   const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
   pace.configure([beat]);
@@ -113,8 +113,30 @@ test('a navigation jump is marked on the beats it crosses and does not produce a
   scroll(4000, 50);
   pace.motion('jump', 40, 100, 500);
   scroll(40, 150);
-  const [summary] = summarize(rows);
-  assert.equal(summary.group, 'pointer · high · jump');
-  assert.equal(summary.completed, 1);
-  assert.equal(summary.returns, 0);
+  assert.deepEqual(rows.map(row => row.kind), ['pace-jump']);
+  scroll(145, 190);
+  scroll(245, 250);
+  scroll(195, 290);
+  const [jump, pass] = summarize(rows);
+  assert.equal(jump.group, 'pointer · high · navigation jump');
+  assert.equal(jump.jumps, 1);
+  assert.equal(jump.completed, 0);
+  assert.equal(jump.speedSamples, 0);
+  assert.equal(pass.completed, 1);
+  assert.equal(pass.returns, 1);
+});
+
+test('a backward menu jump clears a recent exit without creating a quick return', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat]);
+  const scroll = (y, time) => pace.step(y, time, 800, 'desktop', 'pointer', 'high');
+  scroll(40, 0);
+  scroll(145, 70);
+  scroll(240, 110);
+  pace.motion('jump', 50, 130, 0, { from: 240 });
+  scroll(80, 150);
+  scroll(50, 180);
+  assert.deepEqual(rows.filter(row => row.kind === 'pace-jump').map(row => row.label), [beat.label]);
+  assert.equal(rows.some(row => row.kind === 'pace-return'), false);
 });

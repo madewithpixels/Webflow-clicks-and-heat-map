@@ -1,6 +1,6 @@
 # Webflow Click/Heat Map - Roadmap
 
-**Last updated:** 2 December 2026 - Codex
+**Last updated:** 3 December 2026 - Codex
 
 ### R-001 · Build the tracker, overlay and local demo
 
@@ -72,6 +72,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **2 December follow-up:** Prepared the catch hook against the current published footer. It shares the magnet's approach speed and identifies beats entered during its glide. The report now ranks separated p10 and p90 bands and shows the share of completed passes with short exposure. The new report was checked in Chrome using seeded data. The catch hook still needs to be installed on Webflow staging and verified there. [Hook and report guide](README.md#configure-a-scroll-beat), [pacing checks](test/pace.test.mjs).
 
 **Desktop catch verified:** Worker version `549483bd-92c7-4526-a34e-342e2249e217` and the published Webflow hook recorded catch-tagged passes and pre-catch speed for the intro text and logo marquee. A second desktop pass and quick reversal added one return for each beat. An ordinary visit left both catch counts unchanged. The unlocked pacing view, physical-device timing and the site's separate navigation-jump signal remain open. [Deployment evidence](STATUS.md), [device test](README.md#check-pacing-on-physical-devices).
+
+**Navigation on 3 December:** The Home hook is published on Webflow staging. The collector gives menu and hash jumps a separate count without using up a real pass. The automated coverage passed and Chrome verified the Work and Home landings. The Worker update must be deployed before the live navigation count can be verified. [Staging checklist](README.md#verify-an-existing-staging-release), [status](STATUS.md).
 
 ### R-007 · Follow the Estimate tool from first question to enquiry
 

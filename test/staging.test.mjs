@@ -5,6 +5,7 @@ import test from 'node:test';
 
 const adapter = readFileSync(new URL('../webflow/staging.js', import.meta.url), 'utf8');
 const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
+const navigationHook = readFileSync(new URL('../webflow/home-navigation-hook.js', import.meta.url), 'utf8');
 
 function homePacing() {
   let y = 0;
@@ -97,6 +98,21 @@ test('Home staging uses an explicit trigger when it becomes available and forwar
   });
   assert.deepEqual(JSON.parse(JSON.stringify(scenario.motions)),
     [['catch', 420, 600, { from: 110, incomingPxPerSecond: 3400 }]]);
+});
+
+test('the Home navigation hook passes the actual scroll positions only on staging', () => {
+  const scenario = homePacing();
+  scenario.scrollTo(100);
+  scenario.window.dispatchEvent = event => scenario.signals.get(event.type)(event);
+  const context = {
+    window: scenario.window, location: new URL('https://madewithpixels-dev.webflow.io/'),
+    CustomEvent: class { constructor(type, options) { Object.assign(this, { type }, options); } }
+  };
+  runInNewContext(navigationHook + '\nrecordNavigationJump(1200);', context);
+  context.location = new URL('https://madewithpixels.co.uk/');
+  context.window.dispatchEvent = () => assert.fail('The custom domain must not send a jump signal.');
+  runInNewContext(navigationHook + '\nrecordNavigationJump(1400);', context);
+  assert.deepEqual(JSON.parse(JSON.stringify(scenario.motions)), [['jump', 1200, 0, { from: 100 }]]);
 });
 
 test('Estimate counts Webflow confirmation separately from a form submission and a failed response', () => {

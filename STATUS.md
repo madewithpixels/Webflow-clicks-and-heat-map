@@ -1,13 +1,20 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Webflow staging records desktop magnet catches and quick returns for the intro text and logo marquee.
+**Stage:** Webflow staging has the navigation-jump hook. The Worker update that counts those jumps is ready to deploy.
 
-**Last updated:** 2 December 2026 - Codex
+**Last updated:** 3 December 2026 - Codex
 
-**Reviewed at commit:** `8db5195` on `main`.
-**Next action:** Check the private pacing report and [compare touch and frame timing on the physical devices](README.md#check-pacing-on-physical-devices).
+**Reviewed at commit:** `b146383` on `main`.
+**Next action:** Deploy the [Worker update](README.md#deploy-to-cloudflare), then compare a menu jump with a manual scroll using the [staging checklist](README.md#verify-an-existing-staging-release).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 3 December 2026 - Separated navigation jumps from manual pacing - Codex
+
+- **Changed (R-006):** A menu jump now has its own count in the pacing report. It leaves the first full manual pass available, even when both happen on the same page load. A backward menu jump contributes no quick return. The database still stores only event counts.
+- **Webflow:** Published the [Home navigation hook](webflow/home-navigation-hook.js) to staging at 00:09 UTC. It signals both menu and delayed hash landings just before the existing scroll call. I verified both placements in the published markup and confirmed that the desktop magnet hook is still present. The Webflow backup list shows `Before navigation jump reporting` and `After navigation jump reporting`.
+- **Checked:** In desktop Chrome, Work landed at its section and Home returned to the top with the old hash cleared. All 36 tests passed, including collection off, first full manual pass after a jump, backward jumps, overlay output and backend validation. The Worker dry run passed.
+- **Still open:** Wrangler could not authenticate from this session. The hosted Worker still needs the update before the browser's new navigation signal can create a count. Then check the hosted count against an actual jump. This workspace records the hook and its insertion points. The full Home head snapshot in the separate website repo still needs mirroring.
 
 ## 2 December 2026 - Verified desktop scroll catches and quick returns - Codex
 

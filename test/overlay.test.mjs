@@ -178,6 +178,19 @@ test('the overlay ranks entry-speed spread and shows short-exposure counts and r
     ['0 / 12 (0%)', '2 / 2 (100%)']);
 });
 
+test('the overlay lists menu jumps without presenting an entry speed or short exposure', async () => {
+  const rows = [{ label: 'intro-text-v1', kind: 'pace-jump', cell: 200, count: 2 }];
+  const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  const [jump] = get('.pacing-rows').children;
+  assert.deepEqual(jump.children.map(node => node.textContent), [
+    'intro text v1 · pointer · navigation jump · 2 page loads'
+  ]);
+});
+
 test('the overlay shows section reach and allows an inactive component state to be read without drawing its map', async () => {
   const rows = [...report,
     { kind: 'depth-sample', label: '', cell: -1, count: 5 },
