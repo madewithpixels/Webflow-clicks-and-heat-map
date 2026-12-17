@@ -111,6 +111,7 @@ export const demoSite = {
       states: ['project', 'scope', 'timing', 'result'],
       scroll: { sections: ['folio'] },
       pace: ['folio-demo-v1'],
+      performance: true,
       feedback: { 'work-relevance': ['yes', 'partly', 'no'] },
       events: {
         'repeat-click': ['project-halstead'],

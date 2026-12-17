@@ -5,6 +5,7 @@
     ],
     "pages": {
       "/": {
+        "performance": true,
         "states": ["menu-open"],
         "pace": ["intro-text-v1", "folio-exit-v1", "logo-marquee-v1"],
         "scroll": { "sections": ["folio"] },
@@ -109,6 +110,7 @@
         }
       },
       "/estimate": {
+        "performance": true,
         "states": ["project_type", "website_size", "brand_state", "content_state", "visual_assets", "features", "result"],
         "zones": [
           "estimate"

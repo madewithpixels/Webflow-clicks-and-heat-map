@@ -140,3 +140,38 @@ test('a backward menu jump clears a recent exit without creating a quick return'
   assert.deepEqual(rows.filter(row => row.kind === 'pace-jump').map(row => row.label), [beat.label]);
   assert.equal(rows.some(row => row.kind === 'pace-return'), false);
 });
+
+
+test('settings distinguish cap, Lite, preference and selection source, and preserve historical pacing', () => {
+  const { readPerformance, summarizePerformance } = window.MWPScrollPace;
+  const full = readPerformance({ tier: 'high', input: 'pointer', fps: 60, reason: 'signals: nothing weak' }, { hasAttribute: () => false }, false);
+  const lite = readPerformance({ tier: 'low', input: 'touch', fps: 25, reason: 'forced by ?perf=low' }, { hasAttribute: () => true }, true);
+  const summaries = summarizePerformance([full, lite].map(p => ({ kind: 'perf-profile', label: 'settings-v1', cell: p.group, count: 1 })));
+  assert.match(summaries[0].settings, /high · 60 fps cap · Full mode · Reduced motion off · Automatic/);
+  assert.match(summaries[1].settings, /low · 25 fps cap · Lite mode · Reduced motion on · Forced test/);
+  assert.equal(summarize([{ kind: 'pace-dwell', label: beat.label, cell: 900, count: 1 }])[0].group, 'pointer · high');
+  const unknown = readPerformance({ tier: 'secret', fps: 144, reason: 'private text' }, { hasAttribute: () => false });
+  assert.match(summarizePerformance([{ kind: 'perf-profile', label: 'settings-v1', cell: unknown.group, count: 1 }])[0].settings, /Cap unknown/);
+});
+
+test('a settings change interrupts an active pass and a later complete pass uses the new settings', () => {
+  const rows = [];
+  const pace = create((bp, kind, label, cell) => rows.push({ bp, kind, label, cell, count: 1 }));
+  pace.configure([beat]);
+  const { readPerformance } = window.MWPScrollPace;
+  const root = { hasAttribute: () => false };
+  const high = readPerformance({ tier: 'high', fps: 60 }, root, false);
+  const mid = readPerformance({ tier: 'mid', fps: 30 }, root, false);
+  pace.step(0, 0, 800, 'desktop', 'pointer', 'high', high.profile);
+  pace.step(130, 100, 800, 'desktop', 'pointer', 'high', high.profile);
+  pace.step(160, 150, 800, 'desktop', 'pointer', 'mid', mid.profile);
+  pace.step(220, 200, 800, 'desktop', 'pointer', 'mid', mid.profile);
+  assert.equal(rows.filter(r => r.kind === 'pace-dwell').length, 0);
+  pace.step(0, 300, 800, 'desktop', 'pointer', 'mid', mid.profile);
+  pace.step(250, 400, 800, 'desktop', 'pointer', 'mid', mid.profile);
+  const summary = summarize(rows);
+  assert.equal(summary[0].interrupted, 1);
+  assert.match(summary[0].group, /60 fps cap/);
+  assert.equal(summary[1].completed, 1);
+  assert.match(summary[1].group, /30 fps cap/);
+});

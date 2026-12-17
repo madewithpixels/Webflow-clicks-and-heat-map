@@ -3,6 +3,7 @@ const collect = document.querySelector('#collect');
 collect.checked = false;
 collect.addEventListener('change', () => maps.setCollectionEnabled(collect.checked));
 document.querySelector('#open-maps').addEventListener('click', () => maps.open());
+maps.enablePerformanceReport();
 maps.enableScrollReport();
 maps.enableFeedback();
 maps.enablePacing(() => {

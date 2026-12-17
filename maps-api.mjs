@@ -43,6 +43,8 @@ function validRows(rows, policy) {
         (kind === 'depth-sample' ? cell === -1 : DEPTH_BANDS.has(cell));
     }
     if (!KEY.test(label)) return false;
+    if (kind === 'perf-profile') return policy.performance === true && label === 'settings-v1' &&
+      count === 1 && cell >= 36 && cell < 6516 && cell % 3 === 0;
     if (kind === 'feedback-shown') return cell === -1 && count === 1 && Object.hasOwn(policy.feedback || {}, label);
     if (kind === 'feedback-answer') {
       const separator = label.indexOf('--');
@@ -51,7 +53,7 @@ function validRows(rows, policy) {
         policy.feedback[question].includes(label.slice(separator + 2));
     }
     if (PACE_MAX_BUCKET.has(kind)) {
-      return cell >= 0 && cell < 3600 && cell % 100 <= PACE_MAX_BUCKET.get(kind) && policy.pace?.includes(label) &&
+      return cell >= 0 && cell < (policy.performance === true ? 651600 : 3600) && cell % 100 <= PACE_MAX_BUCKET.get(kind) && policy.pace?.includes(label) &&
         (kind !== 'pace-jump' || (count === 1 && Math.floor(cell / 100) % 3 === 2));
     }
     if (SECTION_EVENTS.has(kind)) return count === 1 && cell === -1 && policy.scroll?.sections?.includes(label);

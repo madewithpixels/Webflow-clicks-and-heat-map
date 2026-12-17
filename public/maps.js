@@ -38,6 +38,35 @@
   const feedbackPrompts = new Map();
   let feedbackObserver;
   let scrollEnabled = false;
+  let performanceEnabled = false;
+  let performanceObserver;
+  let reducedMotion;
+  let lastPerformanceGroup;
+  const performanceRecorded = new Set();
+  function performanceSettings() {
+    return window.MWPScrollPace?.readPerformance(window.MWPPerf, document.documentElement, reducedMotion?.matches);
+  }
+  function samplePerformance() {
+    if (!performanceEnabled || !collecting() || document.hidden) return;
+    const settings = performanceSettings();
+    if (!settings) return;
+    if (lastPerformanceGroup !== undefined && lastPerformanceGroup !== settings.group) pace?.reset(true);
+    lastPerformanceGroup = settings.group;
+    const bp = breakpoint();
+    const id = bp + ':' + settings.group;
+    if (performanceRecorded.has(id)) return settings;
+    performanceRecorded.add(id);
+    add(bp, 'perf-profile', 'settings-v1', settings.group);
+    return settings;
+  }
+  function startPerformance() {
+    if (!performanceEnabled || !collecting()) return;
+    if (!performanceObserver && typeof MutationObserver === 'function') {
+      performanceObserver = new MutationObserver(samplePerformance);
+      performanceObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-perf', 'data-lite'] });
+    }
+    samplePerformance();
+  }
   let depthFrame = 0;
   let pageHeight = 0;
   let viewportHeight = 0;
@@ -60,6 +89,7 @@
     for (const [bp, rows] of pending) {
       if (rows.has('sample')) measured.delete(bp);
       for (const [kind, label, cell] of rows.values()) {
+        if (kind === 'perf-profile') performanceRecorded.delete(bp + ':' + cell);
         if (kind === 'move') crossed.delete(bp + ':' + label + ':' + cell);
         if (scrollKinds.has(kind)) scrollRecorded.delete(scrollKey(bp, kind, label, cell));
         if (kind === 'pace-dwell' || kind === 'pace-jump') pace?.forget(bp, label, kind);
@@ -76,6 +106,8 @@
     repeatClicks = new WeakMap();
     for (const cancel of responses.values()) cancel();
     stopScroll();
+    performanceObserver?.disconnect();
+    performanceObserver = undefined;
     updateFeedback();
   }
 
@@ -129,17 +161,19 @@
 
   function samplePace(now) {
     if (!readPaceBeats || !collecting()) return;
+    const settings = samplePerformance() || (performanceEnabled ? performanceSettings() : undefined);
     if (document.documentElement.hasAttribute('data-lite')) {
-      if (!pacingLite) pace.reset();
+      if (!pacingLite) pace.reset(true);
       pacingLite = true;
       return;
     }
     pacingLite = false;
     const perf = window.MWPPerf;
-    pace.step(window.scrollY, now, viewportHeight, breakpoint(), scrollInput || perf?.input || 'unknown', perf?.tier);
+    pace.step(window.scrollY, now, viewportHeight, breakpoint(), scrollInput || perf?.input || 'unknown', perf?.tier, settings?.profile);
   }
 
   function refreshScroll() {
+    samplePerformance();
     if ((!scrollEnabled && !readPaceBeats) || !collecting() || document.hidden) return;
     const root = document.scrollingElement || document.documentElement;
     pageHeight = root.scrollHeight;
@@ -181,6 +215,7 @@
   }
 
   function startScroll() {
+    startPerformance();
     if ((!scrollEnabled && !readPaceBeats) || !collecting()) return;
     if (!sizeObserver && typeof ResizeObserver === 'function') {
       sizeObserver = new ResizeObserver(refreshScroll);
@@ -478,6 +513,14 @@
         if (run) trackStep('reach', run.step);
       }
     },
+    enablePerformanceReport() {
+      if (performanceEnabled || !window.MWPScrollPace?.readPerformance) return;
+      performanceEnabled = true;
+      reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      reducedMotion.addEventListener?.('change', samplePerformance);
+      window.addEventListener('mwp:perf', samplePerformance);
+      startPerformance();
+    },
     enableScrollReport() {
       scrollEnabled = true;
       startScroll();
@@ -627,6 +670,10 @@
               <h3>Section reach</h3>
               <table><thead><tr><th scope="col">Section</th><th scope="col">Saw section</th><th scope="col">Clicked after seeing</th></tr></thead><tbody class="section-rows"></tbody></table>
             </div>
+          </div>
+          <div class="performance-report" hidden><h3>Performance settings</h3>
+            <p>Page loads that used each setting. A load can appear in more than one row if settings changed. Caps are configured limits, not measured frame rates. Full/Lite describes the selected mode, not a successful stylesheet load.</p>
+            <table><thead><tr><th scope="col">Settings</th><th scope="col">Page loads</th></tr></thead><tbody class="performance-rows"></tbody></table>
           </div>
           <div class="pacing" hidden><h3>Scroll pacing</h3><div class="pacing-rows"></div></div>
           <div class="feedback-report" hidden>
@@ -848,6 +895,15 @@
         .map(([label, data]) => label.replace(/[-_]/g, ' ') + ' ' + data['estimate-invalid']);
       extra.textContent = [outcomes.length && 'Enquiry runs: ' + outcomes.join(', ') + '.',
         blocked.length && 'Blocked Next by step: ' + blocked.join(', ') + '.'].filter(Boolean).join(' ');
+      const profiles = window.MWPScrollPace?.summarizePerformance(rows) || [];
+      get('.performance-report').hidden = profiles.length === 0;
+      const profileRows = get('.performance-rows');
+      profileRows.replaceChildren();
+      for (const profile of profiles) {
+        const row = profileRows.insertRow();
+        row.insertCell().textContent = profile.settings;
+        row.insertCell().textContent = profile.count;
+      }
       const pacing = window.MWPScrollPace?.summarize(rows) || [];
       get('.pacing').hidden = pacing.length === 0;
       const pacingRows = get('.pacing-rows');
@@ -967,6 +1023,7 @@
         get('.state-counts').hidden = true;
         get('.friction').hidden = true;
         get('.pacing').hidden = true;
+        get('.performance-report').hidden = true;
         get('.feedback-report').hidden = true;
       }
       reportMessage = refreshing ? 'Refreshing report…' : 'Loading report…';

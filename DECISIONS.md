@@ -51,3 +51,16 @@ Use the existing reader passcode to pair a browser. The reader chooses and confi
 **Consequence:** The existing Worker needs the reader-device migration before it can offer PIN pairing.
 
 **Source:** [Overlay](public/maps.js), [reader PIN code](reader-pins.mjs) and [Worker tests](test/worker.test.mjs).
+
+
+## D-005 - Record bounded performance settings with scroll pacing
+
+**Status:** Accepted
+**Qualifier:** Technical — settled by Codex, 9 December 2026, under Michael's request to track the site's adaptive performance choices.
+**Date:** 9 December 2026
+
+Read the existing MWPPerf outcome rather than building another device detector or frame sampler. Store approved settings categories as aggregate counts and attach them to new pacing groups. Record selected caps separately from any claim about measured frame rate. Preserve old group meanings; interrupt a pass if its settings change. Count Lite settings without enabling pinned timing in Lite.
+
+**Rationale:** Lets the report compare the experience selected by the site with observed scroll behaviour, without sending raw hardware signals or pretending old counts contained settings they never measured.
+**Consequence:** Page-load settings counts can overlap after a change and must not be summed as unique visitors. Runtime FPS and stylesheet-load success are not measured by this feature. The existing staging opt-in, allowlist and private report access remain in force.
+**Source:** [Implementation and storage contract](README.md#performance-settings-alongside-scroll-pacing); R-018.

@@ -1,6 +1,39 @@
 # Webflow Click/Heat Map - Roadmap
 
-**Last updated:** 3 December 2026 - Codex
+**Last updated:** 17 December 2026 - Codex
+
+## What remains
+
+As of 9 December 2026, the main remaining builds are the proposed Boss reporting view and, if live collection is approved, its visitor-choice controls. Most existing reports need release or final checks rather than another build. Work state, verification and Michael's acceptance remain separate below.
+
+We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how much scroll distance each scroll-tied animation gets and how strongly the desktop scroll catchers intervene on madewithpixels.
+
+### Remaining builds
+
+- **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The integration is proposed; implementation is not yet authorised.
+- **Live-site collection controls (R-004):** agree visitor choice and privacy wording, connect that choice to collection, configure the approved live pages and check expected traffic and database costs before enabling the public domain. Staging opt-in is already built and does not settle the live rollout decision.
+
+### Release and verification
+
+- **Performance settings (R-018):** built locally; 42 tests passed. Deploy the Worker and assets together, then verify controlled high/mid/Lite visits produce the expected stored counts and visible reports. No deployment is recorded for this update. [Exact checks](README.md#check-the-performance-update-on-staging).
+- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** unlock the published reports and compare their visible counts with the staging evidence.
+- **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
+- **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
+- **Published Estimate delivery (R-017, supporting R-007):** agree a safe test recipient, then verify one delivered enquiry and its confirmed count. The isolated test form has already exercised success and failure.
+
+### Optional research
+
+Cross-page journeys (R-012) and session replay (R-013) remain research. Neither is an approved build or required for the current aggregate reports. Each needs a concrete use case and a separate decision on data collection, visitor choice and retention.
+
+### Recommended order
+
+1. Release and verify the performance update on staging, completing the outstanding report and device checks.
+2. Build the Boss reporting view once Michael requests implementation.
+3. Settle the live collection decision, implement the agreed visitor controls and verify them before enabling the public domain.
+
+This is a recommended sequence, not deployment approval, a queued brief or acceptance.
+
+## First release
 
 ### R-001 · Build the tracker, overlay and local demo
 
@@ -58,6 +91,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **From:** The MWP pacing work measured scroll lengths at desktop and phone widths. Michael confirmed on 2 December that Claude did not build scroll tracking. Build the measurement here using the pacing notes from the MWP site. [MWP measurements (R-042)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/STATUS.md#L1244), [site pacing (R-150)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/ROADMAP.md#L596), [entry-speed brief (R-161)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/ROADMAP.md#L1224), [desktop scroll magnet (D-019)](https://github.com/madewithpixels/mwp-webflow/blob/c5450bda552335185e6ac7ad0103accec279b86e/DECISIONS.md#L123).
 
+- **Design goal.** Use entry speed and time in view to identify animations that may need more or less scroll depth. Use pre-catch speed and time in view on caught passes to compare gentler and stronger desktop catcher settings. Review results by layout, input type and MWPPerf settings when available, then compare the same measures after a pacing change on the MWP site.
 - **First sections.** Tag the intro text stagger, the Folio wall exit and the logo marquee where each exists. Give each beat a stable name and define the part where its content is visible. Use the same boundaries for controlled tests and field measurements.
 - **What to measure.** Capture entry speed in CSS pixels and viewport heights per second, the scroll distance through the beat, and time spent in its visible interval. Flag navigation jumps and desktop magnet catches, with speed just before the catch as well as at entry. Count a return across the beat boundary shortly after exit. Keep interrupted passes separate and use completed passes for the share under the configurable short-exposure threshold, initially 300 ms.
 - **What to report.** Show sample counts, p10/p50/p90 entry speeds and p95 once enough data is available, median exposure time, short-exposure rate by entry-speed band, and returns after exit. Group by breakpoint and broad input type. Use the MWPPerf tier when available. Keep exact viewport width and pixel ratio out of the uploaded data.
@@ -192,3 +226,25 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **For Michael:** Confirm which test inbox may receive one enquiry from the published staging form. The isolated QA form has already verified how the report counts a failed response and a successful retry. This check is for the published form's delivery route.
 
 **Exit criteria:** Record the agreed test recipient and verify one confirmed staging enquiry against the delivery and report count.
+
+
+## Performance settings and a central report
+
+### R-018 · Compare performance settings alongside scrolling
+
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**Try:** After the staging update is deployed, open the private Home report in Chrome and compare high, mid and Lite test visits. Expect separate settings counts and matching full-mode scroll passes; Lite should add a settings count without a pinned scroll pass. The [staging check](README.md#check-the-performance-update-on-staging) gives each exact page and expected result.
+
+**From:** Michael, 9 December 2026: track the site's machine-performance choices alongside scroll-speed data.
+**Depends on:** R-006
+**Exit criteria:** Count selected tier, configured frame cap, full/Lite mode, reduced-motion preference and broad selection source. Group new pacing passes by those settings, keep historical rows readable, honour collection-off and keep raw hardware details out of uploads.
+**Progress:** Built the collector, bounded backend validation and private overlay table for Home and Estimate. A mid-pass settings change interrupts that pass. No new frame sampler or database migration. No Webflow code changed.
+**Evidence links:** [Collector tests](test/collector.test.mjs), [pacing tests](test/pace.test.mjs), [API tests](test/server.test.mjs), [overlay tests](test/overlay.test.mjs), [contract and staging check](README.md#performance-settings-alongside-scroll-pacing). Deployment, hosted writes/counts and browser/device checks remain open.
+
+### R-019 · Bring website behaviour reports into Boss
+
+**State:** planned · **Evidence:** n/a · **Acceptance:** pending
+
+**From:** Michael, 9 December 2026: Boss is a good place to collect and display the data. Follow-up: “Add tracking and propose the Boss integration”.
+**Exit criteria:** A private Boss report reads the existing collected counts and shows performance settings alongside scroll, reach, click and Estimate results with date/page/layout filters. A signed-in server endpoint protects the reader credential and checks access to the requested site. Verify matching totals, denied access, empty states and failed reads.
+**Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. Boss implementation is not part of this session.

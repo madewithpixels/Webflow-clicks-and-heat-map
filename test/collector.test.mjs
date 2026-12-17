@@ -7,7 +7,7 @@ const script = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8
 const attrs = new Map([['data-heatmap-zone', 'folio'], ['data-track', 'project-halstead']]);
 const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 
-function collector({ scriptOptions = {}, taggedBeats = [], triggers } = {}) {
+function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduced = false } = {}) {
   const events = new Map();
   const elementEvents = new Map();
   const batches = [];
@@ -27,7 +27,7 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers } = {}) {
     documentElement: { scrollHeight: 4000, clientHeight: 800, hasAttribute: name => name === 'data-lite' && lite },
     querySelectorAll: selector => selector === '[data-heatmap-beat]' ? taggedBeats : [target]
   };
-  const window = { ScrollTrigger: triggers, addEventListener: (event, listener) => events.set(event, listener),
+  const window = { MWPPerf: perf, ScrollTrigger: triggers, addEventListener: (event, listener) => events.set(event, listener),
     get scrollY() { return scroll; } };
   class Element {
     isConnected = true;
@@ -63,12 +63,13 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers } = {}) {
       disconnect() {}
       takeRecords() { return []; }
     },
-    matchMedia: query => ({ get matches() { return viewport <= Number(query.match(/\d+/)[0]); } }),
+    matchMedia: query => ({ get matches() { return query.includes('prefers-reduced-motion') ? reduced : viewport <= Number(query.match(/\d+/)[0]); } }),
     fetch: async (_, options) => { batches.push(JSON.parse(options.body)); return { status: 204 }; }
   };
   runInNewContext(pacing + script, context);
   return {
     maps: window.MWPMaps, batches, storage, target,
+    setPerf(value) { window.MWPPerf = value; events.get('mwp:perf')?.(); },
     fire: (name, props) => events.get(name)({ target, isTrusted: true, clientX: 25, clientY: 35, ...props }),
     resize: width => { viewport = width; events.get('resize')(); },
     expose: () => expose([{ target, isIntersecting: true, intersectionRect: { width: 100, height: 20 } }]),
@@ -363,4 +364,48 @@ test('explicit preview counts and opening the overlay clears and pauses collecti
   await maps.flush();
   assert.equal(storage.get('mwp-maps-qa:demo'), '1');
   assert.equal(batches.length, 1);
+});
+
+
+test('performance settings follow consent, late detection, changes, resize and discard without raw signals', async () => {
+  const c = collector();
+  c.maps.enablePerformanceReport();
+  await c.maps.flush();
+  assert.equal(c.batches.length, 0);
+  c.maps.setCollectionEnabled(true);
+  c.maps.setCollectionEnabled(false); // discard the unsubmitted unknown settings
+  c.setPerf({ tier: 'high', input: 'pointer', fps: 60, reason: 'signals: 8 cores secret',
+    signals: { cores: 8, memory: 32, gpu: 'secret-gpu', dpr: 2 } });
+  c.maps.setCollectionEnabled(true);
+  await c.maps.flush();
+  const profiles = () => c.batches.flatMap(b => b.rows).filter(r => r[0] === 'perf-profile');
+  assert.equal(profiles().length, 1);
+  c.fire('mwp:perf');
+  await c.maps.flush();
+  assert.equal(profiles().length, 1);
+  c.setPerf({ tier: 'mid', input: 'pointer', fps: 30, reason: 'measured 28fps over two readings' });
+  await c.maps.flush();
+  assert.equal(profiles().length, 2);
+  assert.notEqual(profiles()[0][2], profiles()[1][2]);
+  c.resize(390);
+  await c.maps.flush();
+  assert.equal(profiles().length, 3);
+  c.maps.setCollectionEnabled(false);
+  c.setPerf({ tier: 'low', fps: 25 });
+  await c.maps.flush();
+  assert.equal(profiles().length, 3);
+  assert.doesNotMatch(JSON.stringify(c.batches), /cores|memory|gpu|secret|dpr|measured 28/);
+});
+
+test('Lite page loads report settings while producing no pinned pacing samples', async () => {
+  const c = collector({ perf: { tier: 'low', input: 'touch', fps: 25, reason: 'forced by ?perf=low' }, reduced: true });
+  c.setLite(true);
+  c.maps.enablePerformanceReport();
+  c.maps.enablePacing(() => [{ label: 'intro-text-v1', start: 100, end: 200, visibleStart: 100, visibleEnd: 200, shortMs: 300 }]);
+  c.maps.setCollectionEnabled(true);
+  c.scrollTo(250);
+  await c.maps.flush();
+  const rows = c.batches.flatMap(b => b.rows);
+  assert.equal(rows.filter(r => r[0] === 'perf-profile').length, 1);
+  assert.equal(rows.filter(r => r[0].startsWith('pace-')).length, 0);
 });

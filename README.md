@@ -2,6 +2,8 @@
 
 A drop-in browser client, a small Node/SQLite backend and a private overlay drawn on the page being measured. The demo uses a responsive folio and a three-question estimate with seven days of seeded reports.
 
+For the remaining builds, release checks and recommended order, see [What remains](ROADMAP.md#what-remains). Performance tracking is built locally but not deployed; Boss reporting is a proposal.
+
 ## Run the prototype
 
 Use Node 24 or later. The local demo has no runtime dependencies.
@@ -179,3 +181,47 @@ The [status log](STATUS.md) records the current Worker version. The [QA record](
 
 - **Touch:** On iPhone and Android, start from the top of the [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test). Swipe steadily through the Folio wall, intro and marquee. Repeat with a fast swipe in a fresh tab so it counts as a new pass. In the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps), select the matching breakpoint and look for the touch rows under **Scroll pacing**. Check each completed pass and compare entry-speed and exposure bands.
 - **Frame timing:** On the iPad Air 2 in Safari, alternate the [30-second probe with collection off](https://madewithpixels-dev.webflow.io/?probe=30000) and the [same probe with collection on](https://madewithpixels-dev.webflow.io/?probe=30000&mwp-maps-test). Keep each tab in front, use the same orientation and scroll through the same sections at a similar pace. Warm up both URLs once, then compare at least two runs of each. Save the frame-probe results with **Copy** or a screenshot. Record the performance mode if visible and compare the number and size of slow frames during the scroll. Lite mode skips the beat sampler, so record a Lite run as a separate check.
+
+
+## Performance settings alongside scroll pacing
+
+The staging adapter enables `MWPMaps.enablePerformanceReport()` on Home and Estimate. Other installs can call the same method after loading the bundled collector and set `performance: true` in that page's backend policy. The existing collection switch still controls all uploads.
+
+The private overlay's **Performance settings** table counts page loads that used each combination of:
+
+- MWPPerf tier: high, mid, low or unknown.
+- Configured frame cap: 60, 30, 25 fps or unknown. This is not measured FPS.
+- Selected full or Lite mode. This does not prove the Lite stylesheet loaded successfully or every animation obeyed the setting.
+- The browser's reduced-motion preference, separately from Lite mode.
+- Broad tier selection source: automatic, remembered, forced test, script selected or unknown.
+- Primary input type, within the existing page, UTC date and breakpoint filters.
+
+A page load counts once per settings combination and breakpoint, including settings seen after a tier change. These rows can overlap: do not add them together to estimate unique visitors or a mutually exclusive percentage. Missing MWPPerf is reported as unknown, not high performance. No cores, memory, GPU, pixel ratio, raw reason text or visitor identifiers are uploaded. No additional frame-rate loop is installed.
+
+New pacing rows carry the same settings categories and keep the actual scroll input and normal/catch/jump grouping. A settings change interrupts an unfinished pass; it never turns a mixed-settings pass into a completed result for one tier. Historical rows keep their original meanings and have no invented settings. Lite visits still report their settings, while pinned pacing stays off. Performance counts cover opted-in page loads; pacing may cover a sampled subset, so their counts are not interchangeable.
+
+**Source contract:** inspected `src/perf/perf.js` in the MWP site repo at HEAD `6f9fe9b` on 9 December 2026. Reads `MWPPerf.tier`, `.input`, `.fps`, `.reason`, `.stats.lite.on`, the `data-lite` attribute and the browser's motion preference. Observes `mwp:perf`, changes to `data-perf`/`data-lite`, load, resize and existing scroll sampling. This is a local-source check, not proof of the currently published bundle.
+
+**Storage contract:** `perf-profile`, label `settings-v1`, stores its settings group in `cell`. The original 36 input/tier/motion groups remain unchanged. New groups are `36 * (profile + 1) + legacyGroup`; `profile = ((capIndex * 3 + modeIndex) * 3 + preferenceIndex) * 5 + sourceIndex`. Category ordering is defined in `public/pace.js` and must not be reordered. Pacing cells remain `group * 100 + metricBucket`. No database migration is required.
+
+### Check the performance update on staging
+
+Deploy the Worker with its rebuilt assets and updated page policy together. The existing Webflow loader needs no edit or publication for this change. Nothing in this update enables the public domain.
+
+1. In Chrome, open a fresh [high-tier staging test](https://madewithpixels-dev.webflow.io/?mwp-maps-test&perf=high), scroll through a complete Folio pass, and wait for the batch to send. In the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps), choose today's UTC date and the matching layout. Expect one additional high / 60 fps cap / Full mode / Forced test load and a matching completed pacing pass.
+2. Repeat with a fresh [mid-tier test](https://madewithpixels-dev.webflow.io/?mwp-maps-test&perf=mid). Expect a separate mid / 30 fps cap / Full mode / Forced test row.
+3. Repeat with a fresh [Lite test](https://madewithpixels-dev.webflow.io/?mwp-maps-test&perf=low). Expect low / 25 fps cap / Lite mode / Forced test, with no additional pinned pacing pass.
+4. Check one opted-in [Estimate load](https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test) in the [private Estimate report](https://madewithpixels-dev.webflow.io/estimate?mwp-maps). No enquiry is needed to check settings.
+5. Repeat an ordinary staging visit without `mwp-maps-test`; expect no added settings or pacing counts. Confirm reduced-motion on/off appears separately when changed. Finish with [automatic selection](https://madewithpixels-dev.webflow.io/?perf=auto) to clear the forced test settings.
+
+## Proposed Boss reporting integration
+
+**Proposal only — 9 December 2026.** Michael asked to add tracking now and propose the Boss integration. No Boss code, database or deployment changed.
+
+Add **Website behaviour** under Boss's **Reports**, with a link from the relevant project. Start with madewithpixels staging, clearly labelled as test traffic. Show page, date range and breakpoint filters; performance settings; scroll entry-speed bands and short exposures; section reach and clicks; and Estimate progress and confirmed enquiries. Keep forced-test results visibly separate from automatic selections. Show sample counts, unknown settings and empty/error states. Keep the on-page overlay for spatial heatmaps.
+
+Retain Cloudflare D1 as the source of collected counts. Add a signed-in Boss server endpoint that reads the existing report API on demand, so no second ingestion pipeline or copied database is needed initially. Validate the Boss session and the user's access to the configured site, fix the upstream host server-side, allowlist page/breakpoint/date inputs, and keep the reader credential in a server secret. Never return that credential to the browser, put it in a URL or embed the current overlay as a way to bypass access checks. Preserve private `no-store` responses. A dedicated read-only integration credential is preferable to reusing the master pairing/recovery secret.
+
+Implementation touchpoints inspected in the Boss repo at `ccd6a7a`: `src/pages/ReportsPage.tsx`, `src/App.tsx`, `src/lib/siteHealth.ts`, and `supabase/functions/usage-cloudflare/index.ts`. Boss already has a Reports route and signed-in server-function patterns. The new endpoint must add explicit site access checks; a valid login alone is not a future multi-client access policy.
+
+Build acceptance should cover signed-out refusal, wrong-site refusal, no credential in browser traffic, matching counts against the existing report, filter changes, empty data and upstream failure. Deployment and secret setup remain separate from the build, using Boss's existing Switch on process. Public-site tracking remains the separate R-004 visitor-choice decision.

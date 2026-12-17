@@ -1,13 +1,50 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** The desktop staging counts and the isolated second-site pilot are verified. The private madewithpixels report and physical-device checks are open.
+**Stage:** Existing desktop staging counts and the isolated second-site pilot are verified. Performance-settings tracking is built and tested locally, not deployed. The private madewithpixels report and physical-device checks are open.
 
-**Last updated:** 3 December 2026 - Codex
+**Last updated:** 17 December 2026 - Codex
 
-**Reviewed at commit:** `2b2dfd8` on `main`.
-**Next action:** Compare the unlocked madewithpixels reports with the staging counts and complete the [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
+**Reviewed at commit:** `f723cb1` on `main`.
+**Next action:** Deploy the performance update to staging and follow the [controlled settings check](README.md#check-the-performance-update-on-staging), then complete the existing [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 17 December 2026 - Clarified the design goal of scroll tracking - Codex
+
+- **Changed:** The [roadmap summary](ROADMAP.md#what-remains) and [scroll pacing item](ROADMAP.md#r-006--measure-how-quickly-people-scroll-through-animated-sections) now explain how scroll and performance measurements will inform animation scroll depth and desktop catcher strength (R-006, R-018).
+- **Checked how:** Reviewed the wording against the scroll pacing measures and the MWPPerf reporting contract. `git diff --check` passed.
+- **Still open:** Deploy the performance update to staging and confirm the saved counts and report display. The [existing report and device checks](ROADMAP.md#checks-and-decisions-for-michael) are still open.
+
+## 9 December 2026 - Clarified remaining work - Codex
+
+- **Changed:** Added a [remaining-work summary](ROADMAP.md#what-remains) and linked it from the README. It separates the Boss reporting proposal and conditional live-site controls from release checks and optional journeys/replay research.
+- **Recommended order:** Verify the performance update and outstanding checks on staging, then build the Boss view when requested, then settle and implement live visitor choice before public rollout. This records a recommendation, not approval to build or deploy the next stage.
+- **Checked how:** Compared the summary with R-003/R-004, R-006/R-007 and R-012 through R-019, the current status and the earlier test evidence. `git diff --check` passed. Documentation-only follow-up; code tests were not rerun and no new live checks occurred.
+- **Still open:** The performance update is still local. Private report/PIN, real-phone, iPad Air 2 and safe Estimate-delivery checks remain open. Boss implementation remains proposed; acceptance is unchanged.
+- **Needs Michael:** No new blocking question. Existing owner checks remain.
+- **Handoff:** Earlier code and document changes remain intact and uncommitted. No Boss files, tasks, deployment or acceptance were changed by this follow-up.
+
+## 9 December 2026 - Added performance settings and proposed reporting in Boss - Codex
+
+- **Changed:** The private report can now show the site's high/mid/low selection, configured frame cap, full/Lite mode, reduced-motion preference and broad selection source (R-018, alongside R-006). New scroll results carry those settings. Lite visits have settings counts without pinned-animation timing. A settings change interrupts an unfinished pass. Historical counts keep their original meanings.
+- **Outputs:** Updated collector, staging adapter for Home and Estimate, backend page policy and validation, private report table, synthetic demo and checks. The [README](README.md#performance-settings-alongside-scroll-pacing) records the data contract and exact staging checks. The existing Webflow loader needs no change; no database migration is needed.
+- **Boss proposal:** Michael chose “Add tracking and propose the Boss integration”. The [proposal](README.md#proposed-boss-reporting-integration) puts Website behaviour under Reports, with project links, private server access and the existing Cloudflare counts as its source (R-019). Boss was inspected at `ccd6a7a` and left unchanged.
+- **Checked locally:** `npm test` passed all 42 tests. New checks cover collection-off, discarded counts, settings changes, Lite exclusion, historical report compatibility, backend bounds and report rendering/filter clearing. `git diff --check` passed. Wrangler's deployment dry run built the Worker and assets successfully; its attempt to write a diagnostic log outside the workspace was denied. This did not deploy anything.
+- **Source checked:** MWPPerf's local `src/perf/perf.js` at website repo HEAD `6f9fe9b`. This is evidence of the exposed settings contract, not a check of the published script. No hardware details, raw reason text or visitor identifiers are uploaded, and no extra frame-sampling loop was added. Caps describe configured limits, not measured frame rate; selected Lite does not establish stylesheet-load success.
+- **Still open:** Not deployed. Not checked: hosted writes and matching report counts for this update, visual browser layout, or physical-device overhead. Existing private-report/PIN, phone, iPad Air 2 and safe Estimate-delivery checks remain open. Settings rows can overlap after a change and cannot be summed as unique visitors. Live collection remains R-004; journeys and replay remain research.
+- **Needs Michael:** No new blocking decision. Acceptance remains pending. Existing owner checks still apply after release.
+- **Next useful action:** Deploy the Worker and rebuilt assets together, verify high/mid/Lite counts on staging, then implement the Boss view if requested.
+- **Handoff:** Work remains uncommitted in this repo. The pre-existing 7 December STATUS edits were retained. Read R-018/R-019 and the README contract first. No Boss or MWP site files were edited, no Webflow publication or Git push occurred, and no tasks or acceptance changed.
+
+## 7 December 2026 - Checked dependencies for the site's bundle migration - Codex
+
+- **Changed:** Recorded the integration handoff for Michael's move to jsDelivr (R-003, R-004, R-006, R-008). No tracker, loader, site code or deployment changed.
+- **Outputs:** The chat lists the preview call, magnet catch event, Home navigation jump event and existing Estimate view event, with their payloads and source references. The navigation hook is already part of the contract; no menu-wipe or page-wipe event is currently consumed.
+- **Follow-up clarification:** Automatic menu labelling and menu-state observation run on Home only (`webflow/staging.js:7`). Estimate's backend policy has no menu labels or `menu-open` state (`webflow/sites.example.json:111`). The reported Estimate rewrite from `#about` to `/#about` therefore does not break existing automatic menu tracking there: that coverage is absent already. The earlier handoff should have stated the Home-only scope. The rewrite and duplicate Estimate script removal were not independently verified. Adding Estimate menu coverage would require both adapter and backend policy changes, separately from the bundle migration.
+- **Checked how:** Read the current collector, pacing module, staging adapter, install snippets and Worker allowlist at `f723cb1`. The working tree was clean before this note. Optional calls and custom events do not queue early activity. The adapter needs existing markup and attaches its observers once. Its Estimate progress observer tolerates late progress initialisation, but not an absent root at startup.
+- **Still open:** Not checked: current hosted script contents or a migrated browser session. Read-only requests failed because this environment could not resolve the staging and Worker hostnames. No code changed, so tests were not rerun. Existing private-report and physical-device checks remain open.
+- **Needs Michael:** No new blocking question. Live collection remains the separate planned decision in R-004; changing the hostname alone is insufficient.
+- **Next useful action:** Preserve the three staging instrumentation hooks and Estimate's existing view event while moving the site code. Keep the current inline loader. If complete startup measurement is required, add explicit adapter readiness coordination as separate work; optional chaining only prevents errors.
 
 ## 3 December 2026 - Verified staging journeys and the second-site pilot - Codex
 

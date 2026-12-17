@@ -19,14 +19,44 @@
     const index = bounds.findIndex(limit => value < limit);
     return index < 0 ? bounds.length : index;
   };
-  const groupFor = (input, tier, motion) => {
+  // Version 1 settings groups follow the 36 legacy input/tier/motion groups.
+  // Fixed categories only; never upload MWPPerf.signals or its free-text reason.
+  const caps = ['Cap unknown', '25 fps cap', '30 fps cap', '60 fps cap'];
+  const modes = ['Mode unknown', 'Full mode', 'Lite mode'];
+  const preferences = ['Motion preference unknown', 'Reduced motion off', 'Reduced motion on'];
+  const sources = ['Selection unknown', 'Automatic', 'Remembered', 'Forced test', 'Script selected'];
+  function readPerformance(perf, root, reduced) {
+    const tier = tiers.includes(perf?.tier) ? perf.tier : 'unknown';
+    const input = inputs.includes(perf?.input) ? perf.input : 'unknown';
+    const cap = Math.max(0, [null, 25, 30, 60].indexOf(perf?.fps));
+    const mode = root.hasAttribute('data-lite') || perf?.stats?.lite?.on === true ? 2 : perf ? 1 : 0;
+    const preference = typeof reduced === 'boolean' ? (reduced ? 2 : 1) : 0;
+    const reason = typeof perf?.reason === 'string' ? perf.reason : '';
+    const source = /^forced by \?perf=/.test(reason) ? 3 : /remembered|earlier this session/.test(reason) ? 2
+      : /^(signals:|measured |software)/.test(reason) ? 1 : /^set/.test(reason) ? 4 : 0;
+    const profile = ((cap * 3 + mode) * 3 + preference) * 5 + source;
+    return { tier, input, profile, group: groupFor(input, tier, 'normal', profile) };
+  }
+  const groupFor = (input, tier, motion, profile) => {
     const inputIndex = inputs.includes(input) ? inputs.indexOf(input) : inputs.indexOf('unknown');
     const tierIndex = Math.max(0, tiers.indexOf(tier));
-    return (inputIndex * tiers.length + tierIndex) * motions.length + motions.indexOf(motion);
+    const legacy = (inputIndex * tiers.length + tierIndex) * motions.length + motions.indexOf(motion);
+    return legacy + (Number.isInteger(profile) && profile >= 0 && profile < 180 ? (profile + 1) * 36 : 0);
   };
-  const groupName = group => [inputs[Math.floor(group / 12)], tiers[Math.floor(group / 3) % 4],
-    group % 3 === 2 ? 'navigation jump' : motions[group % 3]]
-    .filter(value => value !== 'unknown' && value !== 'normal').join(' · ') || 'Input unknown';
+  function groupName(group) {
+    const base = group % 36;
+    const name = [inputs[Math.floor(base / 12)], tiers[Math.floor(base / 3) % 4],
+      base % 3 === 2 ? 'navigation jump' : motions[base % 3]]
+      .filter(value => value !== 'unknown' && value !== 'normal').join(' · ') || 'Input unknown';
+    if (group < 36) return name;
+    const profile = Math.floor(group / 36) - 1;
+    return [name, caps[Math.floor(profile / 45)], modes[Math.floor(profile / 15) % 3],
+      preferences[Math.floor(profile / 5) % 3], sources[profile % 5]].join(' · ');
+  }
+  function summarizePerformance(rows) {
+    return rows.filter(row => row.kind === 'perf-profile' && row.label === 'settings-v1')
+      .map(row => ({ settings: groupName(row.cell), count: row.count }));
+  }
   const speedBand = pass => pass.speed == null ? 9 : band(speeds, pass.speed / pass.height);
 
   function readTagged(elements, triggers, y, viewport) {
@@ -83,15 +113,15 @@
       beats = valid.map(beat => ({ ...beat }));
     }
 
-    function step(y, now, height, bp, input, tier) {
+    function step(y, now, height, bp, input, tier, profile) {
       if (!height || !Number.isFinite(y) || !Number.isFinite(now)) return;
       const from = previous;
       if (from && now <= from.now) return;
-      previous = { y, now, bp };
+      previous = { y, now, bp, profile, tier };
       if (!from) return;
-      if (from.bp !== bp) {
+      if (from.bp !== bp || from.profile !== profile || from.tier !== tier) {
         reset(true);
-        previous = { y, now, bp };
+        previous = { y, now, bp, profile, tier };
         return;
       }
       if (motion && now > motion.until) motion = undefined;
@@ -113,7 +143,7 @@
         const id = bp + ':' + beat.label;
         if (onJump && overlap(Math.max(beat.start, jumpStart), Math.min(beat.end, jumpEnd)) > 0) {
           if (!jumped.has(id)) {
-            emit(beat, { bp, group: groupFor(input, tier, 'jump') }, 'pace-jump');
+            emit(beat, { bp, group: groupFor(input, tier, 'jump', profile) }, 'pace-jump');
             jumped.add(id);
           }
           if (beat.pass) emit(beat, beat.pass, 'pace-interrupted');
@@ -130,7 +160,7 @@
           (motion.position <= beat.end + 1 || motion.origin <= beat.start);
         const mode = caught ? 'catch' : 'normal';
         if (!beat.pass && delta > 0 && from.y <= beat.start && y >= beat.start) {
-          beat.pass = { bp, height, speed, group: groupFor(input, tier, mode), time: 0, distance: 0,
+          beat.pass = { bp, height, speed, group: groupFor(input, tier, mode, profile), time: 0, distance: 0,
             before: mode === 'catch' ? motion.before : undefined };
         }
         const pass = beat.pass;
@@ -254,5 +284,5 @@
     });
   }
 
-  window.MWPScrollPace = { create, readTagged, summarize };
+  window.MWPScrollPace = { create, readTagged, summarize, readPerformance, summarizePerformance };
 })();

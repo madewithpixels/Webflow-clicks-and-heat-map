@@ -16,7 +16,13 @@ export function seed(store, date) {
       for (const [index, depth] of [10, 25, 50, 75, 90, 100].entries()) {
         rows.push(['depth', '', depth, Math.floor(sample * (1 - index * 0.11))]);
       }
-      const cohort = layout > 1 ? 1200 : 0;
+      // Synthetic high/full and low/Lite settings, with pacing only for full mode.
+      // profile 156 = 60 cap/full/motion off/automatic; 88 = 25 cap/Lite/motion on/forced.
+      const fullGroup = 157 * 36 + (layout > 1 ? 21 : 9);
+      const liteGroup = 89 * 36 + 15;
+      rows.push(['perf-profile', 'settings-v1', fullGroup, sample - 4],
+        ['perf-profile', 'settings-v1', liteGroup, 4]);
+      const cohort = fullGroup * 100;
       rows.push(['pace-speed', 'folio-demo-v1', cohort + 3, 8], ['pace-speed', 'folio-demo-v1', cohort + 6, 3],
         ['pace-pixels', 'folio-demo-v1', cohort + 4, 8], ['pace-pixels', 'folio-demo-v1', cohort + 6, 3],
         ['pace-dwell', 'folio-demo-v1', cohort + 36, 8], ['pace-dwell', 'folio-demo-v1', cohort + 61, 3],

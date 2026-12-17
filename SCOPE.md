@@ -27,6 +27,8 @@ The first release is ready for review when a staged test produces the expected m
 
 Extend the private report with scroll depth, section exposure and animation pacing, plus an Estimate funnel that reaches a confirmed enquiry. The [roadmap](ROADMAP.md) also covers maps for different component states, signs of interaction friction, fixed-answer feedback and a reusable site install. These features use browser-side aggregation and the existing collection switch. Live collection follows the visitor-choice decision in R-004.
 
+Michael requested performance settings alongside pacing on 9 December 2026 (R-018), plus a proposal for private reporting in Boss (R-019). The proposed Boss view reads the existing counts; this session does not implement it.
+
 Linked cross-page journeys and session replay are research items. Any implementation that stores linked visits or recordings needs a separate decision on data collection, visitor choice and retention.
 
 The [status log](STATUS.md) records which reports are deployed on staging and which checks remain.

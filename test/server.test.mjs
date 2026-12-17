@@ -134,3 +134,25 @@ test('site readers see only their site from its configured origin', async t => {
   assert.equal((await observe(otherReport, otherReader, other)).status, 200);
   assert.equal((await observe(otherReport, auth, other)).status, 200);
 });
+
+
+test('performance settings and extended pacing groups are bounded, private and page opt-in', async t => {
+  const server = makeServer();
+  t.after(() => server.close());
+  const write = (id, rows) => request(server, 'POST', '/v1/collect', { origin }, batch(id, rows));
+  const rows = [['perf-profile', 'settings-v1', 6513, 1], ['pace-dwell', 'folio-demo-v1', 651599, 1]];
+  assert.equal((await write(70, rows)).status, 204);
+  assert.equal((await write(70, rows)).status, 204);
+  assert.equal((await request(server, 'GET', report)).status, 401);
+  const read = await request(server, 'GET', report, auth);
+  assert.equal(read.body.rows.length, 2);
+  assert.ok(read.body.rows.every(row => row.count === 1));
+  for (const [i, row] of [
+    ['perf-profile', 'settings-v1', 6516, 1], ['perf-profile', 'settings-v1', 35, 1],
+    ['perf-profile', 'settings-v1', 37, 1], ['perf-profile', 'private-device', 36, 1],
+    ['perf-profile', 'settings-v1', 36, 2], ['pace-dwell', 'folio-demo-v1', 651600, 1]
+  ].entries()) assert.equal((await write(80 + i, [row])).status, 400);
+  const off = makeServer({ sites: { demo: { ...sites.demo, pages: { '/': { ...demoSite.pages['/'], performance: false } } } } });
+  t.after(() => off.close());
+  assert.equal((await request(off, 'POST', '/v1/collect', { origin }, batch(90, rows))).status, 400);
+});

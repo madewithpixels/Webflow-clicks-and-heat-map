@@ -3,6 +3,7 @@
 
   if (location.origin !== 'https://madewithpixels-dev.webflow.io' || !window.MWPMaps) return;
   const maps = window.MWPMaps;
+  if (['/', '/estimate'].includes(location.pathname)) maps.enablePerformanceReport?.();
 
   if (location.pathname === '/') {
     const work = document.querySelector('#portfolio');

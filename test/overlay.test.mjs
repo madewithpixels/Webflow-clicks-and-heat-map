@@ -279,3 +279,20 @@ test('overlay pairs with the keypad, remembers the browser and offers passcode r
   assert.equal(get('.use-pin').hidden, true);
   assert.match(get('.status').textContent, /Pair this browser again/);
 });
+
+
+test('performance settings display counts and clear when the report filters change', async () => {
+  const rows = [{ kind: 'perf-profile', label: 'settings-v1', cell: 5661, count: 8 }];
+  const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(get('.performance-report').hidden, false);
+  const row = get('.performance-rows').children[0];
+  assert.match(row.children[0].textContent, /high · 60 fps cap · Full mode · Reduced motion off · Automatic/);
+  assert.equal(row.children[1].textContent, 8);
+  get('select').value = 'tablet';
+  get('select').listeners.change();
+  assert.equal(get('.performance-report').hidden, true);
+});
