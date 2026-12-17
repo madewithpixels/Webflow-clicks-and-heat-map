@@ -2,12 +2,22 @@
 
 **Stage:** Existing desktop staging counts and the isolated second-site pilot are verified. Performance-settings tracking is built and tested locally, not deployed. The private madewithpixels report and physical-device checks are open.
 
-**Last updated:** 17 December 2026 - Codex
+**Last updated:** 17 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `f723cb1` on `main`.
+**Reviewed at commit:** `e829ce8` on `main`.
 **Next action:** Deploy the performance update to staging and follow the [controlled settings check](README.md#check-the-performance-update-on-staging), then complete the existing [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 17 December 2026 - Read the published tracking install - Codex (night shift)
+
+- **Changed:** No Webflow or tracker changes. Read the published Home and Estimate HTML through Chrome's page-source view.
+- **Published source:** Both pages include a footer script restricted to the staging hostname and the Home and Estimate paths. It loads the maps script, enables collection only when the test query flag is present, then adds the staging adapter after the maps script loads. The Home source references `site.min.js` at `e58900a` and `home.min.js` at `5efd79b`; Estimate references the same site bundle and `mwp-estimate.min.js` v4.6.3. The Home HTML reports a publication time of 17 December 2026 at 20:25 UTC.
+- **Checked how:** Chrome showed the published Home page and both page-source views. This confirms the current HTML and script references, not that the referenced bundles executed or that a visitor action reached storage.
+- **Still open:** I could not exercise the preview, desktop catcher, menu jump, delayed anchor landing or Estimate steps, and I could not compare stored counts. The browser switched to a Cloudflare sign-in tab while I was opening the Home bundle; Webflow MCP read tools were not available in this session. I have not confirmed runtime collection-off on an ordinary visit.
+- **Needs Michael:** Restore Chrome and Webflow MCP access for brief #598 so a fresh session can repeat the published interactions and inspect stored counts.
+- **Next useful action:** Reopen brief #598 with Chrome and Webflow MCP available, then verify each action and its saved count separately.
+- **Handoff:** No Webflow edits were made, so no before or after snapshot was created. No tests were run because no code changed. The local source and previous staging evidence are not substitutes for this session's missing published interaction and count checks.
 
 ## 17 December 2026 - Clarified the design goal of scroll tracking - Codex
 
