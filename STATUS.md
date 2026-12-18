@@ -9,6 +9,16 @@
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
 
+## 18 December 2026 - Checked the published tracking hooks on staging (#598) - Claude (night shift)
+
+- **Changed:** Nothing. No Webflow edits, no publish, no code change, so no snapshot was taken and no tests were run.
+- **Published code read through Webflow MCP:** The site footer loader is unchanged and matches the install snippet. It is restricted to the staging origin and the `/` and `/estimate` paths. It loads `maps.js`, calls `setCollectionEnabled(true)` only when `mwp-maps-test` is in the query, then appends `staging.js`. Home footer loads `home.min.js` at `5efd79b`; Estimate loads estimate tool v4.6.3. Site scripts registered: MWPPerf 0.6.7 and LocalDev 1.0.0. The loader starts after `maps.js` loads, so it still misses very early activity (known, see 7 December note).
+- **Browser checks (Chrome, 1709px wide, staging):** Ordinary Home load fetched `maps.js` and `staging.js`, with no `/v1/collect` request. Opted-in Home (`?mwp-maps-test`): menu jump to Work landed at the section (top offset -3px) and the collector returned 204 to two writes. Fresh load of `/?mwp-maps-test#portfolio` (delayed anchor) landed at offset 0 and gave three 204 writes. Opted-in Estimate: two completed steps gave 204 writes (three at load, two after the steps). Enquiry not sent.
+- **Not checked:** Stored counts (the Cloudflare database tool was denied in this session, and the private report asks for a PIN or passcode that I did not enter). The preview click and desktop scroll catcher were not separately exercised, and the request bodies are not visible, so I cannot say which event each write carried. Ordinary-visit collection-off was seen on page load only, not after interactions.
+- **Audits:** Invalid-styles audit: 0 problems. Performance audit: `arrive.min.js` in the site head has no defer/async (high), and `mwp-estimate.min.js` on Estimate has none (low). Both are existing and not caused by this brief; `arrive.min.js` must stay synchronous because `pagereveal` fires early. Page-settings and accessibility audits not run because no page changed.
+- **Regressions found:** None confirmed.
+- **Needs Michael:** Unlock the private Home and Estimate reports (`?mwp-maps`) so a later run can compare stored counts, or allow the database tool.
+
 ## 17 December 2026 - Read the published tracking install - Codex (night shift)
 
 - **Changed:** No Webflow or tracker changes. Read the published Home and Estimate HTML through Chrome's page-source view.
