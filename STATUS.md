@@ -4,7 +4,7 @@
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `d963693` on `main`.
+**Reviewed at commit:** `7ac8e35` on `main`.
 **Next action:** Release the local tracker update through the authorised staging process, then check the comparison controls and aggregate download on the private staging report. The Boss Website behaviour view and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
