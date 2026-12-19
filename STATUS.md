@@ -4,7 +4,7 @@
 
 **Last updated:** 19 December 2026 - Codex
 
-**Reviewed at commit:** `34817ec` on `main`.
+**Reviewed at commit:** `90ec5c6` on `main`.
 **Next action:** Deploy the performance update to staging and follow the [controlled settings check](README.md#check-the-performance-update-on-staging), then complete the existing [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
