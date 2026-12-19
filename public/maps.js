@@ -691,7 +691,7 @@
             <h4>Performance settings</h4>
             <p>Settings counts can overlap when a page load changed settings. They are not unique visitors.</p>
             <table><thead><tr><th scope="col">Setting group</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th></tr></thead><tbody class="compare-settings-rows"></tbody></table>
-            <button type="button" class="export-json">Download aggregate JSON</button>
+            <button type="button" class="export-json">Download report data</button>
           </section>
           <div class="feedback-report" hidden>
             <h3>Page feedback</h3>

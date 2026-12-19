@@ -216,6 +216,7 @@ test('comparison controls request both explicit ranges and show counts with perc
   assert.equal(new URL(requests[1]).searchParams.get('from'), get('.from').value);
   assert.equal(new URL(requests[2]).searchParams.get('from'), get('.compare-from').value);
   assert.equal(get('.comparison').hidden, false);
+  assert.match(client, />Download report data</);
   assert.deepEqual(get('.compare-rate-rows').children[0].children.map(cell => cell.textContent), [
     'Section reach · folio', '2 / 4 (50%)', '3 / 4 (75%)', '+25.0 percentage points'
   ]);
