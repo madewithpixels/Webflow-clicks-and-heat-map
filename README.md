@@ -80,17 +80,20 @@ On other sites, add `data-maps-pacing-sample="0.25"` to the collector script to 
 
 Set `data-heatmap-visible-from` and `data-heatmap-visible-to` to fractions of the track that bound the visible content, such as `0.25` and `0.85`. The defaults are 0 and 1. `data-heatmap-short-ms` defaults to 300. Give a beat a new version when its bounds or short-exposure threshold change. Compare slow and fast scrolls in a test tab before using a beat for field collection.
 
-For the MWP desktop magnet, take a Webflow backup and put this hook in the site footer's `onLenisScroll`, immediately before the `l.scrollTo(hit, ...)` call in the `CATCH` branch. The published footer already computes `x` (where the glide starts), `hit` (its destination), `dur` (its duration in seconds) and `v` (the magnet's incoming speed estimate in CSS px/s). The hook uses those values and applies only on staging. A beat records a catch when the glide lands inside it or crosses its entry on the way to a later snap point.
+For the MWP desktop magnet, put this hook in the site footer's `onLenisScroll`, immediately before the `l.scrollTo(hit, ...)` call in the `CATCH` branch. The published footer already computes `x` (where the glide starts), `hit` (its destination), `dur` (its duration in seconds) and `v` (the magnet's incoming speed estimate in CSS px/s). The hook uses those values and applies only on staging. A beat records a catch when the glide lands inside it or crosses its entry on the way to a later snap point.
 
 ```js
 if (location.origin === 'https://madewithpixels-dev.webflow.io') {
-  window.dispatchEvent(new CustomEvent('mwp:scroll-motion', {
-    detail: { kind: 'catch', from: x, position: hit, durationMs: dur * 1000, incomingPxPerSecond: v }
-  }));
+  const motion = { kind: 'catch', from: x, position: hit, durationMs: dur * 1000, incomingPxPerSecond: v };
+  if (!window.__mwpStartupQueue?.emit?.('scroll-motion', motion)) {
+    window.dispatchEvent(new CustomEvent('mwp:scroll-motion', { detail: motion }));
+  }
 }
 ```
 
 For MWP navigation, add the [Home navigation hook](webflow/home-navigation-hook.js) to Home's **Inside &lt;head&gt; tag** code after `landing(target)`. Call `recordNavigationJump(y)` immediately after `var y = landing(target);` in both the menu click and the delayed hash landing. The hook takes the exact positions already used by the page. The staging adapter observes the move and the upload contains one navigation count per crossed beat and breakpoint per load. A jump neither creates a pacing pass nor prevents a later manual pass from being counted.
+
+For early activity, install the updated snippet in [`webflow/install.html`](webflow/install.html) in the site's **Head code**, before the Home navigation hook and the site's scripts that call the folio preview or magnet hooks. Keep its staging-host and supported-page checks intact. It loads the tracker first, then the staging adapter. During the ten-second startup window, the queue accepts only opted-in navigation jumps, scroll motions and preview labels/coordinates; it holds at most 50 records, expires them after ten seconds, and drains them in order after the adapter loads. Collection-off and opening the report clear it. The updated preview hook is inserted at the existing preview reveal point. On Estimate, retain the adapter's bounded wait for the root, progress marker and stage list. These are local installation instructions; no Webflow page or code was changed or published in this work. For this staging change, get a separate brief that authorises the edit, check its stated backup requirements first, paste the updated Head code before the existing hook and page scripts, update the Home navigation and footer catch call sites as shown above, and replace the existing preview reveal hook. Publish only the staging subdomain, then test early Home jumps/previews and Estimate progress with delayed tracker and markup fixtures in the browser.
 
 The standalone API `enablePacing(readBeats, sampleRate)` takes a function returning `{ label, start, end, visibleStart, visibleEnd, shortMs }` definitions. Coordinates are CSS pixels from the top of the page. The sampling rate is a fraction of page loads from 0 to 1. Call `refreshPacing()` when bounds change and `paceMotion(kind, position, durationMs, approach)` before an explicit jump or catch. The optional approach has `from` and `incomingPxPerSecond` fields. Without it the sampler uses the last position and any recent forward speed.
 

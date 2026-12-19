@@ -60,6 +60,8 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 **Evidence links:** Michael's screenshots and the controlled Chrome checks in [STATUS.md](STATUS.md) cover the [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) and [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps). The [overlay test](test/overlay.test.mjs) checks resize alignment and report refresh.  
 **Progress:** Desktop mouse and keyboard clicks, scroll alignment, opt-in, Estimate backtracking and final-step reach were verified against the hosted reports. D1 confirmed the phone-width Work click in the mobile bucket. A fresh staging visit loaded the deployed Refresh control and Features final-step marker. The unlocked report check for these updates, physical touch, and visual alignment in a published mobile report remain open.
 
+**Startup readiness:** Local code now holds a bounded queue for opted-in early Home navigation, preview and scroll-motion activity until the tracker adapter loads, and clears it when collection stops or the report opens. Delayed script and markup fixtures pass; the updated loader and hooks have not been installed on Webflow, so browser verification of the change remains open. [Brief #627 evidence](STATUS.md#19-december-2026---added-bounded-startup-event-queue-627).
+
 **2 December staging check:** Worker version `d9cd61bd-4267-409d-a66e-8df23b125433` serves the updated assets. The private report opened locked, and the PIN table is present in D1. The hosted PIN unlock and physical-phone checks remain open. [Deployment evidence](STATUS.md).
 
 ### R-004 · Decide whether to use the heatmap on the live site
@@ -124,7 +126,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Progress:** Chrome confirmed the published form has separate success and failure messages. Local tests exercise both outcomes and a retry. A response after turning collection off belongs to the previous collection period and is discarded. The published enquiry check is pending. [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
 
-**Late markup:** The staging adapter now waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Deterministic tests cover separately delayed markup and repeated startup; the browser and published-release checks remain open. [Startup evidence](STATUS.md#19-december-2026---added-bounded-estimate-startup-readiness-642-623-627).
+**Late markup:** The staging adapter now waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Deterministic tests cover separately delayed markup, repeated startup, delayed tracker load and collection changes; browser verification of the updated loader and hooks remains open. [Startup evidence](STATUS.md#19-december-2026---added-bounded-startup-event-queue-627).
 
 **2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
 

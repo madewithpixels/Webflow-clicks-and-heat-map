@@ -7,6 +7,23 @@
   const maps = window.MWPMaps;
   if (['/', '/estimate'].includes(location.pathname)) maps.enablePerformanceReport?.();
 
+  // Hooks may run before this adapter. Drain only the small, allowlisted records
+  // captured during this opted-in page load, then listen for any later records.
+  const startupQueue = window.__mwpStartupQueue;
+  const replayStartup = record => {
+    if (!record || !maps) return;
+    if (record.type === 'navigation-jump' && location.pathname === '/') {
+      maps.paceMotion?.('jump', record.position, 0, { from: record.from });
+    } else if (record.type === 'scroll-motion' && location.pathname === '/') {
+      maps.paceMotion?.(record.kind, record.position, record.durationMs,
+        { from: record.from, incomingPxPerSecond: record.incomingPxPerSecond });
+    } else if (record.type === 'preview' && location.pathname === '/') {
+      const el = Array.from(document.querySelectorAll('[data-track]')).find(item => item.dataset.track === record.label);
+      if (el) maps.preview?.(record.label, el, { x: record.x, y: record.y });
+    }
+  };
+  window.addEventListener?.('mwp:startup-event', event => replayStartup(event.detail));
+
   if (['/', '/estimate'].includes(location.pathname)) {
     const menu = document.querySelector('summary.mwp-css-nav_summary[aria-controls]');
     const details = menu?.closest?.('details');
@@ -114,11 +131,13 @@
     });
     window.addEventListener('mwp:scroll-motion', event => {
       const { kind, position, durationMs, from, incomingPxPerSecond } = event.detail || {};
-      maps.paceMotion(kind, position, durationMs, { from, incomingPxPerSecond });
+      if (!window.__mwpStartupQueue?.emit?.('scroll-motion', { kind, position, durationMs, from, incomingPxPerSecond })) {
+        maps.paceMotion(kind, position, durationMs, { from, incomingPxPerSecond });
+      }
     });
     window.addEventListener('mwp:navigation-jump', event => {
       const { position, from } = event.detail || {};
-      maps.paceMotion('jump', position, 0, { from });
+      if (!window.__mwpStartupQueue?.emit?.('navigation-jump', { position, from })) maps.paceMotion('jump', position, 0, { from });
     });
   }
 

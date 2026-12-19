@@ -6,6 +6,36 @@ import test from 'node:test';
 const adapter = readFileSync(new URL('../webflow/staging.js', import.meta.url), 'utf8');
 const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 const navigationHook = readFileSync(new URL('../webflow/home-navigation-hook.js', import.meta.url), 'utf8');
+const install = readFileSync(new URL('../webflow/install.html', import.meta.url), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+
+test('startup queue buffers only opted-in allowlisted scalar events and drains in order', () => {
+  const events = [];
+  let loader;
+  const appended = [];
+  const handlers = new Map();
+  const maps = { setCollectionEnabled: value => events.push({ collection: value }) };
+  const window = { dispatchEvent: event => events.push(event) };
+  const context = {
+    window, location: new URL('https://madewithpixels-dev.webflow.io/?mwp-maps-test'),
+    URLSearchParams, URL, Date, Set, Object, Number,
+    CustomEvent: class { constructor(type, options) { Object.assign(this, { type }, options); } },
+    document: { createElement: () => (loader = { dataset: {}, addEventListener(name, fn) { handlers.set(name, fn); } }),
+      head: { append: script => appended.push(script) } }
+  };
+  runInNewContext(install, context);
+  window.MWPMaps = maps;
+  const arbitrary = { kind: 'jump', position: 120, from: 5, secret: 'drop', nested: { value: 1 } };
+  assert.equal(window.__mwpStartupQueue.emit('navigation-jump', arbitrary), true);
+  assert.equal(window.__mwpStartupQueue.emit('custom', { value: 1 }), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(window.__mwpStartupQueue.drain())), [{ kind: 'jump', position: 120, from: 5, type: 'navigation-jump' }]);
+  assert.equal(window.__mwpStartupQueue.records.length, 0);
+  handlers.get('load')(); // Delayed tracker load enables collection and only then appends the adapter.
+  assert.equal(events.find(event => event.collection)?.collection, true);
+  assert.equal(appended.length, 2);
+  window.__mwpStartupQueue.emit('navigation-jump', { position: 400, from: 120 });
+  window.__mwpStartupQueue.ready();
+  assert.deepEqual(events.filter(event => event.detail).map(event => event.detail.position), [400]);
+});
 
 function homePacing() {
   let y = 0;

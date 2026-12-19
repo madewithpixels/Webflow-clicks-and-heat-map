@@ -5,6 +5,42 @@
       !['/', '/estimate'].includes(location.pathname)) return;
 
   const api = 'https://mwp-interaction-maps.madewithpixels.workers.dev';
+  const optedIn = new URLSearchParams(location.search).has('mwp-maps-test');
+  const allowedEvents = new Set(['navigation-jump', 'scroll-motion', 'preview']);
+  let adapterReady = false;
+  const queue = window.__mwpStartupQueue = {
+    records: [],
+    clear() { this.records.length = 0; },
+    drain() {
+      const now = Date.now();
+      const records = this.records.filter(item => now - item.time <= 10000).map(item => item.record);
+      this.clear();
+      return records;
+    },
+    emit(type, value) {
+      if (!optedIn || !allowedEvents.has(type) || !value || typeof value !== 'object') return false;
+      if (type === 'navigation-jump' && (!Number.isFinite(value.from) || !Number.isFinite(value.position))) return false;
+      if (type === 'scroll-motion' && (!['catch', 'jump', 'navigation'].includes(value.kind) ||
+          !Number.isFinite(value.from) || !Number.isFinite(value.position) || !Number.isFinite(value.durationMs))) return false;
+      if (type === 'preview' && (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(value.label) ||
+          !Number.isFinite(value.x) || !Number.isFinite(value.y))) return false;
+      const record = Object.create(null);
+      for (const key of ['kind', 'label', 'position', 'from', 'durationMs', 'incomingPxPerSecond', 'x', 'y']) {
+        const v = value[key];
+        if (typeof v === 'string' && v.length <= 80 || Number.isFinite(v)) record[key] = v;
+      }
+      if (adapterReady) window.dispatchEvent(new CustomEvent('mwp:startup-event', { detail: { ...record, type } }));
+      else {
+        if (this.records.length >= 50) this.records.shift();
+        this.records.push({ time: Date.now(), record: { ...record, type } });
+      }
+      return true;
+    },
+    ready() {
+      adapterReady = true;
+      for (const record of this.drain()) window.dispatchEvent(new CustomEvent('mwp:startup-event', { detail: record }));
+    }
+  };
   const loader = document.createElement('script');
   loader.src = api + '/maps.js';
   loader.referrerPolicy = 'no-referrer';
@@ -12,12 +48,13 @@
   loader.dataset.endpoint = api;
   loader.dataset.estimateSteps = 'project_type,website_size,brand_state,content_state,visual_assets,features,result';
   loader.addEventListener('load', () => {
-    if (new URLSearchParams(location.search).has('mwp-maps-test')) {
+    if (optedIn) {
       window.MWPMaps?.setCollectionEnabled(true);
     }
     const adapter = document.createElement('script');
     adapter.src = api + '/webflow/staging.js';
     adapter.referrerPolicy = 'no-referrer';
+    adapter.addEventListener('load', () => queue.ready(), { once: true });
     document.head.append(adapter);
   }, { once: true });
   document.head.append(loader);

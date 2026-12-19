@@ -495,6 +495,7 @@
 
   function openOverlay() {
     qa = true;
+    window.__mwpStartupQueue?.clear?.();
     discardPending();
     try { sessionStorage.setItem(pauseKey, '1'); } catch {}
     if (document.body) panel ||= makeOverlay(() => { panel = undefined; });
@@ -505,6 +506,7 @@
     setCollectionEnabled(value) {
       allowed = value === true;
       if (!collecting()) {
+        window.__mwpStartupQueue?.clear?.();
         discardPending();
       } else {
         sample();
