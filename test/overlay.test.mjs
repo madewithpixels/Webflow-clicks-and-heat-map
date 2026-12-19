@@ -21,7 +21,7 @@ class Node {
   isConnected = true;
   append(node) { node.parent = this; this.children.push(node); }
   remove() { this.parent.children = this.parent.children.filter(node => node !== this); }
-  focus() {}
+  focus(options) { this.focused = true; this.focusOptions = options; }
   replaceChildren() { this.children = []; }
   createTHead() { const head = new Node(); this.append(head); return head; }
   createTBody() { const body = new Node(); this.append(body); return body; }
@@ -42,6 +42,7 @@ function setupOverlay(fetch, saved = new Map()) {
   const root = new Node();
   const zone = new Node();
   const button = new Node();
+  const pageButton = new Node();
   zone.getAttribute = () => 'folio';
   button.getAttribute = () => 'project-halstead';
   zone.getBoundingClientRect = () => ({
@@ -54,8 +55,9 @@ function setupOverlay(fetch, saved = new Map()) {
     if (!nodes.has(selector)) nodes.set(selector, new Node());
     return nodes.get(selector);
   };
+  get('.report').hidden = true;
   const document = {
-    body: new Node(), documentElement: root,
+    body: new Node(), documentElement: root, activeElement: pageButton,
     currentScript: { src: 'https://example.org/maps.js', dataset: { site: 'demo' } },
     addEventListener() {},
     querySelector: selector => selector === '[data-heatmap-final-step]' ? { getAttribute: () => 'features' } : null,
@@ -85,7 +87,7 @@ function setupOverlay(fetch, saved = new Map()) {
     for (const cb of callbacks) cb();
   };
   return {
-    get, open: () => window.MWPMaps.open(),
+    get, open: () => window.MWPMaps.open(), pageButton,
     scrollTo(value) { scroll = value; tick(); },
     resizeTo(value, zoneWidth = rectWidth) {
       width = value;
@@ -100,7 +102,7 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   let reportRows = report;
   let responseStatus = 200;
   const requests = [];
-  const { get, open, scrollTo, resizeTo } = setupOverlay(async url => {
+  const { get, open, pageButton, scrollTo, resizeTo } = setupOverlay(async url => {
     requests.push(url);
     if (responseStatus !== 200) return { ok: false, status: responseStatus };
     return { ok: true, json: async () => ({ rows: reportRows }) };
@@ -110,6 +112,8 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   get('.login').listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
   const [mark, tag] = get('.maps').children;
+  assert.equal(get('.views button[data-view="click"]').focused, true);
+  assert.equal(get('.views button[data-view="click"]').focusOptions?.preventScroll, true);
   assert.equal(get('.sample').textContent, '10 measured page loads');
   assert.deepEqual(get('tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 'Final step']);
   assert.equal(mark.style.transform, 'translate(100px,400px)');
@@ -154,6 +158,52 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.equal(get('.sample').textContent, '');
   assert.equal(get('.maps').children.length, 0);
   assert.doesNotMatch(get('.status').textContent, /Showing the last report/);
+  get('.close').listeners.click();
+  assert.equal(pageButton.focused, true);
+});
+
+test('a slower earlier report cannot replace the result for the latest filters', async () => {
+  const pending = [];
+  const requests = [];
+  const { get, open } = setupOverlay((url, options) => {
+    requests.push(url);
+    return new Promise(resolve => pending.push({ resolve, signal: options.signal }));
+  });
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  get('.from').value = '2026-12-18';
+  get('.from').listeners.change();
+
+  assert.equal(requests.length, 2);
+  assert.notEqual(requests[0], requests[1]);
+  assert.equal(pending[0].signal.aborted, true);
+  pending[1].resolve({ ok: true, json: async () => ({ rows: [{ kind: 'sample', count: 22 }] }) });
+  await new Promise(setImmediate);
+  pending[0].resolve({ ok: true, json: async () => ({ rows: [{ kind: 'sample', count: 11 }] }) });
+  await new Promise(setImmediate);
+
+  assert.equal(get('.sample').textContent, '22 measured page loads');
+  assert.equal(get('.from').value, '2026-12-18');
+});
+
+test('narrow report tables wrap long labels and group large counts', async () => {
+  const longQuestion = 'an-extremely-long-question-label-for-a-narrow-report-column';
+  const rows = [
+    { kind: 'sample', label: '', cell: -1, count: 987654321 },
+    { kind: 'feedback-shown', label: longQuestion, cell: -1, count: 1234567 },
+    { kind: 'feedback-answer', label: `${longQuestion}--an-extremely-long-answer`, cell: -1, count: 987654321 }
+  ];
+  const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+
+  assert.equal(get('.sample').textContent, '987,654,321 measured page loads');
+  assert.equal(get('.feedback-rows').children[0].children[2].textContent, '1,234,567');
+  assert.equal(get('.feedback-rows').children[1].children[2].textContent, '987,654,321');
+  assert.match(client, /overflow-wrap:anywhere/);
 });
 
 test('the overlay ranks entry-speed spread and shows short-exposure counts and rates', async () => {

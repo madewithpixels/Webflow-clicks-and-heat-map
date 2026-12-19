@@ -9,6 +9,17 @@
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
 
+## 19 December 2026 - Improved narrow report tables and request focus handling (#631) - Codex (night shift)
+
+- **Changed locally:** Long table labels now wrap within their columns, large counts use grouped digits, and keyboard focus moves to the report controls after the first successful unlock. Refresh and filter changes do not steal focus. No Webflow page or published code changed.
+- **Local checks:** Added focused checks for long labels, large synthetic counts, focus on report opening and return of focus on close, plus an earlier slow request arriving after newer filtered results. `node --test test/overlay.test.mjs` passed all 9 tests; `npm test` passed all 50 tests. `git diff --check` passed.
+- **Staging visual checks:** In Chrome on `https://madewithpixels-dev.webflow.io/?mwp-maps`, the desktop report showed 12 measured page loads. At 150% browser zoom the three-column section table became cramped. Tab showed a clear outline on Refresh. At 250% zoom (about 819 CSS pixels wide), Tablet matched the report layout and correctly showed no matching loads. At 500% zoom (about 410 CSS pixels wide), Mobile portrait also showed no matching loads and a readable empty-state message. Refresh kept Mobile portrait selected. Keyboard selection and Escape to close worked. No tablet or phone test activity was present, so those layouts had no maps to compare.
+- **Focus finding:** After unlocking the published report, Chrome left focus on the page content rather than the report controls. The local change moves focus to Clicks after a successful unlock; this is not yet published or browser-verified.
+- **Local visual review:** Not performed. The seeded demo URL at `127.0.0.1:4173` was unavailable and the active note said not to use it; the test fixtures were used for synthetic labels, large counts and request timing instead.
+- **Webflow audits:** The saved-site performance audit found two existing render-blocking scripts: `arrive.min.js` in the site head (high) and `mwp-estimate.min.js` in the Estimate footer (low). The invalid saved-style audit found zero issues. No Webflow page changed, so page-settings and accessibility audits were not run. These are audit findings, not measurements of page speed.
+- **Release and snapshots:** No Webflow content changes, snapshots or publish. Tonight's hard limit prohibits deployment, so the local improvement still needs release and a repeat browser check.
+- **Next useful action:** Release the local report update under the authorised staging-only process, then verify keyboard focus on open and close, narrow table wrapping, delayed request ordering, and matching layout maps on staging. Keep local seeded-demo evidence separate from the published checks.
+
 ## 19 December 2026 - Continued published Home and Estimate report checks (#625) - Codex (night shift)
 
 - **Changed (R-003, R-005, R-007, R-008, R-014):** No tracker code or Webflow content changed. In Chrome, opened an opted-in Estimate test tab, selected an answer, advanced to step 2, selected a size and went Back. Back returned to step 1 and the earlier answer was cleared. No enquiry was submitted. Opened an opted-in Home test tab and activated the Work navigation link with the keyboard; the URL moved to `#portfolio` and the Work section appeared.

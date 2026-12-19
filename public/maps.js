@@ -623,7 +623,7 @@
         .cell {min-width:0;min-height:0}
         .tag {color:#fff;background:#14191f;border:1px solid #d5e6eb;border-radius:5px;padding:2px 5px;font:600 11px/1.35 system-ui,sans-serif;white-space:nowrap}
         table {width:100%;border-collapse:collapse;margin-top:3px}
-        th,td {text-align:left;border-bottom:1px solid #3a4652;padding:4px 3px}
+        th,td {text-align:left;border-bottom:1px solid #3a4652;padding:4px 3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
         th:nth-child(n+2),td:nth-child(n+2) {text-align:right}
         [hidden] {display:none!important}
       </style>
@@ -733,6 +733,8 @@
     stateChanges?.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-heatmap-state'] });
     const marks = [];
     const iso = time => new Date(time).toISOString().slice(0, 10);
+    const formatCount = value => typeof value === 'number' && Math.abs(value) >= 1000
+      ? value.toLocaleString('en-GB') : value;
     const today = Date.now();
     from.value = iso(today - 6 * 86400000);
     to.value = iso(today);
@@ -835,7 +837,7 @@
       for (const [label, counts] of feedback) {
         for (const [response, count] of [...counts].sort(([a], [b]) => Number(b === 'Shown') - Number(a === 'Shown'))) {
           const tr = feedbackRows.insertRow();
-          for (const value of [label.replace(/[-_]/g, ' '), response, count]) tr.insertCell().textContent = value;
+          for (const value of [label.replace(/[-_]/g, ' '), response, formatCount(count)]) tr.insertCell().textContent = value;
         }
       }
       get('.friction').hidden = !friction.size;
@@ -843,7 +845,7 @@
       frictionRows.replaceChildren();
       for (const [label, counts] of friction) {
         const tr = frictionRows.insertRow();
-        for (const value of [label.replace(/[-_]/g, ' '), counts['repeat-click'] || 0, counts['no-response'] || 0]) {
+        for (const value of [label.replace(/[-_]/g, ' '), formatCount(counts['repeat-click'] || 0), formatCount(counts['no-response'] || 0)]) {
           tr.insertCell().textContent = value;
         }
       }
@@ -881,7 +883,7 @@
         const terminal = label === finalStep || label === 'result';
         const advanced = terminal ? (data.advance || 'Final step') : rate(data.advance, data.reach);
         const tr = tbody.insertRow();
-        for (const value of [label.replace(/[-_]/g, ' '), data.reach, advanced]) tr.insertCell().textContent = value;
+        for (const value of [label.replace(/[-_]/g, ' '), formatCount(data.reach), formatCount(advanced)]) tr.insertCell().textContent = value;
       }
       const extra = get('.estimate-extra');
       extra.hidden = estimateOutcomes.size === 0;
@@ -889,7 +891,7 @@
       const outcomeLabels = { attempt: 'attempted', sent: 'confirmed', invalid: 'blocked by validation', failed: 'failed' };
       const outcomes = Object.entries(outcomeLabels).flatMap(([kind, label]) => {
         const count = enquiry['estimate-' + kind];
-        return count ? [count + ' ' + label] : [];
+        return count ? [formatCount(count) + ' ' + label] : [];
       });
       const blocked = [...estimateOutcomes].filter(([label, data]) => label !== 'enquiry' && data['estimate-invalid'])
         .map(([label, data]) => label.replace(/[-_]/g, ' ') + ' ' + data['estimate-invalid']);
@@ -902,7 +904,7 @@
       for (const profile of profiles) {
         const row = profileRows.insertRow();
         row.insertCell().textContent = profile.settings;
-        row.insertCell().textContent = profile.count;
+        row.insertCell().textContent = formatCount(profile.count);
       }
       const pacing = window.MWPScrollPace?.summarize(rows) || [];
       get('.pacing').hidden = pacing.length === 0;
@@ -960,7 +962,7 @@
         for (const [label, counts] of names) {
           const tr = stateRows.insertRow();
           tr.insertCell().textContent = label.replace(/[-_]/g, ' ');
-          tr.insertCell().textContent = counts.click;
+          tr.insertCell().textContent = formatCount(counts.click);
         }
       }
       if (bp.value !== breakpoint()) {
@@ -1000,7 +1002,7 @@
         const counts = names.get(named(el));
         const node = document.createElement('span');
         node.className = 'tag';
-        node.textContent = Object.entries(counts).map(([kind, count]) => count + ' ' +
+        node.textContent = Object.entries(counts).map(([kind, count]) => formatCount(count) + ' ' +
           (kind === 'dwell' ? 'dwell' : kind) + (count === 1 ? '' : 's')).join(' · ');
         maps.append(node);
         marks.push({ el, node, zone: false });
@@ -1009,6 +1011,7 @@
     }
 
     async function load() {
+      const focusReportWhenReady = filters.hidden;
       busy?.abort();
       const request = new AbortController();
       busy = request;
@@ -1052,6 +1055,7 @@
         pairButton.hidden = !report.pinPairing || !canStoreDevice;
         pairButton.textContent = device ? 'Change PIN' : 'Set up PIN';
         render();
+        if (focusReportWhenReady) get('.views button[data-view="click"]').focus({ preventScroll: true });
       } catch (error) {
         if (busy !== request || closed) return;
         reportMessage = error.name === 'TypeError' ? 'Could not reach the reports server.' : error.message;
