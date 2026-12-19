@@ -780,7 +780,13 @@
       legend.hidden = true;
     }
 
+    function invalidatePositions() {
+      if (!marks.length || frame || closed) return;
+      frame = requestAnimationFrame(paintPositions);
+    }
+
     function paintPositions() {
+      frame = 0;
       for (const { el, node, zone } of marks) {
         const rect = el.getBoundingClientRect();
         const visible = el.isConnected && rect.width && rect.height &&
@@ -795,7 +801,6 @@
           node.style.height = rect.height + 'px';
         }
       }
-      if (marks.length) frame = requestAnimationFrame(paintPositions);
     }
 
     function render() {
@@ -1040,7 +1045,7 @@
         maps.append(node);
         marks.push({ el, node, zone: false });
       }
-      if (marks.length) paintPositions();
+      invalidatePositions();
     }
 
     function renderComparison() {
@@ -1296,6 +1301,7 @@
       clearMarks();
       stateChanges?.disconnect();
       window.removeEventListener('resize', resized);
+      window.removeEventListener('scroll', invalidatePositions);
       shadow.removeEventListener('keydown', escape);
       host.remove();
       if (previousFocus instanceof HTMLElement) previousFocus.focus();
@@ -1303,6 +1309,7 @@
     }
 
     function resized() {
+      invalidatePositions();
       const layout = breakpoint();
       if (layout === lastLayout) return;
       lastLayout = layout;
@@ -1364,6 +1371,7 @@
       render();
     });
     window.addEventListener('resize', resized, { passive: true });
+    window.addEventListener('scroll', invalidatePositions, { passive: true });
     shadow.addEventListener('keydown', escape);
     if (device) showPin('unlock');
     else password.focus();

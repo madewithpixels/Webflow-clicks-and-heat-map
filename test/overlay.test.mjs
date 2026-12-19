@@ -37,9 +37,11 @@ function setupOverlay(fetch, saved = new Map()) {
   let width = 1320;
   let scroll = 0;
   let rectWidth = 480;
+  let layoutReads = 0;
   const frame = new Map();
   let frameId = 0;
   const resizeHandlers = [];
+  const scrollHandlers = [];
   const nodes = new Map();
   const root = new Node();
   const zone = new Node();
@@ -47,12 +49,12 @@ function setupOverlay(fetch, saved = new Map()) {
   const pageButton = new Node();
   zone.getAttribute = () => 'folio';
   button.getAttribute = () => 'project-halstead';
-  zone.getBoundingClientRect = () => ({
+  zone.getBoundingClientRect = () => { layoutReads++; return {
     left: 100, right: 100 + rectWidth, top: 400 - scroll, bottom: 640 - scroll, width: rectWidth, height: 240
-  });
-  button.getBoundingClientRect = () => ({
+  }; };
+  button.getBoundingClientRect = () => { layoutReads++; return {
     left: 110, right: 210, top: 450 - scroll, bottom: 485 - scroll, width: 100, height: 35
-  });
+  }; };
   const get = selector => {
     if (!nodes.has(selector)) nodes.set(selector, new Node());
     return nodes.get(selector);
@@ -72,8 +74,15 @@ function setupOverlay(fetch, saved = new Map()) {
     })
   };
   const window = {
-    addEventListener(name, callback) { if (name === 'resize') resizeHandlers.push(callback); },
-    removeEventListener() {}
+    addEventListener(name, callback) {
+      if (name === 'resize') resizeHandlers.push(callback);
+      if (name === 'scroll') scrollHandlers.push(callback);
+    },
+    removeEventListener(name, callback) {
+      const handlers = name === 'resize' ? resizeHandlers : name === 'scroll' ? scrollHandlers : [];
+      const index = handlers.indexOf(callback);
+      if (index >= 0) handlers.splice(index, 1);
+    }
   };
   runInNewContext(pacing + compare + client, {
     window, document, Element: Node, HTMLElement: Node, location: new URL('https://example.org/'),
@@ -93,7 +102,11 @@ function setupOverlay(fetch, saved = new Map()) {
   };
   return {
     get, open: () => window.MWPMaps.open(), pageButton,
-    scrollTo(value) { scroll = value; tick(); },
+    pendingFrames: () => frame.size,
+    flushFrames: tick,
+    layoutReads: () => layoutReads,
+    scrollListeners: () => scrollHandlers.length,
+    scrollTo(value) { scroll = value; scrollHandlers.forEach(callback => callback()); tick(); },
     resizeTo(value, zoneWidth = rectWidth) {
       width = value;
       rectWidth = zoneWidth;
@@ -107,15 +120,19 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   let reportRows = report;
   let responseStatus = 200;
   const requests = [];
-  const { get, open, pageButton, scrollTo, resizeTo } = setupOverlay(async url => {
+  const { get, open, pageButton, scrollTo, resizeTo, pendingFrames, flushFrames, layoutReads, scrollListeners } = setupOverlay(async url => {
     requests.push(url);
     if (responseStatus !== 200) return { ok: false, status: responseStatus };
     return { ok: true, json: async () => ({ rows: reportRows }) };
   });
+  const collectorListenerCount = scrollListeners();
   open();
   get('input[type=password]').value = 'test-token';
   get('.login').listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
+  flushFrames();
+  assert.equal(pendingFrames(), 0);
+  assert.equal(layoutReads(), 2);
   const [mark, tag] = get('.maps').children;
   assert.equal(get('.views button[data-view="click"]').focused, true);
   assert.equal(get('.views button[data-view="click"]').focusOptions?.preventScroll, true);
@@ -126,6 +143,10 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.equal(mark.children[0].style.gridColumn, 2);
   assert.equal(mark.children[0].style.gridRow, 2);
   assert.equal(tag.style.transform, 'translate(150px,434px)');
+  scrollTo(0);
+  assert.equal(pendingFrames(), 0);
+  assert.equal(layoutReads(), 4);
+  assert.equal(mark.style.transform, 'translate(100px,400px)');
 
   scrollTo(280);
   assert.equal(mark.style.transform, 'translate(100px,120px)');
@@ -133,6 +154,7 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
 
   resizeTo(1440, 600);
   assert.equal(mark.style.width, '600px');
+  assert.equal(pendingFrames(), 0);
 
   resizeTo(390);
   assert.equal(get('.maps').children.length, 0);
@@ -165,6 +187,7 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.doesNotMatch(get('.status').textContent, /Showing the last report/);
   get('.close').listeners.click();
   assert.equal(pageButton.focused, true);
+  assert.equal(scrollListeners(), collectorListenerCount);
 });
 
 test('a slower earlier report cannot replace the result for the latest filters', async () => {

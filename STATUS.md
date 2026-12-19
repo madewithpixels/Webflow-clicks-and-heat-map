@@ -9,6 +9,15 @@
 
 **Needs Michael:** Choose the inbox for one staging Estimate enquiry through the open Boss question. Restore Wrangler's sign-in in the night-shift environment before a repeat of its remote checks. Physical touch and iPad Air 2 checks still need the devices.
 
+## 19 December 2026 - Reduced idle work in the private report (#630) - Codex (night shift)
+
+- **Changed:** The report no longer repositions map markers continuously while idle. It schedules one paint after drawing, scrolling or resizing, and removes its scroll listener when closed. Collection labels, count meanings, Lite exclusions, passive input handling and pacing sampling are unchanged.
+- **Repeatable check:** `docs/performance-benchmark.md` records the fixture recipe and limits. In the same synthetic report with one map zone and one named control, the prior code read two marker rectangles every animation frame and kept another frame queued. The updated fixture reads two rectangles for each requested paint, then has zero pending frames at rest. The test also checks scroll/resize alignment and that closing removes the added listener.
+- **Local checks:** `npm test` passed all 64 tests. `git diff --check` passed. Existing collector tests cover opt-in/off count behavior, performance-setting changes and Lite's absence of pinned pacing; this session did not run the requested full off/on workload matrix.
+- **Webflow:** No pages, elements, styles, components, CMS items, settings or custom code changed. No snapshots or publication. The saved-site performance audit returned two existing render-blocking scripts: site-head `arrive.min.js` (high) and Estimate-footer `mwp-estimate.min.js` (low). The invalid-style audit returned zero findings. Page-settings and accessibility audits were not applicable because no page changed. These audits do not measure speed.
+- **Limits and next:** The local fixture does not measure real frame duration or heap growth. Dense controls, long scripted scrolling, resize bursts, menu and performance-setting changes, repeated report opening, and collection-off/on timing still need a trustworthy browser run. The physical iPad Air 2 comparison remains a separate owner check.
+- **Handoff:** Continue brief #630 from this local change. Start with `docs/performance-benchmark.md` and its synthetic workload checklist. Do not treat the report-loop fixture as the full tracker benchmark or as browser timing evidence.
+
 ## 19 December 2026 - Bounded aggregate delivery across page lifecycle events (#629) - Codex (night shift)
 
 - **Changed:** The collector caps unsent aggregate rows at 1,200, retries at 20 batches, and requests in flight at 20. Flushes send only what fits and retain unsent rows for a later flush. Retried batches keep the same random receipt ID, so server receipt deduplication prevents duplicate counting after an uncertain response. Turning collection off still discards queued rows and retries.
