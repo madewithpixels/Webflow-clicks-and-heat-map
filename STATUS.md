@@ -4,7 +4,7 @@
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `84bdfc0` on `main`.
+**Reviewed at commit:** `0877d7d` on `main`.
 **Next action:** Release the local tracker update through the authorised staging process, then check the comparison controls and aggregate download on the private staging report. The Boss Website behaviour view and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
@@ -14,7 +14,7 @@
 - **Changed (R-020):** The private report now has controls for two explicit date ranges that share the same site, page and layout filters. It compares section reach, engagement after reach, named interactions and Estimate step progress with source counts, denominators, rates and percentage-point differences. Pacing is shown as matching beat buckets only; unmatched beat labels stay separate in the export. Navigation jumps remain separate from manual pacing. Historical pacing rows are labelled as having unknown settings, and performance settings remain overlapping counts rather than people.
 - **Export:** Added a downloadable aggregate JSON file with generation time, date ranges, selected filters, measurement labels, beat labels, counts and settings groups. The export builder copies only approved aggregate fields; it excludes credentials, visitor identifiers and form data.
 - **Scope selected:** Added the two-period comparison and its interpretation limits to the project scope (S-05) and roadmap (R-020).
-- **Checked how:** `npm test` passed all 54 tests. New deterministic fixtures cover empty and zero-denominator periods, mismatched beat labels, historical pacing, overlapping performance settings, separate navigation jumps, rate math and export contents. The overlay fixture checks both range requests and displayed percentage-point differences. `node webflow/build-worker-assets.mjs` produced a bundle containing the comparison module; `git diff --check` passed. Implementation commit: `84bdfc0`.
+- **Checked how:** `npm test` passed all 54 tests. New deterministic fixtures cover empty and zero-denominator periods, mismatched beat labels, historical pacing, overlapping performance settings, separate navigation jumps, rate math and export contents. The overlay fixture checks both range requests and displayed percentage-point differences. `node webflow/build-worker-assets.mjs` produced a bundle containing the comparison module; `git diff --check` passed. Implementation commits: `84bdfc0` and `0877d7d`.
 - **Webflow audits:** Saved-site performance audit found two existing synchronous scripts: `arrive.min.js` in site head (high) and `mwp-estimate.min.js` on Estimate (low). Invalid saved-style audit returned zero findings. No Webflow page or site code changed, so page-settings and accessibility audits for changed pages were not run. These checks do not measure page speed.
 - **Still open:** The new report is local and has not been deployed or checked in the published staging report. This session did not publish Webflow or deploy the Worker. The exact staging URL remains `https://madewithpixels-dev.webflow.io/?mwp-maps`.
 - **Needs Michael:** The staging release and his review of the comparison report remain outstanding.
