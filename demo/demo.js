@@ -1,7 +1,15 @@
 const maps = window.MWPMaps;
-const collect = document.querySelector('#collect');
-collect.checked = false;
-collect.addEventListener('change', () => maps.setCollectionEnabled(collect.checked));
+import { createVisitorChoice } from './visitor-choice.mjs';
+createVisitorChoice({
+  storage: { get: () => window.localStorage }, maps,
+  status: document.querySelector('#choice-status'),
+  buttons: {
+    allow: document.querySelector('#allow-collection'),
+    refuse: document.querySelector('#refuse-collection'),
+    withdraw: document.querySelector('#withdraw-choice')
+  },
+  subscribe: listener => window.addEventListener('storage', listener)
+});
 document.querySelector('#open-maps').addEventListener('click', () => maps.open());
 maps.enablePerformanceReport();
 maps.enableScrollReport();

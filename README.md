@@ -14,7 +14,9 @@ npm run demo
 
 Open [the local demo](http://127.0.0.1:4173). Select **Open overlay** and enter `mwp-demo-overlay`. Switch between **Clicks**, **Movement** and **Hover**. Resize the browser and choose the matching breakpoint to compare layouts.
 
-To add your own activity, use a fresh tab, enable **Collect demo interactions**, then try the folio and the estimate. Wait ten seconds for the counts to send, then open the overlay. The seeded demo database resets every time the process starts.
+To add synthetic activity, use the visitor-choice controls at the top of the demo, allow collection, then try the folio and estimate. Wait ten seconds for the counts to send, then open the overlay. Refuse or withdraw to stop collection and discard queued activity. The choice is shared by tabs on this local origin; unavailable preference storage keeps collection off. This is an isolated demonstration using the `demo` key, not the public MWP allowlist. The seeded demo database resets every time the process starts.
+
+The [visitor-choice prototype and rollout review](docs/r004-visitor-choice.md) records the lifecycle, data inventory, draft wording and unresolved decisions for R-004. It is not legal approval or permission to publish.
 
 Run `npm test` for the collector, estimate transition, overlay placement and database checks.
 

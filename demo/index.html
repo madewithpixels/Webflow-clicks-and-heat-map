@@ -7,13 +7,19 @@
   <title>Interaction maps demo | Madewithpixels</title>
   <link rel="stylesheet" href="/demo.css">
   <script defer src="/maps.js" data-site="demo" data-estimate-steps="project,scope,timing,result"></script>
-  <script defer src="/demo.js"></script>
+  <script type="module" src="/demo.js"></script>
 </head>
 <body>
   <header class="masthead">
     <a class="wordmark" href="/">madewithpixels<span>.</span></a>
     <div class="tools">
-      <label><input type="checkbox" id="collect"> Collect demo interactions</label>
+      <section class="choice" aria-labelledby="choice-title">
+        <h2 id="choice-title">Visitor choice prototype</h2>
+        <p id="choice-status" role="status">Collection is off until you choose.</p>
+        <button type="button" id="allow-collection">Allow collection</button>
+        <button type="button" id="refuse-collection">Refuse collection</button>
+        <button type="button" id="withdraw-choice">Withdraw permission</button>
+      </section>
       <button type="button" id="open-maps">Open overlay</button>
     </div>
   </header>

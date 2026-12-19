@@ -64,10 +64,13 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 
 ### R-004 · Decide whether to use the heatmap on the live site
 
-**State:** planned · **Evidence:** none · **Acceptance:** pending  
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
 **Task:** 43612573 in your boss list
 **Depends on:** R-003  
 **Exit criteria:** Use the staging results to decide whether to enable collection on the live domain. If approved, agree where it runs, connect the visitor choice, and check traffic and database write costs before enabling it.
+
+**Progress:** An isolated synthetic demo now connects saved allow/refuse choice to the existing collection switch. It fails closed when preference storage is unavailable, synchronises same-origin tabs, and relies on the collector to discard queued activity on withdrawal. The private report's per-tab pause remains in force. The [data inventory, draft wording and rollout checklist](docs/r004-visitor-choice.md) identify unsettled retention and wording decisions. No public site configuration or collection was enabled.
+**Try:** On the local synthetic demo, use Allow collection, Refuse collection and Withdraw permission; reload and open a second tab to check that the saved choice is followed. The prototype is local and has not been visually checked in Chrome in this session.
 
 ## Next reports for the MWP site
 

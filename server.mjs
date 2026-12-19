@@ -13,6 +13,7 @@ const FILES = new Map([
   ['/', ['demo/index.html', 'text/html']],
   ['/demo.css', ['demo/demo.css', 'text/css']],
   ['/demo.js', ['demo/demo.js', 'text/javascript']],
+  ['/visitor-choice.mjs', ['demo/visitor-choice.mjs', 'text/javascript']],
   ['/journey-demo', ['demo/journey.html', 'text/html']],
   ['/journey-demo.css', ['demo/journey.css', 'text/css']],
   ['/journey-demo.js', ['demo/journey.js', 'text/javascript']]
