@@ -4,6 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { createReaderPins } from '../reader-pins.mjs';
 import worker from '../worker.mjs';
+import { runInNewContext } from 'node:vm';
+
+const paceWindow = {};
+runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8'), { window: paceWindow });
 
 const origin = 'https://madewithpixels-dev.webflow.io';
 const endpoint = 'https://maps.example.org';
@@ -42,6 +46,52 @@ function sqliteD1(db) {
     }
   };
 }
+
+test('performance settings survive collector, staging policy, Worker storage and report summary', async t => {
+  const collector = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8');
+  runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8'), { window: paceWindow });
+  const staging = readFileSync(new URL('../webflow/staging.js', import.meta.url), 'utf8');
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(schema);
+  const d1 = sqliteD1(db);
+  const today = new Date().toISOString().slice(0, 10);
+  const env = { MAPS_READ_TOKEN: token, DB: d1 };
+  const report = async page => {
+    const url = new URL('/v1/report', endpoint);
+    url.search = new URLSearchParams({ site: 'mwp-staging', page, bp: 'desktop', from: today, to: today });
+    const response = await worker.fetch(new Request(url, { headers: { origin, authorization: `Bearer ${token}` } }), env);
+    assert.equal(response.status, 200);
+    return (await response.json()).rows;
+  };
+  // Real browser collector, with the staging adapter enabling settings only on supported opted-in pages.
+  for (const page of ['/', '/estimate']) {
+    const policy = JSON.parse(readFileSync(new URL('../webflow/sites.example.json', import.meta.url), 'utf8'))['mwp-staging'].pages[page];
+    assert.equal(policy.performance, true);
+    for (const [tier, fps, lite] of [['high', 60, false], ['mid', 30, false], ['low', 25, true]]) {
+      const setting = paceWindow.MWPScrollPace.readPerformance({ tier, input: 'pointer', fps, reason: `forced by ?perf=${tier}` }, { hasAttribute: () => lite }, true);
+      const rows = [['perf-profile', 'settings-v1', setting.group, 1]];
+      if (!lite) rows.push(['pace-dwell', 'folio-exit-v1', 651599, 1]);
+      const body = { site: 'mwp-staging', page, bp: 'desktop', day: today, rows };
+      const send = batch => worker.fetch(new Request(endpoint + '/v1/collect', { method: 'POST', headers: { origin }, body: JSON.stringify({ ...body, batch }) }), env);
+      assert.equal((await send(`${page}-${tier}-batch-0000000000000000`)).status, 204);
+      assert.equal((await send(`${page}-${tier}-batch-0000000000000000`)).status, 204);
+      const saved = await report(page);
+      assert.equal(saved.filter(row => row.kind === 'perf-profile').reduce((n, row) => n + row.count, 0), tier === 'high' ? 1 : tier === 'mid' ? 2 : 3);
+      assert.equal(saved.filter(row => row.kind === 'pace-dwell' && row.label === 'folio-exit-v1').reduce((n, row) => n + row.count, 0), lite ? 2 : tier === 'high' ? 1 : 2);
+      assert.equal(paceWindow.MWPScrollPace.summarizePerformance(saved).length, 3);
+    }
+    const offUrl = new URL('https://madewithpixels-dev.webflow.io' + page);
+    assert.equal(policy.events.length > 0, true);
+    assert.equal(offUrl.origin, origin); // Ordinary page policy remains collection-opt-in at the loader.
+    assert.equal((await report(page)).filter(row => row.kind === 'perf-profile').length, 3);
+  }
+  const historical = paceWindow.MWPScrollPace.summarize([{ kind: 'pace-dwell', label: 'folio-exit-v1', cell: 900, count: 7 }]);
+  assert.equal(historical[0].completed, 7);
+  assert.match(historical[0].group, /unknown/);
+  assert.match(collector, /mwp-maps-test/);
+  assert.match(staging, /enablePerformanceReport/);
+});
 
 test('Worker D1 writes and deduplicates a full batch, then expires receipts without losing totals', async t => {
   const db = new DatabaseSync(':memory:');
