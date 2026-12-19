@@ -2,12 +2,23 @@
 
 **Stage:** R-013's bounded session-replay research and disposable synthetic fixture are built and checked locally; real replay collection remains out of scope. R-020's date-range comparison and R-019's tracker-side read-only report foundation are local, not released. R-012's synthetic linked-journey research is complete; real journey collection remains parked. The Boss report view, staging comparison check and physical-device checks remain open.
 
-**Last updated:** 19 December 2026 - Codex (night shift)
+**Last updated:** 19 December 2026 - Codex (queue review)
 
 **Reviewed at commit:** `4fcdd07` on `main`.
 **Next action:** Complete the startup checks for delayed tracker loading and early website interactions, then release the local adapter update only through an authorised staging process and verify it in Chrome.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 19 December 2026 - Reviewed Night Shift queue progress and parked work - Codex
+
+- **Queue state (Boss, 16:10 UTC):** 20 jobs remain for this project; nobody was working when checked. The performance release jobs are at the front of the queue. This is a queue snapshot, not evidence that either release ran.
+- **Report checks:** The private report comparison (#600) was parked after three sessions because the Estimate report stayed on its loading state; controlled activity and the count/filter comparison were not completed. The newer published-report check (#625) was also parked after three sessions: Home totals refreshed, but its activity check remains unfinished. Chrome access is listed on these briefs; the reported failure was incomplete verification, not missing access permission.
+- **Scroll baseline:** The original baseline brief (#601) is superseded by its continuation (#626). Boss currently reports #626 parked for lack of progress. The project record contains an earlier baseline write-up, but it documents only one pass in each reported catch group and says the intro group, repeated observations and controlled activity were absent. It is preliminary evidence, not a completed repeatable baseline. A prior queue snapshot incorrectly described the brief as having nothing built; the recorded write-up shows some progress.
+- **Estimate startup:** The late-markup fix (#623) is implemented locally and included with the startup-readiness work (#642); `npm test` passed 60 tests and the adapter bundle was built. Chrome only confirmed the currently published Estimate page opened. It did not verify the local change or early interactions. Boss now shows #642 taken, with startup checks still unfinished; no staging release is recorded here.
+- **Other parked work:** Delivery reliability (#629) has passing local suite evidence but lacks its requested controlled failure/lifecycle fixture. Performance assessment (#630) lacks the comparison and notes a mismatch between the brief take status and repository handoff. Configuration validation (#633) reports no progress. Automated QA (#634) and visitor-choice follow-up (#639) report a repeated blocker without naming it in the queue summary. The Boss report implementation (#636) is parked because that brief's run was restricted to this tracker repository, while the implementation belongs in the separate Boss repository.
+- **Progress alongside these stalls:** Boss marks the reusable installation package (#637), private-report date comparison (#632), tracker read-only reporting foundation (#635), replay research (#641), linked-journey research (#640) and visitor-choice prototype (#639) as done in its project view. These statuses are Boss records; their individual evidence remains in the associated briefs and project notes.
+- **Checked how:** Read the Boss shift state, project queue and project summary at 16:10 UTC; compared the park reasons with current `STATUS.md` evidence and the latest local commits (`a8774fe`, `554c872`, `4fcdd07`). No code or staging state changed and no tests were run for this documentation update.
+- **Next useful action:** Complete the already queued staging release work, then rerun the private report and controlled activity checks against that release. Resume the baseline with repeated, labelled test passes and report its evidence separately from general page-load totals.
 
 ## 19 December 2026 - Checked the published performance report (#643) - Codex (night shift)
 
