@@ -1,11 +1,11 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Existing desktop staging counts and the isolated second-site pilot are verified. Performance-settings tracking is built and tested locally, not deployed. The private madewithpixels report and physical-device checks are open.
+**Stage:** R-019's tracker-side read-only report foundation is built and tested locally, not deployed. The Boss report view, private madewithpixels report and physical-device checks remain open.
 
 **Last updated:** 19 December 2026 - Codex
 
-**Reviewed at commit:** `90ec5c6` on `main`.
-**Next action:** Deploy the performance update to staging and follow the [controlled settings check](README.md#check-the-performance-update-on-staging), then complete the existing [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
+**Reviewed at commit:** `53dadc7` on `main`.
+**Next action:** Build the Boss Website behaviour view against the new [read-only report contract](README.md#read-only-server-reporting-api) under R-019. Release and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
 
@@ -228,3 +228,23 @@ Wrangler deployed from Michael's Terminal. Codex's Cloudflare account connection
 - **Still open:** This is local test evidence only. No hosted Worker, private report, Webflow page or physical device was checked. Acceptance remains pending, and the existing staging checks remain open.
 - **Needs Michael:** Nothing new for this local regression.
 - **Next useful action:** Release and verify the performance update through the existing staging checklist when authorised.
+
+## 19 December 2026 - Rechecked private report usability access - Codex (night shift)
+
+- **Changed:** No report code or Webflow content. The same usability brief remains blocked; existing working-tree edits were left untouched.
+- **Local evidence:** `npm run demo` still fails to listen on `127.0.0.1:4173` with `EPERM`. `npm test` ran against the existing worktree and failed three pacing-report assertions in `test/overlay.test.mjs` and `test/pace.test.mjs`; these edits predate this session and were not changed.
+- **Staging evidence:** Chrome opened `https://madewithpixels-dev.webflow.io/?mwp-maps`; the report showed its six-digit PIN prompt. No PIN was entered. This confirms access remains locked, not that the report UI passed.
+- **Not checked:** Local or staging layout, zoom, keyboard operation, request ordering, map alignment, and the visual handling of empty/error results. The local demo could not start and the staging report remained locked.
+- **Acceptance:** Pending Michael; no work was delivered for acceptance.
+- **Next:** Resume brief #631 when the seeded demo can bind its local address and an authorised report session is available.
+
+## 19 December 2026 - Built the tracker read path for Boss reporting - Codex (night shift)
+
+- **Changed (R-019):** The tracker now accepts a separate secret sent only between servers, limited to the sites named for it. It can read totals, but cannot add counts or pair a browser PIN. Browser access still checks where requests come from, and reports remain private and uncached.
+- **Outputs:** Documented the aggregate response and bounded page, layout and 93-day date filters. Added synthetic Home and Estimate examples for historical pacing, performance settings, pacing groups, Estimate outcomes and two sites. Wrote separate future deployment and secret-setup instructions. No secret was created, and no deployment or Webflow change was made.
+- **Checked how:** The focused server and Worker tests passed all 12 checks, including allowed reads, missing credentials, an unapproved site, browser-origin refusal, collection and PIN-pairing refusal, empty results, generic storage failure and credential-free logs. `npm test` passed 45 of 48 tests. Three catcher summary assertions still fail in the earlier uncommitted pacing work (`test/overlay.test.mjs` at 159 and 181; `test/pace.test.mjs` at 130); those files were not changed for this brief. `git diff --check` passed.
+- **Webflow audit evidence:** On the staging site, the script audit returned two existing render-blocking script findings: `arrive.min.js` in the site head (high) and `mwp-estimate.min.js` on Estimate (low). The invalid-style audit returned zero findings. No page settings or accessibility audits were run because no Webflow page changed. The site-specific instruction search returned no instructions. No Webflow snapshots were needed.
+- **Still open:** The Boss report view and signed-in access check are separate work. This endpoint is local only; the Worker has not been deployed and no integration secret has been set. The three existing catcher assertions still fail in the full suite. The private staging report and physical-device checks remain open.
+- **Needs Michael:** Nothing for this tracker-side build.
+- **Next useful action:** Build the Boss report endpoint and view against this read contract, then release the tracker change and set up the server secret through the approved Switch on process.
+- **Handoff:** For the Boss-side report work, start with the read-only API contract in the README and the synthetic report fixture. The endpoint requires a server credential mapped to approved site keys and a request without `Origin`. Leave the unrelated uncommitted pacing/demo changes in this worktree intact; do not deploy or create/rotate secrets under this brief.

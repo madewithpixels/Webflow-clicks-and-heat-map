@@ -64,3 +64,17 @@ Read the existing MWPPerf outcome rather than building another device detector o
 **Rationale:** Lets the report compare the experience selected by the site with observed scroll behaviour, without sending raw hardware signals or pretending old counts contained settings they never measured.
 **Consequence:** Page-load settings counts can overlap after a change and must not be summed as unique visitors. Runtime FPS and stylesheet-load success are not measured by this feature. The existing staging opt-in, allowlist and private report access remain in force.
 **Source:** [Implementation and storage contract](README.md#performance-settings-alongside-scroll-pacing); R-018.
+
+## D-006 - Give approved servers a read-only aggregate credential
+
+**Status:** Accepted
+**Qualifier:** Technical — settled by Codex, 19 December 2026, under D-096, for the tracker-side R-019 brief.
+**Date:** 19 December 2026
+
+Use a dedicated server-only bearer credential for aggregate report reads. Map each credential to an explicit list of approved site keys. Accept it only for `GET /v1/report` requests without a browser `Origin`; preserve the existing browser reader and origin checks. Keep report filters exact and bounded, return an empty row list for an empty result, and use a generic private error response when a read fails.
+
+**Rationale:** Boss needs to read the existing aggregates without reusing the administrator or browser pairing credential, gaining collection-write access, or seeing other sites' data.
+
+**Consequence:** A Boss server must keep the credential secret and request only approved sites. Deployment and secret setup remain separate from this implementation. The Boss endpoint must still enforce signed-in user and project access.
+
+**Source:** Brief #635; [read-only report contract](README.md#read-only-server-reporting-api).

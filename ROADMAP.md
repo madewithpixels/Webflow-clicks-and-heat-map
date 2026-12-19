@@ -1,6 +1,6 @@
 # Webflow Click/Heat Map - Roadmap
 
-**Last updated:** 17 December 2026 - Codex
+**Last updated:** 19 December 2026 - Codex (night shift)
 
 ## What remains
 
@@ -243,8 +243,10 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-019 · Bring website behaviour reports into Boss
 
-**State:** planned · **Evidence:** n/a · **Acceptance:** pending
+**State:** in progress · **Evidence:** verified (local) · **Acceptance:** pending
 
 **From:** Michael, 9 December 2026: Boss is a good place to collect and display the data. Follow-up: “Add tracking and propose the Boss integration”.
 **Exit criteria:** A private Boss report reads the existing collected counts and shows performance settings alongside scroll, reach, click and Estimate results with date/page/layout filters. A signed-in server endpoint protects the reader credential and checks access to the requested site. Verify matching totals, denied access, empty states and failed reads.
-**Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. Boss implementation is not part of this session.
+**Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view is handled as separate work.
+
+**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Boss view, signed-in site-access enforcement, deployment and secret setup remain open.
