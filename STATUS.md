@@ -9,6 +9,13 @@
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
 
+## 19 December 2026 - Checked the published performance report (#643) - Codex (night shift)
+
+- **Changed (R-018):** No code or Webflow content changed. I opened the private Home report in Chrome and unlocked it. The selected range was 13–19 December 2026, Desktop, with 12 measured page loads. Scroll pacing showed Folio exit v1 and logo marquee v1 each with one pointer/high/catch pass and two navigation-jump page loads. No mid or Lite settings rows or matching mid/Lite scroll passes were visible.
+- **Evidence:** Chrome accessibility text showed the report's 12 measured page loads, the date and breakpoint filters, and the high-only pacing entries. This does not verify separate settings counts: the report UI has no visible Performance settings table in the published page currently loaded. The Home page loaded the existing published content; no controlled test visits were made.
+- **Release boundary:** R-018's Worker/assets and page-policy release is still open. README's staging procedure requires separate opted-in high, mid and Lite test visits after that release. This brief prohibits publishing, so those writes and the expected counts cannot be produced in this session.
+- **Next:** After Michael releases the staging update, rerun the documented high, mid and Lite Home checks and compare the settings rows with full-mode passes; Lite should have a settings row without a pinned pass. Local implementation and tests remain separate evidence from this hosted check.
+
 ## 19 December 2026 - Added bounded Estimate startup readiness (#642, #623, #627) - Codex (night shift)
 
 - **Changed (R-003, R-007):** The staging adapter now waits up to ten seconds for Estimate's root, progress marker and stage list when they arrive late. It attaches once, marks the root against duplicate initialisation, and disconnects the startup observer after attachment or timeout. Existing progress, backtracking and enquiry handling are retained. The collector and website loader were not changed; the loader already waits for the tracker script's load event before adding the adapter.
