@@ -111,7 +111,7 @@
       },
       "/estimate": {
         "performance": true,
-        "states": ["project_type", "website_size", "brand_state", "content_state", "visual_assets", "features", "result"],
+        "states": ["menu-open", "project_type", "website_size", "brand_state", "content_state", "visual_assets", "features", "result"],
         "zones": [
           "estimate"
         ],
@@ -121,6 +121,14 @@
           "estimate-failed": ["enquiry"],
           "estimate-sent": ["enquiry"],
           "click": [
+            "menu-toggle",
+            "menu-home",
+            "menu-about",
+            "menu-pricing",
+            "menu-work",
+            "menu-testimonials",
+            "menu-contact",
+            "menu-estimate",
             "estimate-next",
             "estimate-back",
             "estimate-result",
@@ -132,6 +140,8 @@
             "estimate-result",
             "estimate-book"
           ],
+          "repeat-click": ["menu-toggle"],
+          "no-response": ["menu-toggle"],
           "reach": [
             "project_type",
             "website_size",

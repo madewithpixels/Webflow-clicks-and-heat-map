@@ -5,12 +5,10 @@
   const maps = window.MWPMaps;
   if (['/', '/estimate'].includes(location.pathname)) maps.enablePerformanceReport?.();
 
-  if (location.pathname === '/') {
-    const work = document.querySelector('#portfolio');
-    if (work) work.dataset.heatmapExposure = 'folio';
+  if (['/', '/estimate'].includes(location.pathname)) {
     const menu = document.querySelector('summary.mwp-css-nav_summary[aria-controls]');
-    const details = menu?.closest('details');
-    const panel = menu && document.getElementById(menu.getAttribute('aria-controls'));
+    const details = menu?.closest?.('details');
+    const panel = menu?.getAttribute ? document.getElementById(menu.getAttribute('aria-controls')) : null;
     if (details && panel) {
       menu.dataset.track ||= 'menu-toggle';
       menu.dataset.trackHover ||= 'off';
@@ -22,16 +20,22 @@
       };
       state();
       new MutationObserver(state).observe(details, { attributes: true, attributeFilter: ['open'] });
-      const destinations = new Map([['/', 'home'], ['#about', 'about'], ['#pricing', 'pricing'],
-        ['#portfolio', 'work'], ['#testimonials', 'testimonials'], ['#contact', 'contact'], ['/estimate', 'estimate']]);
+      const destinations = new Map([['/', 'home'], ['/estimate', 'estimate'], ['/#about', 'about'],
+        ['/#pricing', 'pricing'], ['/#portfolio', 'work'], ['/#testimonials', 'testimonials'], ['/#contact', 'contact']]);
       for (const link of panel.querySelectorAll('a[href]')) {
-        const destination = destinations.get(link.getAttribute('href'));
+        const href = link.getAttribute('href');
+        const destination = destinations.get(href) || (location.pathname === '/' ? destinations.get(href) : undefined);
         if (destination) {
           link.dataset.track ||= 'menu-' + destination;
           link.dataset.trackHover ||= 'off';
         }
       }
     }
+  }
+
+  if (location.pathname === '/') {
+    const work = document.querySelector('#portfolio');
+    if (work) work.dataset.heatmapExposure = 'folio';
     for (const link of document.querySelectorAll('#portfolio .folio-list-link[href]')) {
       const href = new URL(link.href, location.href);
       const slug = /^\/portfolio\/([a-z0-9-]+)\/?$/.exec(href.pathname)?.[1];
