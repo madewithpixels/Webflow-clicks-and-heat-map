@@ -82,6 +82,8 @@
   const responses = new Map();
   const inFlight = new Set();
   let retry = [];
+  const maxPendingRows = 1200;
+  const maxInFlight = 20;
   const collecting = () => allowed && !qa;
 
   function discardPending() {
@@ -123,7 +125,9 @@
     const id = kind + ':' + label + ':' + cell;
     const row = bucket.get(id);
     if (row) row[3] = Math.min(1000, row[3] + 1);
-    else bucket.set(id, [kind, label, cell, 1]);
+    else if ([...pending.values()].reduce((count, rows) => count + rows.size, 0) < maxPendingRows) {
+      bucket.set(id, [kind, label, cell, 1]);
+    }
   }
 
   function sample(bp = breakpoint()) {
@@ -369,13 +373,16 @@
   function flush() {
     if (!collecting()) return Promise.resolve();
     const version = collectionVersion;
-    const batches = retry;
-    retry = [];
+    const capacity = Math.max(0, maxInFlight - inFlight.size);
+    const batches = retry.splice(0, capacity);
     for (const [bp, bucket] of pending) {
       const rows = Array.from(bucket.values());
-      for (let i = 0; i < rows.length; i += 300) batches.push(makeBatch(bp, rows.slice(i, i + 300)));
+      for (let i = 0; i < rows.length && batches.length < capacity; i += 300) {
+        batches.push(makeBatch(bp, rows.slice(i, i + 300)));
+        for (const row of rows.slice(i, i + 300)) bucket.delete(row[0] === 'sample' ? 'sample' : row[0] + ':' + row[1] + ':' + row[2]);
+      }
+      if (!bucket.size) pending.delete(bp);
     }
-    pending.clear();
     // Submitted events may already be counted even if their response is lost.
     if (run) run.queued.length = 0;
     return Promise.all(batches.map((body) => {
@@ -384,7 +391,7 @@
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body
       })
         .then(response => { if (response.status >= 500 || response.status === 429) throw new Error('Retry batch'); })
-        .catch(() => { if (collecting() && version === collectionVersion && retry.length < 20) retry.push(body); })
+        .catch(() => { if (collecting() && version === collectionVersion && retry.length < maxInFlight) retry.push(body); })
         .finally(() => inFlight.delete(request));
       inFlight.add(request);
       return request;

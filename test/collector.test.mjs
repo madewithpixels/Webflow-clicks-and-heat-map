@@ -7,7 +7,7 @@ const script = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8
 const attrs = new Map([['data-heatmap-zone', 'folio'], ['data-track', 'project-halstead']]);
 const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 
-function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduced = false } = {}) {
+function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduced = false, fetch: fetchRequest } = {}) {
   const events = new Map();
   const elementEvents = new Map();
   const batches = [];
@@ -19,6 +19,7 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduc
   let frame;
   let now = 0;
   let lite = false;
+  let hidden = false;
   const timers = new Map();
   let nextTimer = 0;
   const document = {
@@ -27,6 +28,7 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduc
     documentElement: { scrollHeight: 4000, clientHeight: 800, hasAttribute: name => name === 'data-lite' && lite },
     querySelectorAll: selector => selector === '[data-heatmap-beat]' ? taggedBeats : [target]
   };
+  Object.defineProperty(document, 'hidden', { get: () => hidden });
   const window = { MWPPerf: perf, ScrollTrigger: triggers, addEventListener: (event, listener) => events.set(event, listener),
     get scrollY() { return scroll; } };
   class Element {
@@ -64,12 +66,16 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduc
       takeRecords() { return []; }
     },
     matchMedia: query => ({ get matches() { return query.includes('prefers-reduced-motion') ? reduced : viewport <= Number(query.match(/\d+/)[0]); } }),
-    fetch: async (_, options) => { batches.push(JSON.parse(options.body)); return { status: 204 }; }
+    fetch: fetchRequest || (async (_, options) => { batches.push(JSON.parse(options.body)); return { status: 204 }; })
   };
   runInNewContext(pacing + script, context);
   return {
     maps: window.MWPMaps, batches, storage, target,
     setPerf(value) { window.MWPPerf = value; events.get('mwp:perf')?.(); },
+    lifecycle(name, value) {
+      if (name === 'visibilitychange') hidden = Boolean(value);
+      events.get(name)?.(typeof value === 'object' ? value : {});
+    },
     fire: (name, props) => events.get(name)({ target, isTrusted: true, clientX: 25, clientY: 35, ...props }),
     resize: width => { viewport = width; events.get('resize')(); },
     expose: () => expose([{ target, isIntersecting: true, intersectionRect: { width: 100, height: 20 } }]),
@@ -316,6 +322,59 @@ test('estimate confirmations belong to a measured attempt within the current col
   assert.equal(total(batches, 'desktop', 'estimate-attempt', 'enquiry'), 1);
   assert.equal(total(batches, 'desktop', 'estimate-failed', 'enquiry'), 1);
   assert.equal(total(batches, 'desktop', 'estimate-sent', 'enquiry'), 1);
+});
+
+test('hidden, pagehide and restored pages retry a failed aggregate once with its receipt id', async () => {
+  const requests = [];
+  const c = collector({ fetch: async (_, options) => {
+    const body = JSON.parse(options.body);
+    requests.push({ body, status: 503 });
+    return { status: requests.length === 1 ? 503 : 204 };
+  } });
+  c.maps.setCollectionEnabled(true);
+  c.fire('click', { detail: 0 });
+  c.lifecycle('visibilitychange', true);
+  await c.maps.flush();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.rows.find(row => row[0] === 'click')?.[3], 1);
+
+  c.lifecycle('pageshow', { persisted: true });
+  c.lifecycle('pagehide');
+  await c.maps.flush();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].body.batch, requests[0].body.batch);
+  assert.equal(requests[1].body.rows.find(row => row[0] === 'click')?.[3], 1);
+});
+
+test('withdrawal drops queued rows and a late failed request cannot restore them', async () => {
+  let rejectRequest;
+  const c = collector({ fetch: (_, options) => new Promise((_, reject) => {
+    rejectRequest = reject;
+    c.requested = JSON.parse(options.body);
+  }) });
+  c.maps.setCollectionEnabled(true);
+  c.fire('click', { detail: 0 });
+  const sending = c.maps.flush();
+  c.maps.setCollectionEnabled(false);
+  rejectRequest(new Error('offline'));
+  await sending;
+  c.lifecycle('online');
+  await c.maps.flush();
+  assert.equal(c.requested.rows.find(row => row[0] === 'click')?.[3], 1);
+  assert.equal(c.batches.length, 0);
+});
+
+test('a late Estimate success from before withdrawal cannot count in the next period', async () => {
+  const c = collector();
+  c.maps.setCollectionEnabled(true);
+  c.maps.beginEstimate('project');
+  const oldAttempt = c.maps.estimateEnquiry('attempt');
+  c.maps.setCollectionEnabled(false);
+  c.maps.setCollectionEnabled(true);
+  c.maps.beginEstimate('project');
+  c.maps.estimateEnquiry('sent', oldAttempt);
+  await c.maps.flush();
+  assert.equal(total(c.batches, 'desktop', 'estimate-sent', 'enquiry'), 0);
 });
 
 test('resuming collection counts repeated activity that was discarded before upload', async () => {
