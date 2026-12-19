@@ -2,12 +2,20 @@
 
 **Stage:** Existing desktop staging counts and the isolated second-site pilot are verified. Performance-settings tracking is built and tested locally, not deployed. The private madewithpixels report and physical-device checks are open.
 
-**Last updated:** 17 December 2026 - Codex (night shift)
+**Last updated:** 19 December 2026 - Codex
 
-**Reviewed at commit:** `e829ce8` on `main`.
+**Reviewed at commit:** `34817ec` on `main`.
 **Next action:** Deploy the performance update to staging and follow the [controlled settings check](README.md#check-the-performance-update-on-staging), then complete the existing [owner checks](ROADMAP.md#checks-and-decisions-for-michael).
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 19 December 2026 - Prepared larger Night Shift proposals - Codex
+
+- **Changed:** Prepared 18 copy-paste job proposals in chat at Michael's request. The first three consolidate existing release, report and pacing-baseline work; the others propose collection reliability, report improvements, reusable installs, Boss integration, operational preparation and bounded research. No implementation or deployment was performed.
+- **Checked how:** Read SCOPE, ROADMAP, DECISIONS, README, QA and the latest STATUS entries; checked the clean starting working tree and history through `34817ec`. Boss lists briefs #599–#602 and #618 as taken. Those listings are not evidence of completed work.
+- **Still open:** The performance release remains unverified by this session. Private report access, physical devices and an explicitly approved enquiry recipient remain separate requirements. Michael's answer on #618 expressed confusion about choosing a recipient; it does not establish a specific approved inbox.
+- **Needs Michael:** Nothing blocks drafting. Selecting a proposed extension authorises a separate implementation session; the existing live-collection and linked-data decisions remain open.
+- **Handoff:** Proposals are in this chat for copying, not queued in Boss. New extensions have no new roadmap IDs yet. Record their scope and dependencies when selected; do not treat this list as acceptance or deployment approval. No commit or push made.
 
 ## 18 December 2026 - Checked the published tracking hooks on staging (#598) - Claude (night shift)
 
