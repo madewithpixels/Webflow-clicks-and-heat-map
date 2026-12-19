@@ -48,13 +48,13 @@ function dailyStore(file) {
   };
 }
 
-export function createMapsServer({ sites, token, readerPasscodes, file = ':memory:', demo = false, now = () => new Date() }) {
+export function createMapsServer({ sites, token, readerPasscodes, serverReaders, file = ':memory:', demo = false, now = () => new Date() }) {
   if (typeof token !== 'string' || token.length < 16) throw new Error('Set MAPS_READ_TOKEN to at least 16 characters.');
   const store = dailyStore(file);
   if (demo) seed(store, now());
   const receipts = new Map();
   const handle = createMapsHandler({
-    sites, token, readerPasscodes, now,
+    sites, token, readerPasscodes, serverReaders, now,
     store: {
       add(day, site, page, bp, rows, batch, time) {
         const key = site + ':' + batch;
@@ -93,7 +93,7 @@ export function createMapsServer({ sites, token, readerPasscodes, file = ':memor
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(await response.text());
     } catch (error) {
-      console.error('Maps request failed:', error.message);
+      console.error('Maps request failed.');
       if (!res.headersSent) {
         res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ error: 'Request failed' }));
@@ -136,7 +136,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const token = demo ? 'mwp-demo-overlay' : process.env.MAPS_READ_TOKEN;
   const file = demo ? ':memory:' : process.env.MAPS_DB || '.maps/counts.sqlite';
   const readerPasscodes = JSON.parse(process.env.MAPS_SITE_READERS || '{}');
-  createMapsServer({ sites, token, readerPasscodes, file, demo }).listen(port, host, () => {
+  const serverReaders = demo ? {} : JSON.parse(process.env.MAPS_SERVER_READERS || '{}');
+  createMapsServer({ sites, token, readerPasscodes, serverReaders, file, demo }).listen(port, host, () => {
     console.log(`Interaction Maps listening on http://${host}:${port}`);
   });
 }

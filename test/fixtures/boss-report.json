@@ -1,0 +1,36 @@
+{
+  "description": "Synthetic aggregate report rows. The historical pacing row intentionally has no performance-settings row.",
+  "date": "2026-12-01",
+  "sites": {
+    "demo": {
+      "pages": {
+        "/": [
+          { "kind": "click", "label": "project-halstead", "cell": -1, "count": 7 },
+          { "kind": "pace-dwell", "label": "folio-demo-v1", "cell": 36, "count": 4 },
+          { "kind": "pace-jump", "label": "folio-demo-v1", "cell": 200, "count": 1 },
+          { "kind": "pace-precatch", "label": "folio-demo-v1", "cell": 403, "count": 2 },
+          { "kind": "pace-return", "label": "folio-demo-v1", "cell": 100, "count": 1 },
+          { "kind": "pace-short", "label": "folio-demo-v1", "cell": 205, "count": 2 },
+          { "kind": "pace-speed", "label": "folio-demo-v1", "cell": 203, "count": 3 },
+          { "kind": "perf-profile", "label": "settings-v1", "cell": 6513, "count": 1 }
+        ],
+        "/estimate": [
+          { "kind": "advance", "label": "features", "cell": -1, "count": 2 },
+          { "kind": "estimate-attempt", "label": "enquiry", "cell": -1, "count": 3 },
+          { "kind": "estimate-failed", "label": "enquiry", "cell": -1, "count": 1 },
+          { "kind": "estimate-invalid", "label": "project_type", "cell": -1, "count": 1 },
+          { "kind": "estimate-sent", "label": "enquiry", "cell": -1, "count": 1 },
+          { "kind": "reach", "label": "features", "cell": -1, "count": 3 }
+        ]
+      }
+    },
+    "second": {
+      "pages": {
+        "/": [
+          { "kind": "click", "label": "project-halstead", "cell": -1, "count": 2 },
+          { "kind": "perf-profile", "label": "settings-v1", "cell": 6513, "count": 1 }
+        ]
+      }
+    }
+  }
+}

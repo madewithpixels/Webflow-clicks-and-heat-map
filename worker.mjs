@@ -46,6 +46,7 @@ export default {
     try {
       return createMapsHandler({
         sites, token: env.MAPS_READ_TOKEN, readerPasscodes: JSON.parse(env.MAPS_SITE_READERS || '{}'),
+        serverReaders: JSON.parse(env.MAPS_SERVER_READERS || '{}'),
         store: d1Store(env.DB), pins: createReaderPins(env.DB, env.MAPS_READ_TOKEN)
       })(request);
     } catch {

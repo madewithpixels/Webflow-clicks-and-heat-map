@@ -97,7 +97,7 @@ async function readJson(request, maxBody = MAX_BODY) {
   }
 }
 
-export function createMapsHandler({ sites, token, readerPasscodes = {}, store, pins, now = () => new Date() }) {
+export function createMapsHandler({ sites, token, readerPasscodes = {}, serverReaders = {}, store, pins, now = () => new Date() }) {
   if (typeof token !== 'string' || token.length < 16) throw new Error('Set MAPS_READ_TOKEN to at least 16 characters.');
   const encoder = new TextEncoder();
   const expected = encoder.encode('Bearer ' + token);
@@ -113,6 +113,13 @@ export function createMapsHandler({ sites, token, readerPasscodes = {}, store, p
     return [site, encoder.encode('Bearer ' + passcode)];
   }));
   const allowedOrigins = new Set(Object.values(sites).flatMap(site => site.origins));
+  if (!serverReaders || typeof serverReaders !== 'object' || Array.isArray(serverReaders)) throw new Error('Invalid server reader configuration.');
+  const serverReaderKeys = new Map();
+  for (const [credential, approvedSites] of Object.entries(serverReaders)) {
+    if (credential.length < 32 || configured.has(credential) || !Array.isArray(approvedSites) || !approvedSites.length || approvedSites.some(site => !Object.hasOwn(sites, site))) throw new Error('Invalid server reader configuration.');
+    configured.add(credential);
+    serverReaderKeys.set(credential, new Set(approvedSites));
+  }
 
   return async function handleMapsRequest(request) {
     const url = new URL(request.url);
@@ -141,6 +148,8 @@ export function createMapsHandler({ sites, token, readerPasscodes = {}, store, p
       const matches = bytes => bytes?.length === authBytes.length && timingSafeEqual(authBytes, bytes);
       const master = matches(expected);
       const siteReader = site => matches(siteReaders.get(site)) && sites[site].origins.includes(origin);
+      const serverReaderSites = [...serverReaderKeys].find(([key]) => matches(encoder.encode('Bearer ' + key)))?.[1];
+      if (route === '/v1/collect' && serverReaderSites) return json(403, { error: 'Read-only credential' }, headers);
       if (pinRoute && request.method === 'POST') {
         if (!allowedOrigins.has(origin)) return json(403, { error: 'Origin denied' }, headers);
         const pairing = route === '/v1/pin-pair';
@@ -184,11 +193,20 @@ export function createMapsHandler({ sites, token, readerPasscodes = {}, store, p
       }
 
       if (route === '/v1/report' && request.method === 'GET') {
-        const { site, page, bp, from, to } = Object.fromEntries(url.searchParams);
-        if (!master && !siteReader(site) && !(await pins?.accepts(auth, site, origin, +now()))) {
+        const filterNames = ['site', 'page', 'bp', 'from', 'to'];
+        const hasExactFilters = url.searchParams.size === filterNames.length && filterNames.every(name =>
+          url.searchParams.getAll(name).length === 1
+        );
+        const { site, page, bp, from, to } = hasExactFilters
+          ? Object.fromEntries(url.searchParams)
+          : {};
+        const serverCredential = Boolean(serverReaderSites);
+        if (serverCredential && origin) return json(401, { error: 'Passcode required' }, headers);
+        if (serverCredential && site && !serverReaderSites.has(site)) return json(403, { error: 'Site access denied' }, headers);
+        if (!master && !siteReader(site) && !serverCredential && !(await pins?.accepts(auth, site, origin, +now()))) {
           return json(401, { error: 'Passcode required' }, headers);
         }
-        if (!Object.hasOwn(sites, site) || !Object.hasOwn(sites[site].pages, page) || !BREAKPOINTS.has(bp) ||
+        if (!hasExactFilters || !Object.hasOwn(sites, site) || !Object.hasOwn(sites[site].pages, page) || !BREAKPOINTS.has(bp) ||
             !validDate(from) || !validDate(to) || from > to || Date.parse(to) - Date.parse(from) >= 93 * DAY) {
           return json(400, { error: 'Invalid report filters. Select up to 93 days.' }, headers);
         }
@@ -198,7 +216,7 @@ export function createMapsHandler({ sites, token, readerPasscodes = {}, store, p
       }
       return json(405, { error: 'Method not allowed' }, headers);
     } catch (error) {
-      console.error('Maps request failed:', error.message);
+      console.error('Maps request failed.');
       return json(500, { error: 'Request failed' }, headers);
     }
   };

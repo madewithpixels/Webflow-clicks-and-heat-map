@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { webcrypto } from 'node:crypto';
 import test from 'node:test';
@@ -195,6 +196,46 @@ test('Worker D1 writes and deduplicates a full batch, then expires receipts with
   await worker.scheduled({ scheduledTime: Date.now() }, env());
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM batch_receipts').get().count, 1);
   assert.deepEqual((await (await report(token)).json()).rows, totals);
+});
+
+test('Worker server reader can only read its approved site without browser origin access', async t => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(schema);
+  const credential = randomBytes(32).toString('base64url');
+  const env = {
+    MAPS_READ_TOKEN: token,
+    MAPS_SERVER_READERS: JSON.stringify({ [credential]: ['mwp-staging'] }),
+    DB: sqliteD1(db)
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const query = new URLSearchParams({ site: 'mwp-staging', page: '/', bp: 'desktop', from: today, to: today });
+  const read = (authorization, host) => worker.fetch(new Request(endpoint + '/v1/report?' + query, {
+    headers: { ...(authorization ? { authorization: 'Bearer ' + authorization } : {}), ...(host ? { origin: host } : {}) }
+  }), env);
+  assert.equal((await read(credential)).status, 200);
+  assert.deepEqual(await (await read(credential)).json(), { rows: [] });
+  assert.equal((await read(credential)).headers.get('cache-control'), 'no-store');
+  assert.equal((await read()).status, 401);
+  assert.equal((await read('wrong')).status, 401);
+  assert.equal((await read(credential, origin)).status, 401);
+  const otherSite = new URL(endpoint + '/v1/report?' + new URLSearchParams({ ...Object.fromEntries(query), site: 'qa-main' }));
+  assert.equal((await worker.fetch(new Request(otherSite, { headers: { authorization: 'Bearer ' + credential } }), env)).status, 403);
+
+  const collection = await worker.fetch(new Request(endpoint + '/v1/collect', {
+    method: 'POST', headers: { origin, authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+    body: JSON.stringify({ site: 'mwp-staging', page: '/', bp: 'desktop', day: today, batch: 'a'.repeat(32), rows: [['sample', '', -1, 1]] })
+  }), env);
+  assert.equal(collection.status, 403);
+  const pairing = await worker.fetch(new Request(endpoint + '/v1/pin-pair', {
+    method: 'POST', headers: { origin, authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+    body: JSON.stringify({ site: 'mwp-staging', pin: '074268' })
+  }), env);
+  assert.equal(pairing.status, 401);
+  const otherOperation = await worker.fetch(new Request(endpoint + '/v1/report?' + query, {
+    method: 'POST', headers: { authorization: 'Bearer ' + credential }
+  }), env);
+  assert.equal(otherOperation.status, 405);
 });
 
 test('a paired browser can use its PIN, while the passcode can reset a locked pairing', async t => {

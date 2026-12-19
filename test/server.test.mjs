@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import { createMapsServer, demoSite } from '../server.mjs';
+import { createMapsHandler } from '../maps-api.mjs';
+import stagingSites from '../webflow/sites.example.json' with { type: 'json' };
+import reportFixture from './fixtures/boss-report.json' with { type: 'json' };
 
 const token = 'test-private-reader-token';
 const origin = 'https://example.org';
@@ -155,4 +159,92 @@ test('performance settings and extended pacing groups are bounded, private and p
   const off = makeServer({ sites: { demo: { ...sites.demo, pages: { '/': { ...demoSite.pages['/'], performance: false } } } } });
   t.after(() => off.close());
   assert.equal((await request(off, 'POST', '/v1/collect', { origin }, batch(90, rows))).status, 400);
+});
+
+test('server readers get bounded read-only reports for approved sites only', async t => {
+  const credential = randomBytes(32).toString('base64url');
+  const secondOrigin = 'https://second.example.org';
+  const restrictedOrigin = 'https://restricted.example.org';
+  const sitePages = { ...demoSite.pages, '/estimate': stagingSites['mwp-staging'].pages['/estimate'] };
+  const siteConfig = {
+    demo: { ...demoSite, pages: sitePages, origins: [origin] },
+    second: { ...demoSite, pages: sitePages, origins: [secondOrigin] },
+    restricted: { ...demoSite, pages: sitePages, origins: [restrictedOrigin] }
+  };
+  const server = makeServer({
+    sites: siteConfig,
+    serverReaders: { [credential]: ['demo', 'second'] }
+  });
+  t.after(() => server.close());
+  const authHeader = { authorization: 'Bearer ' + credential };
+
+  for (const [site, data] of Object.entries(reportFixture.sites)) {
+    for (const [page, rows] of Object.entries(data.pages)) {
+      const write = await request(server, 'POST', '/v1/collect', { origin: siteConfig[site].origins[0] }, {
+        site, page, bp: 'desktop', day: reportFixture.date,
+        batch: randomBytes(16).toString('hex'),
+        rows: rows.map(({ kind, label, cell, count }) => [kind, label, cell, count])
+      });
+      assert.equal(write.status, 204, `${site} ${page} fixture is accepted`);
+    }
+  }
+
+  const read = (site, page = '/') => request(server, 'GET', '/v1/report?' + new URLSearchParams({
+    site, page, bp: 'desktop', from: reportFixture.date, to: reportFixture.date
+  }), authHeader);
+  for (const site of ['demo', 'second']) {
+    const response = await read(site);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.deepEqual(response.body.rows, reportFixture.sites[site].pages['/']);
+  }
+  assert.equal((await read('restricted')).status, 403);
+  assert.equal((await request(server, 'GET', report)).status, 401);
+
+  const empty = await request(server, 'GET', '/v1/report?' + new URLSearchParams({
+    site: 'demo', page: '/', bp: 'desktop', from: '2026-11-30', to: '2026-11-30'
+  }), authHeader);
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.body, { rows: [] });
+  assert.equal((await read('demo', '/unknown')).status, 400);
+  assert.equal((await request(server, 'GET', report + '&page=%2F', authHeader)).status, 400);
+  assert.equal((await request(server, 'GET', report + '&unexpected=x', authHeader)).status, 400);
+  assert.equal((await request(server, 'GET', '/v1/report?' + new URLSearchParams({
+    site: 'demo', page: '/', bp: 'wide', from: reportFixture.date, to: reportFixture.date
+  }), authHeader)).status, 400);
+  assert.equal((await request(server, 'GET', '/v1/report?' + new URLSearchParams({
+    site: 'demo', page: '/', bp: 'desktop', from: '2026-08-30', to: reportFixture.date
+  }), authHeader)).status, 400);
+
+  const writes = await request(server, 'POST', '/v1/collect', { origin, ...authHeader }, batch(123, [
+    ['sample', '', -1, 1]
+  ]));
+  assert.equal(writes.status, 403);
+  assert.deepEqual((await read('demo')).body.rows, reportFixture.sites.demo.pages['/']);
+  assert.equal((await request(server, 'POST', '/v1/report', authHeader)).status, 405);
+  assert.equal((await request(server, 'GET', report, { ...authHeader, origin })).status, 401);
+});
+
+test('failed server report reads return a private generic error and do not log credentials', async () => {
+  const credential = randomBytes(32).toString('base64url');
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...values) => errors.push(values.join(' '));
+  try {
+    const handle = createMapsHandler({
+      sites, token,
+      serverReaders: { [credential]: ['demo'] },
+      store: { add() {}, read: async () => { throw new Error('storage failed: ' + credential); } },
+      now: () => new Date(today)
+    });
+    const response = await handle(new Request('https://maps.example.org' + report, {
+      headers: { authorization: 'Bearer ' + credential }
+    }));
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), { error: 'Request failed' });
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.doesNotMatch(errors.join('\n'), new RegExp(credential));
+  } finally {
+    console.error = originalError;
+  }
 });
