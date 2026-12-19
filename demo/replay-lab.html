@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synthetic animation replay lab</title>
+  <style>
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#10121c;color:#f8f6f0;font:16px/1.5 system-ui,sans-serif}header,main{max-width:980px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid #424554}.badge{color:#a8ffcb;font-size:.85rem}.intro{min-height:72vh;display:grid;align-content:center}.intro h1{font-size:clamp(3rem,8vw,6rem);line-height:.95;margin:.3em 0}.panel{padding:28px;border:1px solid #515466;border-radius:18px;margin:32px 0;background:#1c2030}.pin-wrap{height:155vh}.pin{position:sticky;top:16px;min-height:70vh;display:grid;place-items:center;background:linear-gradient(120deg,#5039a8,#147c78);border-radius:18px;overflow:hidden;transition:background-color .6s ease,filter .6s ease}.pin:hover{filter:saturate(1.2)}.card{max-width:580px;text-align:center;padding:40px}.card h2{font-size:3rem}.beat{color:#afffe5;min-height:2em;transition:opacity .25s ease,transform .35s ease}.row{display:flex;gap:10px;flex-wrap:wrap}button,a.btn{border:0;border-radius:999px;padding:12px 18px;background:#ffcc67;color:#15131b;font-weight:700;cursor:pointer;text-decoration:none}.menu{display:none;gap:16px;padding:16px;background:#f8f6f0;color:#171923;border-radius:12px}.menu.open{display:flex}.formgrid{display:grid;gap:12px;max-width:520px}.formgrid input,.formgrid select,.formgrid textarea{padding:12px;border-radius:8px;border:1px solid #73788b;font:inherit}.rr-block{min-height:68px;padding:20px;border:1px dashed #afffe5;border-radius:8px;color:#a8ffcb}.tools{position:sticky;bottom:10px;z-index:5;display:flex;gap:10px;flex-wrap:wrap;padding:12px;background:#0b0c12e8;border:1px solid #5b5e70;border-radius:12px}.status{min-height:3em;color:#afffe5}.dynamic{font-variant-numeric:tabular-nums}
+  </style>
+</head>
+<body>
+  <header><strong>Field Notes · synthetic portfolio</strong><span class="badge">Invented fixture · no visitor data</span></header>
+  <main>
+    <section class="intro">
+      <p>Disposable replay test</p><h1>Movement<br>with meaning.</h1>
+      <p>Use the control dock to create exactly two reproducible symptoms, then stop and play the recording.</p>
+      <div class="row"><button id="menu-toggle">Open menu</button><a class="btn" href="#estimate">Jump to estimate</a></div>
+      <nav id="menu" class="menu"><a href="#folio">Selected work</a><a href="#estimate">Estimate</a><button id="menu-close">Close menu</button></nav>
+    </section>
+    <section id="folio" class="pin-wrap"><div class="pin"><div class="card"><p>Selected work · pinned scene</p><h2>Three quiet beats</h2><p id="beat" class="beat">Beat 1: arrive</p><p>Scroll smoothly through this synthetic pinned section.</p></div></div></section>
+    <section class="panel"><h2>Changing content</h2><p>The clock below changes once per second.</p><p class="dynamic" id="clock">Synthetic tick 0</p><p class="rr-mask">Synthetic masked copy: SAMPLE-ALPHA-4827</p></section>
+    <section id="estimate" class="panel"><h2>Estimate style form</h2><p>All fields and responses are invented. The form is excluded from capture.</p><div class="rr-block" id="excluded-form"><p>Excluded form · never recorded</p><div class="formgrid"><input placeholder="Fake name"><input placeholder="fake@example.test"><select><option>Choose an invented project</option><option>Studio renovation</option></select><textarea placeholder="Synthetic project notes"></textarea><button id="submit">Continue</button></div></div><p class="status" id="form-status">No submission sent.</p></section>
+    <section class="panel"><h2>Test controls</h2><p>Record only after pressing Start. The experiment stores its event list in this tab's sessionStorage. Nothing is uploaded.</p><div class="tools"><button id="start">Start recording</button><button id="skip">Reproduce skipped beat</button><button id="dead">Reproduce apparently unresponsive control</button><button id="stop">Stop recording</button><button id="play">Play recording</button><button id="clear">Delete local recording</button><span class="status" id="lab-status">Ready · no recording yet.</span></div><p>Skipped beat jumps directly from beat 1 to beat 3. The dead control logs a press but intentionally changes no page state, matching a control that appears to do nothing.</p><pre id="evidence">No event evidence yet.</pre><div id="player"></div></section>
+  </main>
+  <script>
+  (()=>{
+    const KEY='synthetic-replay-lab-v1';let active=false,events=[],startAt=0,beat='Beat 1: arrive',menuOpen=false,tick=0;const $=id=>document.getElementById(id);const say=(id,msg)=>$(id).textContent=msg;
+    function log(type,data={}){if(active)events.push({t:Math.round(performance.now()-startAt),type,...data})}
+    function begin(){events=[{t:0,type:'initial',beat,menuOpen,tick}];active=true;startAt=performance.now();say('lab-status','Recording a synthetic, allow-listed event stream in this tab. Form and masked copy are excluded.');}
+    $('start').onclick=begin;
+    $('skip').onclick=()=>{const before=beat;beat='Beat 3: resolve';$('beat').textContent=beat;$('beat').dataset.skipped='beat-2';log('beat',{from:before,to:beat,missing:'Beat 2: reveal'});say('evidence','Skipped beat: '+JSON.stringify({from:before,to:beat,expected:'Beat 2: reveal',at:Math.round(performance.now()-startAt)}));};
+    $('dead').onclick=()=>{log('apparently-unresponsive-control',{control:'Dead control',activation:'pointer',visibleOutcome:'none'});say('evidence','Apparently unresponsive control: pointer activation recorded; no visible outcome by design.');};
+    $('stop').onclick=()=>{if(active){active=false;sessionStorage.setItem(KEY,JSON.stringify(events));const raw=sessionStorage.getItem(KEY)||'';const dump=JSON.stringify(events);say('lab-status',`Stopped. ${events.length} events; ${new Blob([raw]).size.toLocaleString()} bytes JSON in this tab only.`);say('evidence',`Recorded event types: ${[...new Set(events.map(e=>e.type))].join(', ')}. Form field values present: ${/riley|example\.test|invented notes/i.test(dump)?'yes':'no'}. Masked sample copy present: ${dump.includes('SAMPLE-ALPHA-4827')?'yes':'no'}.`)}else say('lab-status','No active recording.');};
+    $('play').onclick=()=>{const raw=sessionStorage.getItem(KEY);if(!raw){say('lab-status','No saved local recording.');return}const saved=JSON.parse(raw);const box=$('player');box.innerHTML='<div class="panel"><p>Local synthetic playback · timeline time <strong id="play-time">0 ms</strong></p><h3 id="play-beat"></h3><p id="play-menu"></p><p id="play-dynamic"></p><p id="play-event"></p></div>';let i=0;const beatNode=$('play-beat');function next(){if(i>=saved.length)return;const e=saved[i++];$('play-time').textContent=e.t+' ms';if(e.beat)beatNode.textContent=e.beat;if(e.type==='beat'){beatNode.textContent=e.to+' (skipped '+e.missing+')';$('play-event').textContent='Animation beat changed directly; intermediate reveal was not captured.'}if(e.type==='menu')$('play-menu').textContent=e.open?'Menu: open':'Menu: closed';if(e.type==='dynamic')$('play-dynamic').textContent='Dynamic content: '+e.value;if(e.type==='apparently-unresponsive-control')$('play-event').textContent='Dead control: activated; no visible outcome followed.';if(i<saved.length)setTimeout(next,Math.min(1800,Math.max(60,saved[i].t-e.t)));}next();say('lab-status',`Playing ${saved.length} allow-listed events. The player shows the sampled states and event order, not a full page reconstruction.`);};
+    $('clear').onclick=()=>{sessionStorage.removeItem(KEY);events=[];$('player').replaceChildren();say('lab-status','Local recording deleted from this tab.');};
+    $('menu-toggle').onclick=()=>{menuOpen=!menuOpen;$('menu').classList.toggle('open',menuOpen);log('menu',{open:menuOpen})};$('menu-close').onclick=()=>{menuOpen=false;$('menu').classList.remove('open');log('menu',{open:false})};
+    $('submit').onclick=()=>say('form-status','Synthetic form control pressed; no request sent.');
+    setInterval(()=>{$('clock').textContent='Synthetic tick '+(++tick);log('dynamic',{value:tick})},1000);
+  })();
+  </script>
+</body>
+</html>

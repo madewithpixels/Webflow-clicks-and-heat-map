@@ -1,13 +1,24 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** R-020's date-range comparison is built and tested locally, not released. R-019's tracker-side read-only report foundation is also local. R-012's synthetic linked-journey research and runnable mock are complete; real journey collection remains parked. The Boss report view, staging comparison check and physical-device checks remain open.
+**Stage:** R-013's bounded session-replay research and disposable synthetic fixture are built and checked locally; real replay collection remains out of scope. R-020's date-range comparison and R-019's tracker-side read-only report foundation are local, not released. R-012's synthetic linked-journey research is complete; real journey collection remains parked. The Boss report view, staging comparison check and physical-device checks remain open.
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `7ac8e35` on `main`.
+**Reviewed at commit:** `9ceee9e` on `main`.
 **Next action:** Release the local tracker update through the authorised staging process, then check the comparison controls and aggregate download on the private staging report. The Boss Website behaviour view and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 19 December 2026 - Completed bounded session-replay research (#641) - Codex (night shift)
+
+- **Changed (R-013):** Added a disposable synthetic replay fixture with invented portfolio content, smooth scrolling, a sticky pinned scene, CSS animation transitions, menu states, a changing counter and an Estimate-style form. The fixture reproduces a beat jump and a control with no visible outcome. It stores only a small allow-listed event list in the current tab and sends nothing.
+- **Playback evidence:** In Chrome, a 25-event, 1,159-byte synthetic recording replayed the menu state, changing counter, the jump from beat 1 to beat 3 with beat 2 absent, and the dead-control activation with no visible response. A second capture while invented form text was present saved two events (113 bytes); the recorded event list contained no form values or masked sample text. The local Delete control cleared the recording from this tab.
+- **Limits:** The custom recorder does not record the DOM, pixels, styles, scroll coordinates, arbitrary script state or network activity. The file-based CDN build of rrweb did not initialize, so rrweb masking and playback were researched from current official documentation but not executed. The fixture uses CSS stand-ins, not real Lenis or GSAP. No hosted access-control or deletion flow and no trustworthy page-overhead benchmark was tested. The local JSON size is not a service or rrweb size result.
+- **Recommendation:** Existing aggregate page, reach, click, pacing and Estimate counts are simpler for frequency and funnel questions. Replay could help diagnose an individual visual sequence, but keep real collection out of scope until access, retention and deletion controls are separately decided. Clarity documents masking and playback, but does not allow individual recording deletion; its team and external share options need care. rrweb documents capture masking and element blocking, while storage and access controls are the implementer's responsibility. Full findings are in the [research note](docs/r013-session-replay-research.md).
+- **Webflow and audits:** No pages, elements, styles, components, CMS items, custom code or settings changed. No snapshots or publication. The saved-site performance audit found two existing render-blocking scripts: site-head `arrive.min.js` (high) and Estimate-footer `mwp-estimate.min.js` (low); no finding is attributed to this work. The invalid-style audit returned zero findings. Page-settings and accessibility audits were not run because no page changed.
+- **Checked how:** Opened the exact local fixture directly in signed-in Chrome; reproduced and played the two synthetic symptoms; entered only invented values without submitting; checked the local event summary and delete control. Reviewed current official Microsoft Clarity, rrweb, Lenis and GSAP documentation. Repository package inspection confirmed there is no rrweb or Clarity dependency and no dependency was added.
+- **Still open:** A real rrweb record/replay and overhead comparison needs a served disposable origin where its official browser build is reachable. Clarity's playback, masking mode, team access and data deletion were not tested in a service project. These limits do not change the recommendation to keep real replay collection out of scope.
+- **Next useful action:** Use aggregate reports for frequency questions. If a visual diagnosis justifies replay, agree separate access, retention and deletion requirements before building a served test or enabling any service.
 
 ## 19 December 2026 - Prepared isolated visitor-choice prototype (#639) - Codex (night shift)
 

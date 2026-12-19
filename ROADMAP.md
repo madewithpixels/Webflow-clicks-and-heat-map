@@ -190,11 +190,15 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-013 · Decide whether to add session replay
 
-**State:** planned · **Evidence:** none · **Acceptance:** pending
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
 
 **Exit criteria:** Identify what replay would help diagnose on a Webflow site. Compare an off-the-shelf service with a small prototype using synthetic visits. Record what it would take to capture dynamic states and animations reliably, mask sensitive content, control access and delete recordings. Decide whether to change the project scope before collecting real recordings.
 
-**Research:** Use a synthetic run to test whether replay can explain a skipped Folio wall beat or an Estimate control that appears to do nothing. Clarity offers commercial replay with masking controls. An rrweb prototype would record the page structure and changes, then reconstruct them in a player. Verify Lenis, pins and GSAP transitions in playback and block the Estimate form and sensitive text at capture. Keep real visitor replay outside the current scope pending that evidence and a collection decision. [Clarity masking](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking), [rrweb recording and replay](https://github.com/rrweb-io/rrweb/blob/main/docs/recipes/record-and-replay.md)
+**Try:** Open the [local synthetic replay fixture](file:///Users/michaelauty/Work%20on%20MacStudio/Webflow-clicks-and-heat-map/demo/replay-lab.html) in Chrome. Record the skipped beat and apparently unresponsive control, play them back, then try the form exclusion and local delete controls.
+
+**Research:** The synthetic player retained event order and time offsets for a missing beat, an apparently unresponsive control, menu state and changing content. A second capture stored no invented form values or masked sample text. This was a small allow-listed local recorder; it did not load rrweb, Lenis or GSAP, reconstruct the page, or measure recording overhead. Current official Clarity documentation describes masked inputs, playback controls, team roles and retention, but individual recordings cannot be deleted and external share links can be used by anyone who has them. rrweb documents input/text masking and element blocking, while hosted storage, access controls, deletion and retention must be supplied by the implementer. The repository has no replay package installed; a browser CDN attempt did not initialize. See the [full research and evidence](docs/r013-session-replay-research.md).
+
+**Recommendation:** Keep real collection out of scope. Use aggregate reports for frequency and funnel questions; consider a separately approved hosted replay only for a concrete visual diagnosis after access, retention, deletion and capture controls are decided.
 
 ## Checks and decisions for Michael
 
