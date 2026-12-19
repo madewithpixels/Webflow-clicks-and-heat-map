@@ -907,7 +907,7 @@
       }
       const funnel = get('.funnel');
       funnel.hidden = steps.size === 0 && estimateOutcomes.size === 0;
-      const tbody = get('tbody');
+      const tbody = get('.funnel tbody');
       tbody.replaceChildren();
       const order = (script.dataset.estimateSteps || '').split(',');
       const starts = steps.get(order[0])?.reach;

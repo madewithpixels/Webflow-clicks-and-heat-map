@@ -4,10 +4,23 @@
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `acbe500` on `main`.
-**Next action:** After Michael chooses an approved inbox, verify one staging Estimate delivery and its confirmed report count. Restore Wrangler's night-shift sign-in before relying on Wrangler for remote reads or permission checks.
+**Reviewed at commit:** `995f1fd` on `main`.
+**Next action:** Release the local Estimate report fix through the authorised staging update, then repeat the Estimate step-table check and finish the remaining Home/Estimate report checks. Restore Wrangler's night-shift sign-in before relying on Wrangler for remote reads or permission checks.
 
 **Needs Michael:** Choose the inbox for one staging Estimate enquiry through the open Boss question. Restore Wrangler's sign-in in the night-shift environment before a repeat of its remote checks. Physical touch and iPad Air 2 checks still need the devices.
+
+## 19 December 2026 - Continued Home and Estimate report checks (#625) - Codex (night shift)
+
+- **Changed (R-003, R-005, R-007, R-008, R-014):** Fixed the private report's Estimate step table selector. It now fills its own table instead of the component-state click table. Added a regression check proving both tables show their own rows. No Webflow pages or settings changed, and nothing was published.
+- **Controlled Home check:** From the report's refreshed baseline of 14 loads, a fresh opted-in Home visit, manual scroll into Work and keyboard activation of Shepherd Machinery moved the report to 15 loads. Work reach moved from 7/14 to 8/15, and clicks after seeing Work moved from 1/7 to 2/8. This is desktop keyboard evidence; it is not physical touch evidence.
+- **Controlled Estimate check:** The report moved from 16 to 17 measured runs after one opted-in test visit. In the project-type state, Next clicks moved from 3 to 5 after two test advances. In website size, Next moved from 1 to 3 and Back from 1 to 2 after two advances and one backtrack. No enquiry was submitted. The published report's Estimate runs table still had headings but no step rows; the local fix is not released yet.
+- **Report controls:** Refresh kept the selected Home range and showed the current 15-load totals. A 19–19 date range returned six loads; 20–19 showed a date-range validation message; 20–20 showed zero loads and an empty-state message. Home's Tablet, Mobile landscape and Mobile portrait filters showed zero loads and asked for a matching resize at the current desktop width. Estimate Desktop and Mobile landscape filters were inspected; no actual window resize was performed.
+- **Access and pause:** Both private reports unlocked in Chrome and stated that collection was paused in their own tabs. The Estimate report's session expired during the checks; the authorised paired-browser PIN reopened it. Closing the Home overlay returned the page to the site, and reloading returned to the locked report prompt. The report was not left unlocked after that reload.
+- **Webflow audits:** Script audit found two existing render-blocking scripts: `arrive.min.js` in site head (high) and `mwp-estimate.min.js` in Estimate footer (low). Invalid-style audit found zero issues. Page-settings audits found zero issues for Home and Estimate. Accessibility audit found 93 Home findings (one skipped heading level and 92 missing alt texts) and zero Estimate findings. These are saved-site findings, not changes from this session.
+- **Local checks:** `npm test` passed all 65 tests, including the new table-separation regression. `node webflow/build-worker-assets.mjs` and `git diff --check` completed. The built Worker asset was not published.
+- **Still open:** Preview hover itself, Home mouse activation as a separate input, map alignment after a real window resize, Estimate's other layout filters at matching widths, direct D1 count reads, desktop touch emulation and physical-phone/iPad checks. The Estimate backtrack cleared the previous answer; no change was made because the intended answer-retention behaviour is not established here.
+- **Needs Michael:** Nothing blocks the remaining agent-side checks. Physical-device evidence still needs the devices; the approved Estimate recipient remains needed before any real enquiry.
+- **Next useful action:** Release the local report fix through the staging update, then repeat Estimate reaches and advances and confirm the step rows appear. Continue #625 for hover, resize, filters and map alignment; keep physical-device checks separate.
 
 ## 19 December 2026 - Reduced idle work in the private report (#630) - Codex (night shift)
 

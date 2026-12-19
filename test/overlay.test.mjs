@@ -137,7 +137,7 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   assert.equal(get('.views button[data-view="click"]').focused, true);
   assert.equal(get('.views button[data-view="click"]').focusOptions?.preventScroll, true);
   assert.equal(get('.sample').textContent, '10 measured page loads');
-  assert.deepEqual(get('tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 'Final step']);
+  assert.deepEqual(get('.funnel tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 'Final step']);
   assert.equal(mark.style.transform, 'translate(100px,400px)');
   assert.equal(mark.style.width, '480px');
   assert.equal(mark.children[0].style.gridColumn, 2);
@@ -169,7 +169,7 @@ test('overlay refreshes reports and follows zone and control rectangles after sc
   await new Promise(setImmediate);
   assert.equal(requests.length, 3);
   assert.equal(requests[2], requests[1]);
-  assert.deepEqual(get('tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 1]);
+  assert.deepEqual(get('.funnel tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 1]);
 
   responseStatus = 503;
   get('.refresh').listeners.click();
@@ -321,6 +321,23 @@ test('the overlay lists menu jumps without presenting an entry speed or short ex
   assert.deepEqual(jump.children.map(node => node.textContent), [
     'intro text v1 · pointer · navigation jump · 2 page loads'
   ]);
+});
+
+test('Estimate step rows remain separate from component-state click rows', async () => {
+  const rows = [...report,
+    { kind: 'advance', label: 'features', cell: -1, count: 1 },
+    { kind: 'state-click', label: 'menu-open--menu-contact', cell: -1, count: 4 }];
+  const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+
+  get('.state-select').value = 'menu-open';
+  get('.state-select').listeners.change();
+
+  assert.deepEqual(get('.funnel tbody').children[0].children.map(cell => cell.textContent), ['features', 2, 1]);
+  assert.deepEqual(get('.state-rows').children[0].children.map(cell => cell.textContent), ['menu contact', 4]);
 });
 
 test('the overlay shows section reach and allows an inactive component state to be read without drawing its map', async () => {

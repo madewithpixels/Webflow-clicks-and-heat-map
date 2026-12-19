@@ -58,7 +58,7 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 **Covers:** R-001, R-002  
 **Exit criteria:** Publish the staging loader and preview hook to the Webflow subdomain. Verify Work click and preview counts, keyboard or touch activation, map placement on scroll and resize, and one reach and advance per valid Estimate transition. On the current Estimate, Features is the final step and displays the estimate and contact form. Verify ordinary staging visits leave collection off and the report opens with the reader passcode.  
 **Evidence links:** Michael's screenshots and the controlled Chrome checks in [STATUS.md](STATUS.md) cover the [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) and [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps). The [overlay test](test/overlay.test.mjs) checks resize alignment and report refresh.  
-**Progress:** Desktop mouse and keyboard clicks, scroll alignment, opt-in, Estimate backtracking and final-step reach were verified against the hosted reports. D1 confirmed the phone-width Work click in the mobile bucket. A fresh staging visit loaded the deployed Refresh control and Features final-step marker. The unlocked report check for these updates, physical touch, and visual alignment in a published mobile report remain open.
+**Progress:** A fresh opted-in Home visit, manual scroll into Work and keyboard activation increased the visible Home report by one load, one Work reach and one click after seeing Work. Estimate test advances and backtracking produced matching component-state click deltas. The published Estimate step table was blank despite those advances; a local report fix and regression check now separate its table from component-state click rows, but that fix has not been released. Preview hover, real window resize and published map alignment remain open. Earlier desktop mouse and keyboard clicks, opt-in, Estimate backtracking and final-step reach were verified against hosted reports; physical touch and visual alignment in a published mobile report remain open.
 
 **Startup readiness:** Local code now holds a bounded queue for opted-in early Home navigation, preview and scroll-motion activity until the tracker adapter loads, and clears it when collection stops or the report opens. Delayed script and markup fixtures pass; the updated loader and hooks have not been installed on Webflow, so browser verification of the change remains open. [Brief #627 evidence](STATUS.md#19-december-2026---added-bounded-startup-event-queue-627).
 
@@ -86,7 +86,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The private report shows the share of measured page loads that reach each scroll-depth band and see each tagged section. Start with Work. Show how many loads interacted with a named control after seeing its section. Count exposure and that follow-on interaction once per page load for the rate. Keep date and breakpoint filters and show the underlying counts.
 
-**Progress:** A staging test recorded one Work section exposure and one click after exposure. D1 recorded two measured scroll-depth loads from the two opted-in Home visits. An ordinary Work visit and click added nothing. [Deployment evidence](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** The current controlled Home check moved the visible report from 7/14 to 8/15 for Work reach and from 1/7 to 2/8 for clicks after seeing Work. These are report totals; no separate D1 read was available in this session. [Brief #625 evidence](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-006 · Measure how quickly people scroll through animated sections
 
@@ -124,7 +124,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The report shows starts, step reaches and advances, validation failures by approved label, and confirmed enquiry submissions. Count a submission only after the form reports success. Show the counts and drop-off at each step. Verify backtracking, repeated attempts and failed submissions on staging. Keep form values out of collection.
 
-**Progress:** Chrome confirmed the published form has separate success and failure messages. Local tests exercise both outcomes and a retry. A response after turning collection off belongs to the previous collection period and is discarded. The published enquiry check is pending. [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
+**Progress:** The controlled Estimate run added one measured run, two project-type Next clicks, two website-size Next clicks and one website-size Back click to the visible report. The published Estimate runs table still showed no step rows after these advances. A local selector fix and focused regression test keep Estimate rows separate from the state-click table; it has not been released or checked on staging. No enquiry was submitted. [Brief #625 evidence](STATUS.md), [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
 
 **Late markup:** The staging adapter now waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Deterministic tests cover separately delayed markup, repeated startup, delayed tracker load and collection changes; browser verification of the updated loader and hooks remains open. [Startup evidence](STATUS.md#19-december-2026---added-bounded-startup-event-queue-627).
 
@@ -142,7 +142,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The map and named interaction counts distinguish the same control used in different states. Verify clicks on Next at two Estimate steps and on an open menu without merging the results. Keep existing reports readable where older activity has no state label.
 
-**Progress:** The adapter labels Estimate steps and open navigation. The private report keeps an All states view. Deployed D1 totals show one Next click on Step 1 and one on Step 2 in separate states. Separate keyboard and mouse tests on staging each recorded one ordinary Estimate link click and one open-menu click. The unlocked component-state view still needs checking. [Staging and local checks](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** Estimate component-state filters showed project-type Next clicks increasing from 3 to 5 and website-size Next/Back counts increasing from 1/1 to 3/2 in the controlled run. This confirmed the state-click totals, while the separate Estimate step table remained blank and has a local unreleased fix. The Home component-state and scroll reach views are now unlocked and checked. [Brief #625 evidence](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-009 · Spot repeated clicks and controls that fail to respond
 
@@ -208,13 +208,15 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-014 · Unlock the staging reports and check PIN pairing
 
-**State:** planned · **Evidence:** none · **Acceptance:** pending
+**State:** in progress · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Owner:** Michael · **Supports:** R-003, R-005, R-006, R-008
 
 **Try:** In Chrome, open the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps). Unlock it with your saved reader passcode or paired PIN. If you need to pair this browser, use the passcode, choose **Set up PIN**, then close and reopen the tab and use the PIN. Leave the unlocked tab open if you want Codex to compare the report with the stored test counts. The [Estimate report](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) uses the same pairing.
 
 **Exit criteria:** The saved credential unlocks the published report. A paired browser opens it with the PIN after reopening. The visible Work, Estimate and scroll-pacing totals agree with the staging checks.
+
+**Progress:** Both Home and Estimate reports unlocked in Chrome, showed that collection was paused in their tabs, and allowed Refresh and report filters. The paired PIN reopened the Estimate report after its session expired. Home date filters include an empty same-day result; Estimate component-state counts matched controlled advances and backtracking. The direct D1 read, final Estimate step table after release, real window resize and physical-device checks remain open. [Brief #625 evidence](STATUS.md).
 
 ### R-015 · Check touch tracking on real phones
 
