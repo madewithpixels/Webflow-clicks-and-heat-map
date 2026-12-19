@@ -306,3 +306,11 @@ Wrangler deployed from Michael's Terminal. Codex's Cloudflare account connection
 - **Webflow changes:** None. No animation settings were changed or published; no snapshot applies. The test page itself loaded with `perf=high`, but this does not establish whether that was automatic or forced by another control. Tabs opened for the report and test were closed.
 - **Checked how:** Chrome desktop showed the PIN prompt, unlocked report, the 10-load desktop totals, and expanded the Folio and marquee catch groups. The test URL resolved with `perf=high`. No repeated passes, catches, navigation jumps or returns were performed in this session; no controlled collection was added. No Webflow audits or tests were run because no Webflow changes or code edits were made.
 - **Next:** Repeat the recipe with enough controlled observations to distinguish bands and include the intro beat, automatic and forced settings separately. Keep all resulting controlled traffic out of visitor-behaviour claims.
+
+## 19 December 2026 - Resumed staging review for private report usability (#631) - Codex (night shift)
+
+- **Changed:** No code or Webflow content changed. Reopened the authorised staging report in a new Chrome tab, unlocked it, confirmed it displayed 12 measured page loads, and confirmed focus still remained on page content after unlock. Closed only the tab opened for this check.
+- **Could not check:** Chrome's desktop controls rejected the browser zoom shortcut (`keyNotFound("-")`). I could not inspect staging at tablet or phone widths in this pass. The local demo remains unavailable at `127.0.0.1:4173` (connection refused). The prior session's zoom-based samples remain documented above, but its evidence does not replace this session's checks.
+- **Release:** No publish or release. This session's hard limits permit local repo work only and prohibit deploys and remote changes. The previously committed report improvements remain local and awaiting Michael's push.
+- **Webflow audits:** Not rerun because this pass made no Webflow changes. Existing saved-site audit results are recorded in the earlier #631 entry.
+- **Next:** Michael can push the already committed local update; a later authorised session can recheck the published report's focus behaviour and responsive layouts. Do not repeat the completed local implementation or tests unless source changes.
