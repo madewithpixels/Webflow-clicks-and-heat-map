@@ -256,3 +256,15 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view is handled as separate work.
 
 **Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Boss view, signed-in site-access enforcement, deployment and secret setup remain open.
+
+### R-020 · Compare two reporting periods
+
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+
+**Try:** After the tracker update is released to staging, open the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps), select **Compare with**, choose two date ranges, and download the aggregate JSON. Expect the counts, rates, differences and labels to match the selected ranges.
+
+**From:** Michael selected the proposed reporting extension in Brief #632 on 19 December 2026.
+**Exit criteria:** The private report compares two explicit date ranges for one site, page and layout. It shows source counts, denominators, rates and differences for section reach, named interactions and Estimate step progress where valid. Pacing buckets remain distinct from navigation jumps and are compared only for matching beat labels. Historical pacing without performance settings remains labelled separately; performance-setting rows are never treated as unique visitors. A downloadable aggregate JSON export contains the selected filters, measurement labels, beat labels and generation time, with no credentials, visitor identifiers or form data. Deterministic tests cover empty periods, zero denominators, mismatched beat labels and historical data.
+
+**Progress:** Comparison calculations and controls are connected to the private overlay. This session's Worker asset build includes the module, but no staging deployment or Webflow change was made.
+**Evidence links:** [Comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commit `84bdfc0`. `npm test` passed 54 tests. Published staging comparison remains unchecked.
