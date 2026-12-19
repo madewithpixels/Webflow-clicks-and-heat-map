@@ -2,12 +2,20 @@
 
 **Stage:** R-019's tracker-side read-only report foundation is built and tested locally, not deployed. R-012's synthetic linked-journey research and runnable mock are complete; real journey collection remains parked. The Boss report view, private madewithpixels report and physical-device checks remain open.
 
-**Last updated:** 19 December 2026 - Codex
+**Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `d42541c` on `main`.
+**Reviewed at commit:** `b8a32d7` on `main`.
 **Next action:** Build the Boss Website behaviour view against the new [read-only report contract](README.md#read-only-server-reporting-api) under R-019. Release and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 19 December 2026 - Made catch evidence counts clear in the private report (#622) - Codex (night shift)
+
+- **Changed (R-006, R-018):** Catch rows show the median pre-catch speed only alongside the number of measured speeds and the total observed passes. With no measured speed, the report says it is unavailable and shows zero measured; it never substitutes zero as the speed. Completed and interrupted passes are explicit, and the quick-return denominator is their combined total. Normal, catch and navigation groups and their existing settings, input and layout groupings remain separate. The demo now includes sparse measured catch data, an interrupted pass and a navigation-only row.
+- **Checked how:** `npm test` passed all 48 tests. The summariser tests check measured-speed counts, missing measurements and completed-plus-interrupted denominators. Overlay tests check the displayed wording for sparse and zero-measurement catches, returns and navigation-only rows. `git diff --check` passed. No collection fields were added.
+- **Still open:** This is local report evidence only. The private report was not opened in a browser, and nothing was published or used to establish a staging baseline. Historical reports remain covered by the passing local summariser and Worker tests.
+- **Needs Michael:** Nothing blocks this brief. Existing private-report and physical-device checks remain separate.
+- **Next useful action:** Review the built report when the local change is in use; verify published counts only in an authorised staging session.
 
 ## 19 December 2026 - Preserved unfinished scroll report work for recovery - Codex
 
