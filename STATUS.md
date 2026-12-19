@@ -2,12 +2,25 @@
 
 **Stage:** R-013's bounded session-replay research and disposable synthetic fixture are built and checked locally; real replay collection remains out of scope. R-020's date-range comparison and R-019's tracker-side read-only report foundation are local, not released. R-012's synthetic linked-journey research is complete; real journey collection remains parked. The Boss report view, staging comparison check and physical-device checks remain open.
 
-**Last updated:** 19 December 2026 - Codex (queue review)
+**Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `4fcdd07` on `main`.
-**Next action:** Complete the startup checks for delayed tracker loading and early website interactions, then release the local adapter update only through an authorised staging process and verify it in Chrome.
+**Reviewed at commit:** `88abcf1` on `main`.
+**Next action:** After Michael chooses an approved inbox, verify one staging Estimate delivery and its confirmed report count. Restore Wrangler's night-shift sign-in before relying on Wrangler for remote reads or permission checks.
 
-**Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+**Needs Michael:** Choose the inbox for one staging Estimate enquiry through the open Boss question. Restore Wrangler's sign-in in the night-shift environment before a repeat of its remote checks. Physical touch and iPad Air 2 checks still need the devices.
+
+## 19 December 2026 - Checked staging prerequisites (#602) - Codex (night shift)
+
+- **Chrome and Webflow — Ready:** Chrome opened the published Home page and Estimate at step 1 of 6 on `https://madewithpixels-dev.webflow.io/` and `https://madewithpixels-dev.webflow.io/estimate`. Webflow MCP read site `madewithpixels` (the staging short name `madewithpixels-dev`), its site-level head and footer code, and the Home and Estimate page code. In the signed-in Designer, the staging `.webflow.io` destination was selected and the publish button was available. I did not click it; nothing was published or changed.
+- **Cloudflare read access — Ready through Cloudflare MCP:** The account API listed Worker `mwp-interaction-maps` and its seven deployments; the active version shown was `21cadd06-6251-409e-b0b3-7eb1ef16798c`. D1 read access listed the existing `mwp-interaction-maps` tables: `batch_receipts`, `d1_migrations`, `reader_devices` and `totals`.
+- **Wrangler — Needs Michael:** Wrangler's saved sign-in had expired, so Wrangler itself could not authenticate or perform its own remote reads. Restore Wrangler's sign-in in the night-shift environment, then repeat its Worker and D1 read checks.
+- **Deployment dry run — Ready:** `wrangler deploy --dry-run` rebuilt the Worker assets, reported the `DB` D1 binding and exited at `--dry-run`; it did not deploy. Wrangler printed a sandbox log-file permission warning for its normal log path, but the dry run completed successfully.
+- **Deploy permission — Couldn't verify:** The dry run does not test publish permission. I did not deploy, so permission to deploy could not be confirmed.
+- **Private reports — Ready:** With the authorised report unlock in Chrome, the Home report showed 12 measured page loads (13–19 December, Desktop). The Estimate report showed 13 runs and that the first step opened in all 13. Both reports opened; no PIN pairing action was needed. The form remained at step 1 and was not submitted.
+- **Estimate delivery — Needs Michael:** No approved test inbox is recorded in the project notes. I added a Boss question asking Michael to choose the inbox for exactly one staging enquiry. The form remains unsubmitted until he chooses.
+- **Webflow audits:** The saved-code performance audit found two existing render-blocking scripts: site-head `arrive.min.js` (high) and Estimate-footer `mwp-estimate.min.js` (low). The saved-style audit returned zero findings. These are existing findings, not changes made here, and the audit does not measure page speed. I did not run page-settings or accessibility audits because I changed no page.
+- **Evidence and limits:** Chrome accessibility text showed the page titles, Estimate step, report counts and publish destination. Webflow MCP returned the matching site, page and custom-code data. Cloudflare MCP returned the Worker deployments and D1 table list. The workspace's member-list API requires Enterprise, so it could not independently return member roles; the signed-in Designer publish panel showed the staging destination available. No Webflow changes, snapshots or publish occurred.
+- **Next:** You: choose the inbox in the open Boss question so the next authorised run can send and verify exactly one staging enquiry. Wrangler's sign-in must also be restored before a later Wrangler remote-read or permission check.
 
 ## 19 December 2026 - Reviewed Night Shift queue progress and parked work - Codex
 
