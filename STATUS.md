@@ -1,6 +1,6 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** R-019's tracker-side read-only report foundation is built and tested locally, not deployed. The Boss report view, private madewithpixels report and physical-device checks remain open.
+**Stage:** R-019's tracker-side read-only report foundation is built and tested locally, not deployed. R-012's synthetic linked-journey research and runnable mock are complete; real journey collection remains parked. The Boss report view, private madewithpixels report and physical-device checks remain open.
 
 **Last updated:** 19 December 2026 - Codex
 
@@ -8,6 +8,18 @@
 **Next action:** Build the Boss Website behaviour view against the new [read-only report contract](README.md#read-only-server-reporting-api) under R-019. Release and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 19 December 2026 - Completed linked-journey research and synthetic demo - Codex (night shift)
+
+- **Changed (R-012):** Added a separate synthetic page for Work → Estimate → confirmed enquiry and documented what page totals can and cannot establish. The recommendation is to narrow any future measure to one tab-level completion count and keep real collection parked until visitor choice and retention are decided.
+- **Browser storage and upload contract:** The prototype stores only Work/Estimate flags, start time, one-completion state and a withdrawal flag in tab storage, with a fixed 30-minute expiry. Its mock upload display shows only the fixed event label and count; it sends no network request. A real implementation would need a short-lived upload receipt for safe retries, and an explicit retention decision for daily totals.
+- **Checked how:** Opened the synthetic file directly in signed-in Chrome. Work → Estimate → fake confirmation showed one completion; backtracking and a second confirmation left the count at one. Direct Estimate entry and an expired marker produced no completion. Withdrawal cleared the marker and blocked further demo events. Opening Estimate in a new tab showed no inherited marker.
+- **Runnable route:** With the demo server available, `/journey-demo` is served only in demo mode. `npm run demo` could not bind `127.0.0.1:4173` in this sandbox (`EPERM`); Chrome verified the same page directly from `demo/journey.html` instead. No tests were run.
+- **Webflow audits:** Read-only staging performance audit returned two existing render-blocking scripts: `arrive.min.js` in site head (high) and `mwp-estimate.min.js` on Estimate (low). Invalid saved-style audit returned zero findings. No page-settings or accessibility audit was run because no Webflow page changed. Findings are audit results, not speed or accessibility verification.
+- **Webflow changes:** None. No snapshots, publish, or tracker changes. The five pre-existing edits in `demo/seed.mjs`, `public/maps.js`, `public/pace.js`, `test/overlay.test.mjs` and `test/pace.test.mjs` remain untouched.
+- **Still open:** Michael's product decision on visitor choice and retention is needed before any real journey collection. The fake upload display is not backend or staging evidence. This does not establish people-level journeys; shared devices and multiple tabs remain ambiguous.
+- **Needs Michael:** Nothing blocks this research brief. Any real implementation needs a separate approved scope, visitor-choice decision and retention decision.
+- **Next useful action:** Keep this as research. If the conversion question is important enough to collect, open a separate implementation brief after deciding the visitor choice and retention period.
 
 ## 19 December 2026 - Prepared larger Night Shift proposals - Codex
 

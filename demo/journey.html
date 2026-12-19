@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Linked journey research | Synthetic demo</title>
+  <link rel="stylesheet" href="journey.css">
+  <script defer src="journey.js"></script>
+</head>
+<body>
+  <header><a href="/">Interaction maps demo</a><span>Synthetic only · no tracker</span></header>
+  <main>
+    <p class="eyebrow">R-012 research · disposable page</p>
+    <h1>Can one tab connect Work to an enquiry?</h1>
+    <p class="lede">This page models the proposed sequence. It uses made-up totals and fake events. It does not load the heatmap tracker or send anything over the network.</p>
+
+    <section class="card aggregate">
+      <h2>What page totals can already say</h2>
+      <p>In this invented period, 100 measured Work page loads, 40 measured Estimate page loads and 8 confirmed enquiries were counted.</p>
+      <p class="big">100 → 40 → 8</p>
+      <p>Those totals do not tell us whether the same visits made all three steps, whether Work came first, or whether a confirmation followed a direct Estimate visit.</p>
+    </section>
+
+    <section class="card controls">
+      <h2>Try a short-lived, tab-only link</h2>
+      <p id="page-label" aria-live="polite"></p>
+      <div class="actions">
+        <button id="work">Visit Work</button>
+        <button id="estimate">Go to Estimate</button>
+        <button id="confirm">Confirm a fake enquiry</button>
+        <button id="backtrack">Backtrack to Work</button>
+        <button id="new-tab">Open Estimate in a new tab</button>
+        <button id="reload">Reload this page</button>
+        <button id="expire">Expire this tab's link</button>
+        <button id="withdraw">Withdraw collection</button>
+        <button id="reset">Reset demo tab</button>
+      </div>
+      <p id="state" class="state" aria-live="polite"></p>
+      <h3>Mock upload received by this page</h3>
+      <p id="uploads" aria-live="polite">No fake completion uploaded.</p>
+      <p class="note">The displayed completion total exists only in this page's memory. Refresh clears it. The tab marker below is the only browser storage this prototype uses.</p>
+    </section>
+
+    <section class="card inventory">
+      <h2>Prototype data inventory</h2>
+      <ul>
+        <li><strong>Browser tab storage:</strong> seen-Work and entered-Estimate flags; a creation time; whether this tab already sent its one completion; and a withdrawal flag. Set to expire after 30 minutes of elapsed time.</li>
+        <li><strong>Mock upload:</strong> only the fixed journey label and the number <code>1</code>. No tab marker, timestamps, URL, page history, form value, or personal identifier. The real design would also need a short-lived upload receipt to safely retry a lost response.</li>
+        <li><strong>Meaning:</strong> one count means this tab observed Work, then Estimate, then the fake confirmation before expiry. It does not mean one person or one unique enquiry.</li>
+        <li><strong>Expiry and withdrawal:</strong> expiry prevents later matching and clears the marker when checked; withdrawal clears it immediately and blocks further demo uploads in that tab.</li>
+      </ul>
+    </section>
+  </main>
+  <script>/* Synthetic fixture only. */</script>
+</body>
+</html>

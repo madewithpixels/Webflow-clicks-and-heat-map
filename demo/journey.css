@@ -1,0 +1,21 @@
+:root { color-scheme: dark; background: #141815; color: #f1f4e8; font: 16px/1.55 system-ui, sans-serif; --accent: #d0ef83; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { display: flex; justify-content: space-between; gap: 18px; padding: 18px max(5vw, 20px); border-bottom: 1px solid #41483c; }
+header a { color: var(--accent); font-weight: 750; }
+header span, .lede, .note { color: #cbd2c4; }
+main { width: min(90vw, 940px); margin: auto; padding: 48px 0 80px; }
+.eyebrow { color: var(--accent); font: 700 .78rem/1.5 ui-monospace, monospace; letter-spacing: .09em; text-transform: uppercase; }
+h1 { font-size: clamp(2.5rem, 8vw, 5.8rem); line-height: .96; letter-spacing: -.07em; margin: 12px 0 20px; }
+h2 { margin: 0 0 10px; font-size: 1.35rem; }
+h3 { margin: 25px 0 7px; }
+.card { padding: clamp(20px, 4vw, 34px); margin-top: 22px; border: 1px solid #495544; border-radius: 12px; background: #222a22; }
+.big { color: var(--accent); font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 800; letter-spacing: -.05em; margin: 8px 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0; }
+button { background: #292f28; border: 1px solid #65705f; color: inherit; border-radius: 6px; padding: 9px 13px; font: inherit; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.state { min-height: 3em; color: var(--accent); }
+.note { font-size: .9rem; }
+li { margin: 9px 0; }
+code { color: var(--accent); }

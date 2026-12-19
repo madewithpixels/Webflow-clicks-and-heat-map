@@ -12,7 +12,10 @@ const FILES = new Map([
   ['/webflow/staging.js', ['webflow/staging.js', 'text/javascript']],
   ['/', ['demo/index.html', 'text/html']],
   ['/demo.css', ['demo/demo.css', 'text/css']],
-  ['/demo.js', ['demo/demo.js', 'text/javascript']]
+  ['/demo.js', ['demo/demo.js', 'text/javascript']],
+  ['/journey-demo', ['demo/journey.html', 'text/html']],
+  ['/journey-demo.css', ['demo/journey.css', 'text/css']],
+  ['/journey-demo.js', ['demo/journey.js', 'text/javascript']]
 ]);
 
 function dailyStore(file) {

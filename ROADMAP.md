@@ -23,7 +23,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 
 ### Optional research
 
-Cross-page journeys (R-012) and session replay (R-013) remain research. Neither is an approved build or required for the current aggregate reports. Each needs a concrete use case and a separate decision on data collection, visitor choice and retention.
+Cross-page journey research (R-012) is complete. Recommendation: narrow any future measure to one tab-level Work → Estimate → confirmed enquiry count, then keep real collection parked until visitor choice and retention are separately decided. Session replay (R-013) remains research. Neither feature is required for the current aggregate reports.
 
 ### Recommended order
 
@@ -171,11 +171,17 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-012 · Decide whether to measure journeys across pages
 
-**State:** planned · **Evidence:** none · **Acceptance:** pending
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
 
 **Exit criteria:** Identify a concrete question that the existing page and Estimate reports cannot answer, such as how many visits go from a project page to a submitted enquiry. Compare what can be measured with aggregate page counts against the data needed to link the steps. Record a decision on collection, visitor choice and retention before implementing linked journeys.
 
 **Research:** Start with one named journey such as Work → Estimate → confirmed enquiry. Aggregate page counts can show how many people reach Estimate and where they drop out once there. To count the specific sequence, an approved short-lived flag in browser tab storage could carry the previous step across pages on the same origin and upload only aggregate completions. General path reports would need a separate data model. [Browser tab storage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
+
+**Try:** Open the local synthetic journey page in Chrome at `file:///Users/michaelauty/Work%20on%20MacStudio/Webflow-clicks-and-heat-map/demo/journey.html`. Try Work → Estimate → fake confirmation, then backtracking, direct Estimate, expiry and withdrawal; the page shows one eligible mock completion and no network upload.
+
+**Evidence:** [Research and data contract](docs/r012-linked-journeys.md); synthetic page checked in Chrome on 19 December 2026. No staging or live collection was added.
+
+**Recommendation:** Narrow the future measure to one tab-level completion count, but leave real collection parked pending a separate visitor-choice and retention decision. See [research findings](docs/r012-linked-journeys.md).
 
 ### R-013 · Decide whether to add session replay
 
