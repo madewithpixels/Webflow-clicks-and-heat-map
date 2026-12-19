@@ -4,10 +4,19 @@
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `9ceee9e` on `main`.
-**Next action:** Release the local tracker update through the authorised staging process, then check the comparison controls and aggregate download on the private staging report. The Boss Website behaviour view and secret setup remain separate.
+**Reviewed at commit:** `4fcdd07` on `main`.
+**Next action:** Complete the startup checks for delayed tracker loading and early website interactions, then release the local adapter update only through an authorised staging process and verify it in Chrome.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
+
+## 19 December 2026 - Added bounded Estimate startup readiness (#642, #623, #627) - Codex (night shift)
+
+- **Changed (R-003, R-007):** The staging adapter now waits up to ten seconds for Estimate's root, progress marker and stage list when they arrive late. It attaches once, marks the root against duplicate initialisation, and disconnects the startup observer after attachment or timeout. Existing progress, backtracking and enquiry handling are retained. The collector and website loader were not changed; the loader already waits for the tracker script's load event before adding the adapter.
+- **Checked locally:** `npm test` passed all 60 tests. New deterministic checks cover the root, progress marker and stages appearing separately, repeated observer notifications, bounded cleanup when markup is absent, and repeated adapter startup. `node webflow/build-worker-assets.mjs` completed and its copied adapter matched `webflow/staging.js`; `git diff --check` passed. The work is local in commit `4fcdd07` on `main` and is not pushed or released.
+- **Browser evidence:** In Chrome, `https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test` loaded and showed Step 1 of 6. I did not advance the form or submit it. This is a check of the current published page, not the new local adapter. The local server could not run: `npm start` requires an unset test reader token, and `npm run demo` was denied binding `127.0.0.1:4173` with `EPERM`.
+- **Startup coverage still open:** I have not completed a browser check of the changed adapter, a delayed tracker script, or a website interaction before the tracker becomes ready. No early-event buffer was added: the tracker does not expose a collection-period-safe queue for the site hooks, and retaining activity across a collection change would risk counting it in the wrong period. The current Home preview and navigation hooks still use optional calls, so an event sent before tracker readiness is not replayed. No Estimate changes were made in the separate MWP website project.
+- **Webflow and audits:** No Webflow pages, elements, styles, components, CMS items, settings or custom code changed, so no snapshots or page-settings/accessibility audits were needed. The saved-site performance audit returned two existing render-blocking scripts: site-head `arrive.min.js` (high) and Estimate-footer `mwp-estimate.min.js` (low). The invalid-style audit returned zero findings. These are saved-site checks, not measurements of page speed.
+- **Next useful action:** Finish the delayed-script and early-interaction checks using a runnable local fixture; then prepare the staging release and verify the adapter after it is authorised. Do not describe the published Estimate browser check as evidence for the local code.
 
 ## 19 December 2026 - Completed bounded session-replay research (#641) - Codex (night shift)
 

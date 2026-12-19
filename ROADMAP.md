@@ -124,6 +124,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Progress:** Chrome confirmed the published form has separate success and failure messages. Local tests exercise both outcomes and a retry. A response after turning collection off belongs to the previous collection period and is discarded. The published enquiry check is pending. [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
 
+**Late markup:** The staging adapter now waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Deterministic tests cover separately delayed markup and repeated startup; the browser and published-release checks remain open. [Startup evidence](STATUS.md#19-december-2026---added-bounded-estimate-startup-readiness-642-623-627).
+
 **2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
 
 **Staging and isolated hosted QA:** Chrome verified all six steps, one advance per completed step after a backtrack, and blank enquiry validation on Webflow staging. The separate hosted form verified a failed response and a confirmed retry. The published form delivery check awaits an agreed recipient (R-017). [QA evidence](QA.md).
