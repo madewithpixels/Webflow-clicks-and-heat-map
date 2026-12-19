@@ -4,7 +4,7 @@
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `88abcf1` on `main`.
+**Reviewed at commit:** `28d7739` on `main`.
 **Next action:** After Michael chooses an approved inbox, verify one staging Estimate delivery and its confirmed report count. Restore Wrangler's night-shift sign-in before relying on Wrangler for remote reads or permission checks.
 
 **Needs Michael:** Choose the inbox for one staging Estimate enquiry through the open Boss question. Restore Wrangler's sign-in in the night-shift environment before a repeat of its remote checks. Physical touch and iPad Air 2 checks still need the devices.
