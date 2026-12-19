@@ -9,6 +9,14 @@
 
 **Needs Michael:** Choose the inbox for one staging Estimate enquiry through the open Boss question. Restore Wrangler's sign-in in the night-shift environment before a repeat of its remote checks. Physical touch and iPad Air 2 checks still need the devices.
 
+## 19 December 2026 - Continued published report checks (#625) - Codex (night shift)
+
+- **Home report:** The authorised private report reopened in Chrome and stated that collection was paused in that tab. It showed 15 measured page loads, Work reach 8/15 and clicks after seeing Work 2/8. Refresh retained the 13–19 December range and those totals. Selecting Hover changed the map view; this did not test pointer preview behaviour.
+- **Estimate report:** Direct navigation to `https://madewithpixels-dev.webflow.io/estimate?mwp-maps` was redirected to the opted-in test page URL `https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test&perf=high`. It showed Estimate step 1, not the private report. The step-table fix therefore remains unverified on the published report. No Estimate interaction or enquiry was made in this run.
+- **Saved Webflow audits:** Invalid styles: zero findings. Home and Estimate page settings: zero findings each. Accessibility: Home 93 findings (one skipped heading level, 92 missing alt text); Estimate zero. Performance: two existing render-blocking scripts, site-head `arrive.min.js` (high) and Estimate-footer `mwp-estimate.min.js` (low). These audits read saved site data; they do not establish published behaviour or measured load speed.
+- **Still open:** The requested Home report controls, hover preview, mouse activation, real resize/alignment and Estimate report filters/table were not all covered in this follow-up. Prior checks remain recorded above. No Webflow content changed, so no snapshot was created. No publication, worker deployment, physical-device test or enquiry submission occurred.
+- **Next:** Resume after Michael authorises/releases the pending staging update. Retry the exact Estimate report URL, and continue the uncompleted hover, resize, filter and alignment checks. Keep stored-count evidence distinct from visible report evidence; this session had no direct stored-count read.
+
 ## 19 December 2026 - Continued Home and Estimate report checks (#625) - Codex (night shift)
 
 - **Changed (R-003, R-005, R-007, R-008, R-014):** Fixed the private report's Estimate step table selector. It now fills its own table instead of the component-state click table. Added a regression check proving both tables show their own rows. No Webflow pages or settings changed, and nothing was published.
