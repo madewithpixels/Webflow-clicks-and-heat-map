@@ -41,6 +41,8 @@ Add the script before the closing body tag, or to **Page settings → Custom cod
 
 Use the [isolated hosted QA fixture](QA.md#re-run-the-isolated-fixture) to check installation, feedback and separate reader access before installing on a client site.
 
+For a complete reusable package, including a realistic example, site-specific configuration, upgrades and removal, follow the [installation guide](INSTALLATION.md). The [local demo](demo/index.html) is the generic attributes example. The two isolated HTTPS origins in the [QA record](QA.md#isolated-hosted-checks) demonstrate separate hosted reports using the same collector; that fixture also uses a QA-specific adapter.
+
 ### Event hooks
 
 ```js

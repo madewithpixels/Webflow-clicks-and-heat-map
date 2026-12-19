@@ -165,7 +165,9 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** Install the same collector and private report on a second Webflow or static site using site configuration and page attributes. Verify site-specific collection settings and that a reader for one site cannot access the other's report.
 
-**Progress:** Two static QA origins used the same collector and private report with separate site settings and passcodes. Each displayed its own totals. Cross-site passcodes and PIN sessions were rejected. The QA Worker and database are separate from madewithpixels staging. [QA evidence](QA.md#isolated-hosted-checks), [install guide](README.md#install-on-a-static-site-or-webflow).
+**Progress:** Two static QA origins used the same collector and private report with separate site settings and passcodes. Each displayed its own totals. Cross-site passcodes and PIN sessions were rejected. The QA Worker and database are separate from madewithpixels staging. The reusable [installation package](INSTALLATION.md) documents generic configuration and attributes, site-specific reader access, layout label versioning, upgrades and removal. The existing responsive [demo](demo/index.html) is the working example. [Hosted QA evidence](QA.md#isolated-hosted-checks).
+
+**Try:** Read the [installation package](INSTALLATION.md) and open the linked [local demo](demo/index.html). The guide covers setup, site-specific reports, label versions, upgrades and removal; the hosted QA record shows the isolated reports.
 
 ## Further research
 

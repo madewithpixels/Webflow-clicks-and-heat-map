@@ -4,7 +4,7 @@
 
 **Last updated:** 19 December 2026 - Codex (night shift)
 
-**Reviewed at commit:** `0877d7d` on `main`.
+**Reviewed at commit:** `d963693` on `main`.
 **Next action:** Release the local tracker update through the authorised staging process, then check the comparison controls and aggregate download on the private staging report. The Boss Website behaviour view and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
@@ -325,3 +325,25 @@ Wrangler deployed from Michael's Terminal. Codex's Cloudflare account connection
 - **Release:** No publish or release. This session's hard limits permit local repo work only and prohibit deploys and remote changes. The previously committed report improvements remain local and awaiting Michael's push.
 - **Webflow audits:** Not rerun because this pass made no Webflow changes. Existing saved-site audit results are recorded in the earlier #631 entry.
 - **Next:** Michael can push the already committed local update; a later authorised session can recheck the published report's focus behaviour and responsive layouts. Do not repeat the completed local implementation or tests unless source changes.
+
+## 19 December 2026 - Completed the reusable installation package (#637) - Codex (night shift)
+
+- **Changed (R-011):** Added a reusable guide for installing the shared collector through site configuration and documented page attributes. It explains per-site collection and reader access, how to keep MWP-specific selectors and hooks separate, how to version zones and scroll beats, and how to upgrade or remove an install. The existing responsive demo exercises the generic attributes; the hosted QA pair supplies the two-origin separation example and uses a QA-specific adapter for its simulated Estimate behaviour.
+- **Earlier hosted evidence:** The 3 December QA run used the same collector on both authorised fixture origins. Each report showed its own test click and distinct fixed-answer feedback. Cross-site passcodes, a reader from the wrong origin and PIN sessions were rejected. This session did not add hosted test traffic or change the hosted services.
+- **Current staging read check:** The named MWP staging Home rendered, and its navigation opened. Estimate loaded at step 1 of 6. The maps overlay then asked for a PIN; following the Chrome instruction, I treated that as a locked report and did not continue. This session made no Webflow edits, published nothing and created no snapshots. MWP behaviour beyond those page-load and menu checks was not tested tonight.
+- **Webflow audits:** The saved-site performance audit returned two existing synchronous scripts: site-head `arrive.min.js` (high) and Estimate footer `mwp-estimate.min.js` (low). The saved-style audit returned zero findings. No page settings or accessibility audit was run because no page was changed. These script findings are not load-time measurements.
+- **Local checks:** `npm test` passed all 54 tests; `git diff --check` passed. The tests include per-site report access, aggregate collection, fixed-answer feedback, page policy and Worker storage. These checks do not re-run the hosted isolation trial.
+- **Still open:** The private MWP report could not be checked because it showed a PIN prompt. Real collection on any client site remains outside this authorised brief. The local browser demo was not started in Chrome; its earlier recorded port bind failure remains the reason.
+- **Needs Michael:** Nothing blocks the completed reusable package. The private report review remains a separate staging check.
+- **Next useful action:** Review the install guide and reusable example, then use the isolated QA sites for any further hosted trial. Do not install on an existing client site without explicit authorisation.
+- **Handoff:** For Codex's next session, read this entry and `INSTALLATION.md` first. The guide and links describe the completed R-011 package. Do not change Webflow or hosted services under this session's local-only limits. The branch is `main`; the pre-existing #634 status entry was retained.
+
+## 19 December 2026 - Rechecked local browser QA prerequisites (#634) - Codex (night shift)
+
+- **Changed:** No implementation or Webflow content. The branch was clean before this check. Brief #634 is taken and remains in progress.
+- **Local tests:** `npm test` passed all 54 tests. This confirms the existing collector, report, staging adapter, server and Worker fixture checks; it does not count as a browser-suite run.
+- **Browser blocker:** `npm run demo` exits before serving the seeded app with `listen EPERM` on `127.0.0.1:4173`. Chrome still shows connection refused. The installed dependencies include no Playwright or Puppeteer package, and no Chrome executable is available to a local runner. No dependencies were installed.
+- **Existing isolated evidence:** [QA.md](QA.md) documents previous disposable QA-site checks for refresh, date/layout filters, map alignment after scroll and resize, response pacing, no-response failure, feedback, component state and Estimate failed-then-confirmed outcomes. That is prior hosted evidence, not a newly run automated browser suite for this brief.
+- **Webflow:** No Webflow changes or audits; this brief needs no site edits. No snapshots or publish.
+- **Still open:** Build and run the repeatable browser suite against the isolated local backend, including collection off, named/component clicks, scroll reach and pacing, fixed-answer feedback, repeated clicks, slow/absent responses, Estimate validation/failure/retry, report refresh/filters/map alignment, delayed startup, resize and backtracking. Document the hosted QA procedure where access is authorised. Keep all QA data disposable and avoid real enquiry delivery.
+- **Next:** Resume once the local demo can bind a port and an installed browser automation runtime is available under the repo's no-install constraint, or when a permitted browser runner is provided. Do not repeat the passing `npm test` baseline unless source changes.
