@@ -87,6 +87,7 @@ export function createMapsServer({ sites, token, readerPasscodes, serverReaders,
           'X-Content-Type-Options': 'nosniff'
         });
         if (route === '/maps.js') res.write(readFileSync(new URL('public/pace.js', import.meta.url)));
+        if (route === '/maps.js') res.write(readFileSync(new URL('public/compare.js', import.meta.url)));
         return res.end(readFileSync(new URL(path, import.meta.url)));
       }
       const response = await handle({

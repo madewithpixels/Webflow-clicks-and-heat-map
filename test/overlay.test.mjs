@@ -5,6 +5,7 @@ import test from 'node:test';
 
 const client = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8');
 const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
+const compare = readFileSync(new URL('../public/compare.js', import.meta.url), 'utf8');
 const report = [
   { kind: 'sample', label: '', cell: -1, count: 10 },
   { kind: 'click', label: 'folio', cell: 17, count: 3 },
@@ -21,6 +22,7 @@ class Node {
   isConnected = true;
   append(node) { node.parent = this; this.children.push(node); }
   remove() { this.parent.children = this.parent.children.filter(node => node !== this); }
+  click() { this.clicked = true; }
   focus(options) { this.focused = true; this.focusOptions = options; }
   replaceChildren() { this.children = []; }
   createTHead() { const head = new Node(); this.append(head); return head; }
@@ -63,14 +65,17 @@ function setupOverlay(fetch, saved = new Map()) {
     querySelector: selector => selector === '[data-heatmap-final-step]' ? { getAttribute: () => 'features' } : null,
     querySelectorAll: selector => selector === '[data-track]' ? [button] : [zone],
     createElement: () => Object.assign(new Node(), {
-      attachShadow: () => Object.assign(new Node(), { querySelector: get })
+      attachShadow: () => Object.assign(new Node(), {
+        querySelector: get,
+        querySelectorAll: selector => selector === '.compare-date' ? [new Node(), new Node()] : []
+      })
     })
   };
   const window = {
     addEventListener(name, callback) { if (name === 'resize') resizeHandlers.push(callback); },
     removeEventListener() {}
   };
-  runInNewContext(pacing + client, {
+  runInNewContext(pacing + compare + client, {
     window, document, Element: Node, HTMLElement: Node, location: new URL('https://example.org/'),
     URL, URLSearchParams, AbortController, sessionStorage: { getItem() {}, setItem() {} },
     localStorage: { getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value) },
@@ -185,6 +190,35 @@ test('a slower earlier report cannot replace the result for the latest filters',
 
   assert.equal(get('.sample').textContent, '22 measured page loads');
   assert.equal(get('.from').value, '2026-12-18');
+});
+
+test('comparison controls request both explicit ranges and show counts with percentage-point differences', async () => {
+  const requests = [];
+  const { get, open } = setupOverlay(async url => {
+    requests.push(url);
+    const range = new URL(url).searchParams;
+    const newer = range.get('from') === get('.from').value;
+    const rows = [
+      { kind: 'sample', label: '', cell: -1, count: 4 },
+      { kind: 'section-sample', label: 'folio', cell: -1, count: 4 },
+      { kind: 'section-seen', label: 'folio', cell: -1, count: newer ? 2 : 3 }
+    ];
+    return { ok: true, json: async () => ({ rows }) };
+  });
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  get('.compare-enabled').checked = true;
+  get('.compare-enabled').listeners.change();
+  await new Promise(setImmediate);
+  assert.equal(requests.length, 3);
+  assert.equal(new URL(requests[1]).searchParams.get('from'), get('.from').value);
+  assert.equal(new URL(requests[2]).searchParams.get('from'), get('.compare-from').value);
+  assert.equal(get('.comparison').hidden, false);
+  assert.deepEqual(get('.compare-rate-rows').children[0].children.map(cell => cell.textContent), [
+    'Section reach · folio', '2 / 4 (50%)', '3 / 4 (75%)', '+25.0 percentage points'
+  ]);
 });
 
 test('narrow report tables wrap long labels and group large counts', async () => {

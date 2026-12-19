@@ -610,6 +610,8 @@
         .keypad button {min-height:44px}
         .pin-actions {display:flex;flex-wrap:wrap;gap:8px}
         label {display:grid;gap:3px;min-width:0;font-size:12px;color:#d4dce4}
+        .compare-toggle {display:flex;align-items:center;gap:6px;min-height:34px}
+        .compare-toggle input[type=checkbox] {width:auto;min-height:auto;margin:0}
         .login label {flex:1}
         input,select,button {font:inherit;color:#fff;background:#222a32;border:1px solid #657280;border-radius:5px;min-height:34px;padding:5px 8px;min-width:0}
         input {width:100%} input[type=date] {width:129px;max-width:100%}
@@ -647,6 +649,9 @@
           <div class="filters">
             <label>From (UTC)<input aria-label="From date" class="from" type="date" required></label>
             <label>To (UTC)<input aria-label="To date" class="to" type="date" required></label>
+            <label class="compare-toggle"><input class="compare-enabled" type="checkbox"> Compare with</label>
+            <label class="compare-date" hidden>From (UTC)<input aria-label="Comparison from date" class="compare-from" type="date"></label>
+            <label class="compare-date" hidden>To (UTC)<input aria-label="Comparison to date" class="compare-to" type="date"></label>
             <label>Breakpoint<select><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile-landscape">Mobile landscape</option><option value="mobile">Mobile portrait</option></select></label>
             <label class="state-filter" hidden>Component state<select class="state-select"></select></label>
           </div>
@@ -676,6 +681,18 @@
             <table><thead><tr><th scope="col">Settings</th><th scope="col">Page loads</th></tr></thead><tbody class="performance-rows"></tbody></table>
           </div>
           <div class="pacing" hidden><h3>Scroll pacing</h3><div class="pacing-rows"></div></div>
+          <section class="comparison" hidden aria-label="Date range comparison">
+            <h3>Date range comparison</h3>
+            <p class="compare-note"></p>
+            <div class="compare-rates"><table><thead><tr><th scope="col">Measure</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th><th scope="col">Difference</th></tr></thead><tbody class="compare-rate-rows"></tbody></table></div>
+            <h4>Scroll pacing buckets</h4>
+            <p>Counts stay in their recorded buckets. Navigation jumps are separate from manual pacing; no exact percentiles are inferred.</p>
+            <table><thead><tr><th scope="col">Beat and measure</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th></tr></thead><tbody class="compare-pace-rows"></tbody></table>
+            <h4>Performance settings</h4>
+            <p>Settings counts can overlap when a page load changed settings. They are not unique visitors.</p>
+            <table><thead><tr><th scope="col">Setting group</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th></tr></thead><tbody class="compare-settings-rows"></tbody></table>
+            <button type="button" class="export-json">Download aggregate JSON</button>
+          </section>
           <div class="feedback-report" hidden>
             <h3>Page feedback</h3>
             <table><thead><tr><th scope="col">Question</th><th scope="col">Response</th><th scope="col">Count</th></tr></thead><tbody class="feedback-rows"></tbody></table>
@@ -707,6 +724,9 @@
     const filters = get('.report');
     const from = get('.from');
     const to = get('.to');
+    const compareEnabled = get('.compare-enabled');
+    const compareFrom = get('.compare-from');
+    const compareTo = get('.compare-to');
     const bp = get('select');
     const stateSelect = get('.state-select');
     const status = get('.status');
@@ -720,6 +740,7 @@
     let firstPin = '';
     let pendingPin;
     let rows = [];
+    let compareData;
     let reportQuery;
     let reportMessage = '';
     let view = 'click';
@@ -738,6 +759,8 @@
     const today = Date.now();
     from.value = iso(today - 6 * 86400000);
     to.value = iso(today);
+    compareFrom.value = iso(today - 13 * 86400000);
+    compareTo.value = iso(today - 7 * 86400000);
     bp.value = breakpoint();
 
     function clearMarks() {
@@ -955,6 +978,7 @@
         }
         pacingRows.append(details);
       }
+      renderComparison();
       get('.state-counts').hidden = !state || !names.size;
       const stateRows = get('.state-rows');
       stateRows.replaceChildren();
@@ -1010,12 +1034,66 @@
       if (marks.length) paintPositions();
     }
 
+    function renderComparison() {
+      const section = get('.comparison');
+      section.hidden = !compareEnabled.checked || !compareData;
+      if (section.hidden) return;
+      const note = get('.compare-note');
+      const rates = get('.compare-rate-rows');
+      const paceRows = get('.compare-pace-rows');
+      const settingRows = get('.compare-settings-rows');
+      rates.replaceChildren(); paceRows.replaceChildren(); settingRows.replaceChildren();
+      const versions = compareData.beatVersions;
+      note.textContent = (versions.unmatched.length
+        ? 'Pacing labels differ between these periods. Only matching labels are compared; unmatched labels are included in the export as period totals.'
+        : 'Pacing beat labels match across these periods.') + ' Selected: ' + compareData.ranges[0].from + ' to ' + compareData.ranges[0].to +
+        '. Compared: ' + compareData.ranges[1].from + ' to ' + compareData.ranges[1].to + '.';
+      for (const metric of compareData.metrics) {
+        const tr = rates.insertRow();
+        const values = [metric.name,
+          metric.first.count + ' / ' + metric.first.denominator + ' (' + percent(metric.first.rate) + ')',
+          metric.second.count + ' / ' + metric.second.denominator + ' (' + percent(metric.second.rate) + ')',
+          metric.difference == null ? 'Unavailable' : signed(metric.difference * 100) + ' percentage points'];
+        for (const value of values) tr.insertCell().textContent = value;
+      }
+      for (const row of compareData.pacingComparison) {
+        const tr = paceRows.insertRow();
+        const values = [row.label.replace(/[-_]/g, ' ') + ' · ' + row.kind + ' · ' + row.settings + ' · bucket ' + row.bucket,
+          row.firstCount, row.secondCount];
+        for (const value of values) tr.insertCell().textContent = String(value);
+      }
+      const bySettings = period => {
+        const counts = new Map();
+        for (const entry of period.performanceSettings) counts.set(entry.group, (counts.get(entry.group) || 0) + entry.count);
+        return counts;
+      };
+      const settingsA = bySettings(compareData.periods[0]), settingsB = bySettings(compareData.periods[1]);
+      for (const group of [...new Set([...settingsA.keys(), ...settingsB.keys()])].sort((a, b) => a - b)) {
+        const tr = settingRows.insertRow();
+        const descriptor = compareData.periods.flatMap(period => period.performanceSettings).find(row => row.group === group)?.settings || 'Settings group ' + group;
+        for (const value of [descriptor, settingsA.get(group) || 0, settingsB.get(group) || 0]) tr.insertCell().textContent = String(value);
+      }
+      if (!compareData.metrics.length) {
+        const tr = rates.insertRow(); tr.insertCell().textContent = 'No comparable rate measures in these periods.';
+      }
+      if (!compareData.pacingComparison.length) {
+        const tr = paceRows.insertRow(); tr.insertCell().textContent = 'No pacing rows in these periods.';
+      }
+      if (!settingsA.size && !settingsB.size) {
+        const tr = settingRows.insertRow(); tr.insertCell().textContent = 'No performance settings were recorded in these periods.';
+      }
+    }
+    const percent = value => value == null ? 'Unavailable' : Math.round(value * 100) + '%';
+    const signed = value => (value > 0 ? '+' : '') + value.toFixed(1);
+
     async function load() {
       const focusReportWhenReady = filters.hidden;
       busy?.abort();
       const request = new AbortController();
       busy = request;
-      const query = new URLSearchParams({ site, page, bp: bp.value, from: from.value, to: to.value }).toString();
+      const ranges = [{ from: from.value, to: to.value }];
+      if (compareEnabled.checked) ranges.push({ from: compareFrom.value, to: compareTo.value });
+      const query = JSON.stringify({ site, page, bp: bp.value, ranges });
       const refreshing = reportQuery === query;
       if (!refreshing) {
         reportQuery = undefined;
@@ -1030,25 +1108,37 @@
         get('.pacing').hidden = true;
         get('.performance-report').hidden = true;
         get('.feedback-report').hidden = true;
+        get('.comparison').hidden = true;
       }
       reportMessage = refreshing ? 'Refreshing report…' : 'Loading report…';
       status.textContent = reportMessage;
       try {
-        const response = await fetch(endpoint + '/v1/report?' + query, {
-          headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store',
-          referrerPolicy: 'no-referrer', signal: request.signal
-        });
+        const reports = await Promise.all(ranges.map(async range => {
+          const params = new URLSearchParams({ site, page, bp: bp.value, ...range });
+          return fetch(endpoint + '/v1/report?' + params, {
+            headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store',
+            referrerPolicy: 'no-referrer', signal: request.signal
+          });
+        }));
         if (busy !== request || closed) return;
-        if (response.status === 401) {
+        if (reports.some(response => response.status === 401)) {
           lock(viaPin ? 'PIN session expired. Unlock again.' : 'Passcode rejected.', viaPin);
           return;
         }
-        if (!response.ok) throw new Error(response.status === 400 ? 'Choose a valid date range of up to 93 days.' : 'Report unavailable.');
-        const report = await response.json();
+        if (reports.some(response => !response.ok)) {
+          const badRange = reports.some(response => response.status === 400);
+          throw new Error(badRange ? 'Choose two valid date ranges of up to 93 days each.' : 'Report unavailable.');
+        }
+        const report = await reports[0].json();
+        const compared = reports.length > 1 ? await reports[1].json() : undefined;
         if (busy !== request || closed) return;
         reportQuery = query;
         reportMessage = '';
         rows = report.rows;
+        compareData = compared ? window.MWPReportCompare?.compare(report.rows, compared.rows, {
+          generatedAt: new Date().toISOString(), filters: { site, page, breakpoint: bp.value }, ranges
+        }) : undefined;
+        if (compareEnabled.checked && !compareData) throw new Error('Comparison is unavailable in this report build.');
         filters.hidden = false;
         login.hidden = true;
         pinLogin.hidden = true;
@@ -1242,7 +1332,21 @@
     get('.close').addEventListener('click', close);
     get('.refresh').addEventListener('click', () => { if (token) void load(); });
     get('.lock').addEventListener('click', () => lock());
-    for (const control of [from, to, bp]) control.addEventListener('change', () => { if (token) void load(); });
+    for (const control of [from, to, compareFrom, compareTo, bp]) control.addEventListener('change', () => { if (token) void load(); });
+    compareEnabled.addEventListener('change', () => {
+      for (const control of shadow.querySelectorAll('.compare-date')) control.hidden = !compareEnabled.checked;
+      if (token) void load();
+    });
+    get('.export-json').addEventListener('click', () => {
+      if (!compareData) return;
+      const blob = new Blob([JSON.stringify(compareData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'heat-map-comparison.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
     stateSelect.addEventListener('change', render);
     get('.views').addEventListener('click', event => {
       if (!event.target.dataset.view) return;
