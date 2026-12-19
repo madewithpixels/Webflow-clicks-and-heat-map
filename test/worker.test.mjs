@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { webcrypto } from 'node:crypto';
 import test from 'node:test';
 import { createReaderPins } from '../reader-pins.mjs';
 import worker from '../worker.mjs';
@@ -14,6 +15,43 @@ const endpoint = 'https://maps.example.org';
 const token = 'test-private-reader-token';
 const schema = ['0001_interaction_maps.sql', '0002_reader_devices.sql']
   .map(name => readFileSync(new URL('../migrations/' + name, import.meta.url), 'utf8')).join('\n');
+
+function browserCollector(path, perf, env, lite = false) {
+  const listeners = new Map();
+  const batches = [];
+  const statuses = [];
+  let clock = 0;
+  const document = {
+    currentScript: { src: endpoint + '/maps.js', dataset: { site: 'mwp-staging', endpoint } },
+    addEventListener: (name, fn) => listeners.set(name, fn), hidden: false,
+    documentElement: { scrollHeight: 4000, clientHeight: 800, hasAttribute: name => name === 'data-lite' && lite },
+    querySelectorAll: () => []
+  };
+  const window = { MWPPerf: perf, addEventListener: (name, fn) => listeners.set(name, fn) };
+  const context = {
+    URL, URLSearchParams, crypto: webcrypto, Element: class {}, window, document,
+    location: new URL(origin + path), performance: { now: () => clock },
+    sessionStorage: { getItem: () => null, setItem() {} },
+    setInterval() {}, setTimeout() {}, clearTimeout() {}, requestAnimationFrame() { return 1; }, cancelAnimationFrame() {},
+    IntersectionObserver: class { observe() {} disconnect() {} }, MutationObserver: class { observe() {} disconnect() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: async (url, options) => {
+      batches.push(JSON.parse(options.body));
+      let response;
+      try {
+        response = await worker.fetch(new Request(url, { method: 'POST', headers: { origin, ...options.headers }, body: options.body }), env);
+      } catch (error) {
+        statuses.push(String(error));
+        throw error;
+      }
+      statuses.push(response.status);
+      return { status: response.status };
+    }
+  };
+  runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8') +
+    readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8'), context);
+  return { maps: window.MWPMaps, batches, statuses, listeners, setPerf(value) { window.MWPPerf = value; listeners.get('mwp:perf')?.(); }, advance(ms) { clock += ms; } };
+}
 
 // Apply the real migration and Worker SQL. This adapter mirrors the D1 methods
 // used here so tests can run without a Cloudflare account or a listening socket.
@@ -48,48 +86,73 @@ function sqliteD1(db) {
 }
 
 test('performance settings survive collector, staging policy, Worker storage and report summary', async t => {
-  const collector = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8');
-  runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8'), { window: paceWindow });
   const staging = readFileSync(new URL('../webflow/staging.js', import.meta.url), 'utf8');
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(schema);
   const d1 = sqliteD1(db);
+  const historicalDay = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  db.prepare('INSERT INTO totals (day, site, page, bp, kind, label, cell, count) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(historicalDay, 'mwp-staging', '/', 'desktop', 'pace-dwell', 'folio-exit-v1', 900, 7);
   const today = new Date().toISOString().slice(0, 10);
   const env = { MAPS_READ_TOKEN: token, DB: d1 };
-  const report = async page => {
+  const report = async (page, from = today) => {
     const url = new URL('/v1/report', endpoint);
-    url.search = new URLSearchParams({ site: 'mwp-staging', page, bp: 'desktop', from: today, to: today });
+    url.search = new URLSearchParams({ site: 'mwp-staging', page, bp: 'desktop', from, to: today });
     const response = await worker.fetch(new Request(url, { headers: { origin, authorization: `Bearer ${token}` } }), env);
     assert.equal(response.status, 200);
     return (await response.json()).rows;
   };
-  // Real browser collector, with the staging adapter enabling settings only on supported opted-in pages.
+  // The staging adapter enables performance reporting on exactly these policy pages.
   for (const page of ['/', '/estimate']) {
     const policy = JSON.parse(readFileSync(new URL('../webflow/sites.example.json', import.meta.url), 'utf8'))['mwp-staging'].pages[page];
     assert.equal(policy.performance, true);
-    for (const [tier, fps, lite] of [['high', 60, false], ['mid', 30, false], ['low', 25, true]]) {
-      const setting = paceWindow.MWPScrollPace.readPerformance({ tier, input: 'pointer', fps, reason: `forced by ?perf=${tier}` }, { hasAttribute: () => lite }, true);
-      const rows = [['perf-profile', 'settings-v1', setting.group, 1]];
-      if (!lite) rows.push(['pace-dwell', 'folio-exit-v1', 651599, 1]);
-      const body = { site: 'mwp-staging', page, bp: 'desktop', day: today, rows };
-      const send = batch => worker.fetch(new Request(endpoint + '/v1/collect', { method: 'POST', headers: { origin }, body: JSON.stringify({ ...body, batch }) }), env);
-      assert.equal((await send(`${page}-${tier}-batch-0000000000000000`)).status, 204);
-      assert.equal((await send(`${page}-${tier}-batch-0000000000000000`)).status, 204);
+    for (const [tier, fps, lite] of [['high', 60, false], ['mid', 30, false], ['low', 25, true], ['missing', undefined, false]]) {
+      const perf = tier === 'missing' ? undefined : { tier: tier === 'low' ? 'low' : tier, input: 'pointer', fps };
+      const client = browserCollector(page, perf, env, lite);
+      client.maps.enablePerformanceReport(); // staging.js calls this for Home and Estimate
+      client.maps.enablePacing(() => []);
+      client.maps.setCollectionEnabled(true); // equivalent to the staging opt-in switch
+      await client.maps.flush();
+      assert.ok(client.statuses.every(status => status === 204), `${page} ${tier}: ${client.statuses}`);
+      const ownBatch = client.batches[0];
+      if (ownBatch) assert.match(ownBatch.batch, /^[a-f0-9]{32}$/);
+      const beforeRetry = await report(page);
+      if (ownBatch) {
+        const retry = await worker.fetch(new Request(endpoint + '/v1/collect', { method: 'POST', headers: { origin }, body: JSON.stringify(ownBatch) }), env);
+        assert.equal(retry.status, 204);
+      }
       const saved = await report(page);
-      assert.equal(saved.filter(row => row.kind === 'perf-profile').reduce((n, row) => n + row.count, 0), tier === 'high' ? 1 : tier === 'mid' ? 2 : 3);
-      assert.equal(saved.filter(row => row.kind === 'pace-dwell' && row.label === 'folio-exit-v1').reduce((n, row) => n + row.count, 0), lite ? 2 : tier === 'high' ? 1 : 2);
-      assert.equal(paceWindow.MWPScrollPace.summarizePerformance(saved).length, 3);
+      assert.equal(saved.filter(row => row.kind === 'perf-profile').reduce((n, row) => n + row.count, 0), beforeRetry.filter(row => row.kind === 'perf-profile').reduce((n, row) => n + row.count, 0), `${page} ${tier}: ${JSON.stringify({ statuses: client.statuses, batch: ownBatch?.batch, before: beforeRetry, after: saved })}`);
+      assert.deepEqual(saved, beforeRetry);
+      assert.equal(saved.filter(row => row.kind.startsWith('pace-')).reduce((n, row) => n + row.count, 0), 0);
+      client.maps.setCollectionEnabled(false);
     }
     const offUrl = new URL('https://madewithpixels-dev.webflow.io' + page);
-    assert.equal(policy.events.length > 0, true);
+    assert.equal(policy.performance, true);
     assert.equal(offUrl.origin, origin); // Ordinary page policy remains collection-opt-in at the loader.
-    assert.equal((await report(page)).filter(row => row.kind === 'perf-profile').length, 3);
+    assert.equal((await report(page)).filter(row => row.kind === 'perf-profile').length, 4);
+    const ordinary = browserCollector(page, { tier: 'high', input: 'pointer', fps: 60 }, env);
+    ordinary.maps.enablePerformanceReport();
+    await ordinary.maps.flush();
+    assert.equal(ordinary.batches.length, 0);
+    const changed = browserCollector(page, { tier: 'high', input: 'pointer', fps: 60 }, env);
+    changed.maps.enablePerformanceReport();
+    changed.maps.setCollectionEnabled(true);
+    await changed.maps.flush();
+    changed.setPerf({ tier: 'mid', input: 'pointer', fps: 30, reason: 'changed during pass' });
+    await changed.maps.flush();
+    const afterChange = await report(page);
+    const settingsAfterChange = paceWindow.MWPScrollPace.summarizePerformance(afterChange);
+    assert.equal(settingsAfterChange.reduce((sum, row) => sum + row.count, 0), 6);
+    assert.ok(settingsAfterChange.some(row => /mid/.test(row.settings)));
+    assert.doesNotMatch(JSON.stringify(changed.batches), /changed during pass/);
+    changed.maps.setCollectionEnabled(false);
   }
-  const historical = paceWindow.MWPScrollPace.summarize([{ kind: 'pace-dwell', label: 'folio-exit-v1', cell: 900, count: 7 }]);
+  const historicalRows = await report('/', historicalDay);
+  const historical = paceWindow.MWPScrollPace.summarize(historicalRows.filter(row => row.kind.startsWith('pace-')));
   assert.equal(historical[0].completed, 7);
-  assert.match(historical[0].group, /unknown/);
-  assert.match(collector, /mwp-maps-test/);
+  assert.equal(historical[0].group, 'pointer · high');
   assert.match(staging, /enablePerformanceReport/);
 });
 

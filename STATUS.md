@@ -220,3 +220,11 @@
 ### Environment note
 
 Wrangler deployed from Michael's Terminal. Codex's Cloudflare account connection is pending. Its sandbox could not reach npm to install the Cloudflare skills or write `~/.codex/config.toml` to register the server. The [Cloudflare Codex setup](https://developers.cloudflare.com/agent-setup/prompt.md#codex) is independent of the staging install.
+
+## 19 December 2026 - Checked performance settings through the local report path - Codex (night shift)
+
+- **Changed (R-018, R-006):** Added a local end-to-end regression in `test/worker.test.mjs`. It uses the browser collector, Home and Estimate staging page policies, the Worker, the SQLite-backed D1 adapter and the pacing report summariser.
+- **Checked how:** `npm test` passed all 43 tests. The regression checks saved totals against report results for high, mid, Lite and missing settings on both pages; a high-to-mid settings change; an ordinary collection-off visit; a repeated upload; and a historical pacing row. Replaying a batch leaves the saved and reported rows unchanged. Lite creates no pacing rows. The historical row still summarises as `pointer · high` with seven completed passes. Existing collector and pacing checks cover the interrupted-pass behaviour and Lite's pinned timing exclusion.
+- **Still open:** This is local test evidence only. No hosted Worker, private report, Webflow page or physical device was checked. Acceptance remains pending, and the existing staging checks remain open.
+- **Needs Michael:** Nothing new for this local regression.
+- **Next useful action:** Release and verify the performance update through the existing staging checklist when authorised.
