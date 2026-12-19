@@ -922,10 +922,10 @@
         for (const line of [
           beat.completed && 'Entry speed (screens/s), p10 / p50 / p90 / p95: ' + beat.entry.join(' / ') + ' (' + beat.speedSamples + ' measured)',
           beat.px !== '—' && 'Median entry: ' + beat.px + ' px/s.',
-          beat.precatch !== '—' && 'Median before catch: ' + beat.precatch + ' screens/s.',
+          beat.group.includes('catch') && 'Median before catch: ' + (beat.precatchSamples ? beat.precatch + ' screens/s (' + beat.precatchSamples + ' measured)' : 'no measured speeds (0).'),
           beat.completed && 'Median exposure: ' + beat.dwell + ' ms. Median distance: ' + beat.distance + ' screens.',
           beat.completed && 'Short exposures: ' + rate(beat.shortCount, beat.completed) + '.',
-          (beat.interrupted || beat.completed) && 'Interrupted: ' + beat.interrupted + '. Returns: ' + rate(beat.returns, beat.completed) + '.',
+          (beat.interrupted || beat.completed) && 'Interrupted passes: ' + beat.interrupted + '. Returns: ' + beat.returns + ' of ' + (beat.completed + beat.interrupted) + ' observed passes (' + rate(beat.returns, beat.completed + beat.interrupted) + ').',
           beat.jumps && !jumpOnly && 'Navigation jumps: ' + jumpLoads + '.'
         ].filter(Boolean)) {
           const detail = document.createElement('p');

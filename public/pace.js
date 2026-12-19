@@ -259,6 +259,8 @@
       const quantiles = (key, fractions) => fractions.map(fraction => percentile(hist(key), types[key].bins, fraction));
       const entryHistogram = hist('pace-speed');
       const speedSamples = sum(entryHistogram);
+      const precatchSamples = sum(hist('pace-precatch'));
+      const precatchMedian = quantiles('pace-precatch', [0.5])[0];
       const entryBands = [0.1, 0.5, 0.9, 0.95].map(fraction => percentileBand(entryHistogram, fraction, speedSamples));
       const spread = speedSamples >= 10
         ? Math.max(0, (speeds[entryBands[2] - 1] ?? 0) - (speeds[entryBands[0]] ?? Infinity))
@@ -269,10 +271,11 @@
       return {
         label, group,
         completed: sum(passes),
-        speedSamples, spread,
+        returnsDenominator: sum(passes) + (read('pace-interrupted')[0] || 0),
+        speedSamples, precatchSamples, spread,
         entry: entryBands.map(index => index < 0 ? '—' : rangeText(speeds, index)),
         px: quantiles('pace-pixels', [0.5])[0],
-        precatch: quantiles('pace-precatch', [0.5])[0],
+        precatch: precatchSamples ? precatchMedian : '—',
         dwell: percentile(dwell, times, 0.5),
         distance: quantiles('pace-distance', [0.5])[0],
         interrupted: read('pace-interrupted')[0] || 0,

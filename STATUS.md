@@ -9,6 +9,12 @@
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
 
+## 19 December 2026 - Preserved unfinished scroll report work for recovery - Codex
+
+- **Changed:** At Michael's request, inspected and preserved the five unfinished files from brief #622 as a clearly labelled work-in-progress change. They add pre-catch measurement counts, return denominators, synthetic demo rows and related tests. The brief remains unfinished; this is not acceptance or a release.
+- **Checked how:** `npm test` reproduced 45 passing and three failing checks out of 48. Failures are the return wording assertion in `test/overlay.test.mjs`, the new sparse-catcher overlay assertion, and the completed-count expectation in `test/pace.test.mjs`. No failure was hidden or skipped. `git diff --check` passed. Runner log confirms shift #61 ended at 07:32 and no job was running at the latest restart.
+- **Handoff:** The saved #622 work is known incomplete. Resume it explicitly before relying on the full suite as a passing baseline. Other briefs should preserve this saved work and identify their own changed files; its presence is no longer an unknown working-tree edit. No deployment or push. The Boss connection exposes no un-park operation; checking the interface separately.
+
 ## 19 December 2026 - Completed linked-journey research and synthetic demo - Codex (night shift)
 
 - **Changed (R-012):** Added a separate synthetic page for Work → Estimate → confirmed enquiry and documented what page totals can and cannot establish. The recommendation is to narrow any future measure to one tab-level completion count and keep real collection parked until visitor choice and retention are decided.

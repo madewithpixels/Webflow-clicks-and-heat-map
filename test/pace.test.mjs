@@ -25,6 +25,7 @@ test('pacing reports the first complete pass, catch speeds and a quick return fr
   assert.equal(summary.group, 'pointer · high · catch');
   assert.equal(summary.completed, 1);
   assert.equal(summary.precatch, '1–2');
+  assert.equal(summary.precatchSamples, 1);
   assert.equal(summary.entry[0], '0.5–1');
   assert.equal(summary.entry[3], '—');
   assert.equal(summary.returns, 1);
@@ -124,6 +125,24 @@ test('navigation jumps count separately and leave the first real pass and its qu
   assert.equal(jump.speedSamples, 0);
   assert.equal(pass.completed, 1);
   assert.equal(pass.returns, 1);
+});
+
+test('catch summaries count only measured pre-catch speeds and keep missing values out of zero', () => {
+  const rows = [
+    { label: beat.label, kind: 'pace-dwell', cell: 36, count: 4 },
+    { label: beat.label, kind: 'pace-precatch', cell: 4, count: 2 },
+    { label: beat.label, kind: 'pace-interrupted', cell: 0, count: 2 },
+    { label: beat.label, kind: 'pace-return', cell: 0, count: 1 }
+  ];
+  const [summary] = summarize(rows);
+  assert.equal(summary.completed, 2);
+  assert.equal(summary.precatchSamples, 2);
+  assert.equal(summary.precatch, '1–2');
+  assert.equal(summary.interrupted, 2);
+  assert.equal(summary.returns, 1);
+  const noMeasurements = summarize(rows.filter(row => row.kind !== 'pace-precatch'))[0];
+  assert.equal(noMeasurements.precatchSamples, 0);
+  assert.equal(noMeasurements.precatch, '—');
 });
 
 test('a backward menu jump clears a recent exit without creating a quick return', () => {
