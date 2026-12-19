@@ -4,7 +4,7 @@
 
 **Last updated:** 19 December 2026 - Codex
 
-**Reviewed at commit:** `53dadc7` on `main`.
+**Reviewed at commit:** `d42541c` on `main`.
 **Next action:** Build the Boss Website behaviour view against the new [read-only report contract](README.md#read-only-server-reporting-api) under R-019. Release and secret setup remain separate.
 
 **Needs Michael:** Use the [private staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with your saved reader passcode when checking PIN pairing. The physical-device checks need a phone and the iPad Air 2.
