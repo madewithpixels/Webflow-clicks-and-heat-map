@@ -253,3 +253,79 @@ test('inline Estimate starts tracking when its progress value becomes valid', ()
     ['transition', 'project_type', 'features', 'forward']
   ]);
 });
+
+test('Estimate startup waits for late markup once and disconnects after initialisation', () => {
+  const calls = [];
+  const observers = [];
+  let progress = null;
+  let stages = [];
+  const root = {
+    dataset: {}, isConnected: true,
+    querySelector: selector => selector === '[data-mwp="progress"]' ? progress : null,
+    querySelectorAll: selector => selector === '[data-stage]' ? stages.map(stage => ({ dataset: { stage } })) : [],
+    addEventListener() {}
+  };
+  const document = { documentElement: {}, querySelector: () => root };
+  const window = { MWPMaps: {
+    beginEstimate: (...args) => calls.push(['begin', ...args]),
+    estimateTransition: (...args) => calls.push(['transition', ...args])
+  } };
+  runInNewContext(adapter, {
+    window, document, location: new URL('https://madewithpixels-dev.webflow.io/estimate'),
+    setTimeout: callback => { observers.timeout = callback; return 1; }, clearTimeout() {},
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; this.disconnected = false; observers.push(this); }
+      observe() {}
+      disconnect() { this.disconnected = true; }
+    }
+  });
+  const startup = observers[0];
+  assert.equal(startup.disconnected, false);
+  startup.callback([]); // Root exists; required Estimate markup is still arriving.
+  progress = { getAttribute: () => '1' };
+  startup.callback([]); // Progress exists; the stage list is still arriving.
+  stages = ['project_type'];
+  startup.callback([]);
+  startup.callback([]);
+  assert.equal(startup.disconnected, true);
+  assert.deepEqual(calls, [['begin', 'project_type']]);
+  assert.equal(observers.length, 2); // One startup observer and one progress observer.
+});
+
+test('Estimate startup observer stops after its bounded wait when required markup is absent', () => {
+  const observers = [];
+  let timeout;
+  runInNewContext(adapter, {
+    window: { MWPMaps: {} }, document: { documentElement: {}, querySelector: () => null },
+    location: new URL('https://madewithpixels-dev.webflow.io/estimate'),
+    setTimeout: callback => { timeout = callback; return 1; }, clearTimeout() {},
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; this.disconnected = false; observers.push(this); }
+      observe() {}
+      disconnect() { this.disconnected = true; }
+    }
+  });
+  timeout();
+  assert.equal(observers[0].disconnected, true);
+});
+
+test('repeated Estimate adapter startup does not attach duplicate listeners or counts', () => {
+  const calls = [];
+  const listeners = [];
+  const root = {
+    dataset: {},
+    querySelector: selector => selector === '[data-mwp="progress"]' ? { getAttribute: () => '1' } : null,
+    querySelectorAll: selector => selector === '[data-stage]' ? [{ dataset: { stage: 'project_type' } }] : [],
+    addEventListener: (...args) => listeners.push(args)
+  };
+  const context = {
+    window: { MWPMaps: { beginEstimate: (...args) => calls.push(args) } },
+    document: { querySelector: () => root },
+    location: new URL('https://madewithpixels-dev.webflow.io/estimate'),
+    MutationObserver: class { observe() {} takeRecords() { return []; } disconnect() {} }
+  };
+  runInNewContext(adapter, context);
+  runInNewContext(adapter, context);
+  assert.deepEqual(calls, [['project_type']]);
+  assert.equal(listeners.filter(([name]) => name === 'mwp:view').length, 1);
+});

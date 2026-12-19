@@ -2,6 +2,8 @@
   'use strict';
 
   if (location.origin !== 'https://madewithpixels-dev.webflow.io' || !window.MWPMaps) return;
+  if (window.__mwpStagingAdapterInstalled) return;
+  window.__mwpStagingAdapterInstalled = true;
   const maps = window.MWPMaps;
   if (['/', '/estimate'].includes(location.pathname)) maps.enablePerformanceReport?.();
 
@@ -121,12 +123,41 @@
   }
 
   if (location.pathname !== '/estimate') return;
-  const root = document.querySelector('#mwp-adv');
-  const progress = root?.querySelector('[data-mwp="progress"]');
-  if (!progress) return;
+  const startupTimeout = 10000;
+  let startupObserver;
+  let startupTimer;
+  let estimateRoot;
 
-  const steps = Array.from(root.querySelectorAll('[data-stage]'), element => element.dataset.stage);
-  if (!steps.length) return;
+  function initialiseEstimate() {
+    if (estimateRoot?.isConnected) return;
+    const root = document.querySelector('#mwp-adv');
+    const progress = root?.querySelector('[data-mwp="progress"]');
+    const steps = root && Array.from(root.querySelectorAll('[data-stage]'), element => element.dataset.stage);
+    if (!root || !progress || !steps?.length) return;
+    root.dataset ||= {};
+    if (root.dataset.mwpMapsInitialised === 'true') {
+      estimateRoot = root;
+      startupObserver.disconnect();
+      clearTimeout(startupTimer);
+      return;
+    }
+    root.dataset.mwpMapsInitialised = 'true';
+    estimateRoot = root;
+    startupObserver?.disconnect();
+    if (startupTimer) clearTimeout(startupTimer);
+    initialiseEstimateRoot(root, progress, steps);
+  }
+
+  initialiseEstimate();
+  if (!estimateRoot) {
+    startupObserver = new MutationObserver(() => initialiseEstimate());
+    startupObserver.observe(document.documentElement, { childList: true, subtree: true });
+    startupTimer = setTimeout(() => startupObserver.disconnect(), startupTimeout);
+  }
+  return;
+
+  function initialiseEstimateRoot(root, progress, steps) {
+
   const result = 'result';
   const last = steps.length;
   const labels = [...steps, result];
@@ -213,5 +244,6 @@
   });
   for (const message of [success, failure]) {
     results.observe(message, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+  }
   }
 })();
