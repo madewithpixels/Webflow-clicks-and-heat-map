@@ -30,12 +30,12 @@ export function seed(store, date) {
         ['pace-return', 'folio-demo-v1', cohort, 1], ['repeat-click', 'project-halstead', -1, 1]);
       // Synthetic catcher comparisons include sparse/missing speed measurements,
       // interrupted passes and navigation-only activity without invented speeds.
-      const caught = (157 * 36 + (layout > 1 ? 21 : 9)) * 100;
+      const caught = (157 * 36 + (layout > 1 ? 21 : 9) + 1) * 100;
       rows.push(['pace-dwell', 'folio-caught-demo-v1', caught + 36, 2],
         ['pace-speed', 'folio-caught-demo-v1', caught + 3, 1],
         ['pace-precatch', 'folio-caught-demo-v1', caught + 4, 1],
         ['pace-interrupted', 'folio-caught-demo-v1', caught, 1],
-        ['pace-jump', 'folio-navigation-demo-v1', caught, 2]);
+        ['pace-jump', 'folio-navigation-demo-v1', caught + 100, 2]);
       for (const [index, name] of projects.entries()) {
         rows.push(['click', name, -1, Math.max(1, 13 - index * 3 - layout - days)]);
         rows.push(['preview', name, -1, Math.max(1, 18 - index * 3 - layout - days)]);

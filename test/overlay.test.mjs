@@ -173,17 +173,18 @@ test('the overlay ranks entry-speed spread and shows short-exposure counts and r
   assert.match(intro.children[0].textContent, /intro text v1.*entry spread ≥4.5 screens\/s/);
   assert.match(folio.children[0].textContent, /folio exit v1.*12 passes/);
   assert.ok(intro.children.some(node => node.textContent === 'Short exposures: 2 / 14 (14%).'));
-  assert.ok(intro.children.some(node => node.textContent === 'Interrupted passes: 0. Returns: 1 of 14 observed passes (7%).'));
+  assert.ok(intro.children.some(node => node.textContent === 'Completed passes: 14. Interrupted passes: 0. Returns: 1 of 14 observed passes (7%).'));
   assert.deepEqual(intro.children.at(-1).children[1].children.map(row => row.children[1].textContent),
     ['0 / 12 (0%)', '2 / 2 (100%)']);
 });
 
 test('overlay labels sparse catcher speed evidence and counts completed and interrupted pass returns', async () => {
   const rows = [
-    { label: 'intro-text-v1', kind: 'pace-dwell', cell: 36, count: 2 },
-    { label: 'intro-text-v1', kind: 'pace-precatch', cell: 4, count: 1 },
-    { label: 'intro-text-v1', kind: 'pace-interrupted', cell: 0, count: 1 },
-    { label: 'intro-text-v1', kind: 'pace-return', cell: 0, count: 1 },
+    { label: 'intro-text-v1', kind: 'pace-dwell', cell: 136, count: 2 },
+    { label: 'intro-text-v1', kind: 'pace-precatch', cell: 104, count: 1 },
+    { label: 'intro-text-v1', kind: 'pace-interrupted', cell: 100, count: 1 },
+    { label: 'intro-text-v1', kind: 'pace-return', cell: 100, count: 1 },
+    { label: 'no-speed', kind: 'pace-dwell', cell: 136, count: 1 },
     { label: 'nav-only', kind: 'pace-jump', cell: 200, count: 2 }
   ];
   const { get, open } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows }) }));
@@ -191,9 +192,13 @@ test('overlay labels sparse catcher speed evidence and counts completed and inte
   get('input[type=password]').value = 'test-token';
   get('.login').listeners.submit({ preventDefault() {} });
   await new Promise(setImmediate);
-  const [catchRow, navigation] = get('.pacing-rows').children;
-  assert.ok(catchRow.children.some(node => /1 measured/.test(node.textContent) && /Median before catch/.test(node.textContent)));
-  assert.ok(catchRow.children.some(node => node.textContent === 'Interrupted passes: 1. Returns: 1 of 3 observed passes (33%).'));
+  const reportRows = get('.pacing-rows').children;
+  const catchRow = reportRows.find(row => row.children[0].textContent.includes('intro text v1'));
+  const missingSpeedRow = reportRows.find(row => row.children[0].textContent.includes('no speed'));
+  const navigation = reportRows.find(row => row.children[0].textContent.includes('nav only'));
+  assert.ok(catchRow.children.some(node => node.textContent === 'Median before catch: 2–3 screens/s (1 measured of 3 observed passes).'));
+  assert.ok(catchRow.children.some(node => node.textContent === 'Completed passes: 2. Interrupted passes: 1. Returns: 1 of 3 observed passes (33%).'));
+  assert.ok(missingSpeedRow.children.some(node => node.textContent === 'Median before catch: unavailable (0 measured of 1 observed passes).'));
   assert.match(navigation.children[0].textContent, /navigation jump · 2 page loads/);
 });
 

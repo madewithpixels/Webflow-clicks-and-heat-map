@@ -129,15 +129,15 @@ test('navigation jumps count separately and leave the first real pass and its qu
 
 test('catch summaries count only measured pre-catch speeds and keep missing values out of zero', () => {
   const rows = [
-    { label: beat.label, kind: 'pace-dwell', cell: 36, count: 4 },
-    { label: beat.label, kind: 'pace-precatch', cell: 4, count: 2 },
-    { label: beat.label, kind: 'pace-interrupted', cell: 0, count: 2 },
-    { label: beat.label, kind: 'pace-return', cell: 0, count: 1 }
+    { label: beat.label, kind: 'pace-dwell', cell: 100 + 36, count: 2 },
+    { label: beat.label, kind: 'pace-precatch', cell: 100 + 4, count: 2 },
+    { label: beat.label, kind: 'pace-interrupted', cell: 100, count: 2 },
+    { label: beat.label, kind: 'pace-return', cell: 100, count: 1 }
   ];
   const [summary] = summarize(rows);
   assert.equal(summary.completed, 2);
   assert.equal(summary.precatchSamples, 2);
-  assert.equal(summary.precatch, '1–2');
+  assert.equal(summary.precatch, '2–3');
   assert.equal(summary.interrupted, 2);
   assert.equal(summary.returns, 1);
   const noMeasurements = summarize(rows.filter(row => row.kind !== 'pace-precatch'))[0];
