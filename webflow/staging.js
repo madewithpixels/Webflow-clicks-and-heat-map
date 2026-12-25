@@ -13,8 +13,11 @@
   const replayStartup = record => {
     if (!record || !maps) return;
     if (record.type === 'navigation-jump' && location.pathname === '/') {
-      maps.paceMotion?.('jump', record.position, 0, { from: record.from });
+      if (!record.buffered || !maps.completeStartupJump?.(record.from, record.position)) {
+        maps.paceMotion?.('jump', record.position, 0, { from: record.from });
+      }
     } else if (record.type === 'scroll-motion' && location.pathname === '/') {
+      if (record.buffered && record.kind === 'catch' && window.scrollY >= record.position - 2) return;
       maps.paceMotion?.(record.kind, record.position, record.durationMs,
         { from: record.from, incomingPxPerSecond: record.incomingPxPerSecond });
     } else if (record.type === 'preview' && location.pathname === '/') {
@@ -99,9 +102,8 @@
         return { start, pinLength, stageTop: inner.top, top };
       }
 
-      function exposure(label, selector, pin) {
+      function exposure(label, element, pin) {
         if (overrides.has(label)) return;
-        const element = document.querySelector(selector);
         if (!element?.getClientRects().length) return;
         const box = element.getBoundingClientRect();
         if (box.height <= 0) return;
@@ -124,11 +126,14 @@
         }
       }
       const intro = track('#about.intro', '.intro_sticky');
-      exposure('intro-text-v1', '#about.intro h3.heading-16', intro);
-      exposure('logo-marquee-v1', '#about.intro .brands .logo-mask', intro);
+      const introText = document.querySelector('#about.intro .intro_sticky .is-twocol.top > h3') ||
+        document.querySelector('#about.intro h3.heading-16');
+      exposure('intro-text-v1', introText, intro);
+      exposure('logo-marquee-v1', document.querySelector('#about.intro .brands .logo-mask'), intro);
 
       return readTagged ? beats.concat(readTagged(tagged, triggers, y, viewport)) : beats;
     });
+    if (startupQueue?.handlesLegacyMotion) return;
     window.addEventListener('mwp:scroll-motion', event => {
       const { kind, position, durationMs, from, incomingPxPerSecond } = event.detail || {};
       if (!window.__mwpStartupQueue?.emit?.('scroll-motion', { kind, position, durationMs, from, incomingPxPerSecond })) {

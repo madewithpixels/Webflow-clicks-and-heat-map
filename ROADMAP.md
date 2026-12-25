@@ -1,6 +1,6 @@
 # Webflow Click/Heat Map - Roadmap
 
-**Last updated:** 19 December 2026 - Codex (night shift)
+**Last updated:** 25 December 2026 - Codex
 
 ## What remains
 
@@ -15,8 +15,8 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 
 ### Release and verification
 
-- **Performance settings (R-018):** built locally; 42 tests passed. Deploy the Worker and assets together, then verify controlled high/mid/Lite visits produce the expected stored counts and visible reports. No deployment is recorded for this update. [Exact checks](README.md#check-the-performance-update-on-staging).
-- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** unlock the published reports and compare their visible counts with the staging evidence.
+- **Performance settings (R-018):** released to the staging Worker. Controlled High and Mid visits recorded Folio and marquee passes. Lite recorded its settings without pinned passes. A separate High visit verified the restored intro catch pass. Repeatable design measurements, interruption and reduced-motion variants remain open. [Exact checks](README.md#check-the-performance-update-on-staging).
+- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and the controlled Estimate rows and Home settings counts matched D1. Finish the scroll-pacing comparison and physical-device coverage.
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
 - **Published Estimate delivery (R-017, supporting R-007):** agree a safe test recipient, then verify one delivered enquiry and its confirmed count. The isolated test form has already exercised success and failure.
@@ -27,7 +27,7 @@ Cross-page journey research (R-012) is complete. Recommendation: narrow any futu
 
 ### Recommended order
 
-1. Release and verify the performance update on staging, completing the outstanding report and device checks.
+1. Finish the published pacing comparison and physical-device checks.
 2. Build the Boss reporting view once Michael requests implementation.
 3. Settle the live collection decision, implement the agreed visitor controls and verify them before enabling the public domain.
 
@@ -58,9 +58,9 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 **Covers:** R-001, R-002  
 **Exit criteria:** Publish the staging loader and preview hook to the Webflow subdomain. Verify Work click and preview counts, keyboard or touch activation, map placement on scroll and resize, and one reach and advance per valid Estimate transition. On the current Estimate, Features is the final step and displays the estimate and contact form. Verify ordinary staging visits leave collection off and the report opens with the reader passcode.  
 **Evidence links:** Michael's screenshots and the controlled Chrome checks in [STATUS.md](STATUS.md) cover the [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) and [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps). The [overlay test](test/overlay.test.mjs) checks resize alignment and report refresh.  
-**Progress:** A fresh opted-in Home visit, manual scroll into Work and keyboard activation increased the visible Home report by one load, one Work reach and one click after seeing Work. Estimate test advances and backtracking produced matching component-state click deltas. The published Estimate step table was blank despite those advances; a local report fix and regression check now separate its table from component-state click rows, but that fix has not been released. Preview hover, real window resize and published map alignment remain open. Earlier desktop mouse and keyboard clicks, opt-in, Estimate backtracking and final-step reach were verified against hosted reports; physical touch and visual alignment in a published mobile report remain open.
+**Progress:** On 25 December, a controlled Chrome Work visit added one Shepherd Machinery preview and one mouse click in D1. The Work map stayed aligned through scroll and desktop resize. The published Estimate step table now shows the controlled first-step reach and advance, matching D1. A 390 px Chrome visit added a Work click to the Mobile portrait map and its overlay matched the page zone. Actual touch remains open. [Staging release and checks](STATUS.md#25-december-2026---released-and-checked-the-staging-reports-624-625).
 
-**Startup readiness:** Local code now holds a bounded queue for opted-in early Home navigation, preview and scroll-motion activity until the tracker adapter loads, and clears it when collection stops or the report opens. Delayed script and markup fixtures pass; the updated loader and hooks have not been installed on Webflow, so browser verification of the change remains open. [Brief #627 evidence](STATUS.md#19-december-2026---added-bounded-startup-event-queue-627).
+**Startup readiness:** Local code now holds a bounded queue for opted-in early Home navigation, preview and scroll-motion activity until the tracker adapter loads, and clears it when collection stops or the report opens. Chrome verified the Head loader against a delayed collector and confirmed one stored early preview and one confirmed navigation jump. The current website emitter events remain compatible. The coordinated 25 December staging release then recorded one navigation jump per crossed beat and an early preview in Chrome and D1. A controlled Estimate advance also matched the private report. [Startup release preflight](docs/startup-release.md).
 
 **2 December staging check:** Worker version `d9cd61bd-4267-409d-a66e-8df23b125433` serves the updated assets. The private report opened locked, and the PIN table is present in D1. The hosted PIN unlock and physical-phone checks remain open. [Deployment evidence](STATUS.md).
 
@@ -104,6 +104,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** Known slow and fast passes, a return and a desktop magnet catch produce the expected counts in the staging report. Compare frame timing with collection on and off on the iPad Air 2. Check touch measurements on the iPhone 15 and a basic Android phone. Ordinary staging visits leave collection off.
 
+**25 December staging check:** High and Mid each recorded one normal Folio exit and logo marquee pass, and the repaired intro selector recorded a High catch pass. Lite recorded settings and no pinned pass. The samples establish that the tracker writes those groups. More controlled passes at fixed dimensions are needed before tuning scroll depth or catcher strength. [Report and D1 evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
+
 **Progress:** The staging adapter now derives the three default beats from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The magnet hook is documented for the site footer. The intro's visual reveal still needs a manual check. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
 
 **2 December staging check:** A controlled desktop pass wrote one completed pass per beat to D1. Desktop magnet reporting, tests at varied speeds and physical-device timing remain open. [Deployment evidence](STATUS.md).
@@ -142,7 +144,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The map and named interaction counts distinguish the same control used in different states. Verify clicks on Next at two Estimate steps and on an open menu without merging the results. Keep existing reports readable where older activity has no state label.
 
-**Progress:** Estimate component-state filters showed project-type Next clicks increasing from 3 to 5 and website-size Next/Back counts increasing from 1/1 to 3/2 in the controlled run. This confirmed the state-click totals, while the separate Estimate step table remained blank and has a local unreleased fix. The Home component-state and scroll reach views are now unlocked and checked. [Brief #625 evidence](STATUS.md), [collector checks](test/collector.test.mjs).
+**Progress:** Estimate component-state filters showed project-type Next clicks increasing from 3 to 5 and website-size Next/Back counts increasing from 1/1 to 3/2 in the controlled run. This confirmed the state-click totals, while the previously blank Estimate step table now shows verified reach and advance rows after the 25 December release. The Home component-state and scroll reach views are now unlocked and checked. [Brief #625 evidence](STATUS.md), [collector checks](test/collector.test.mjs).
 
 ### R-009 · Spot repeated clicks and controls that fail to respond
 
@@ -216,7 +218,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The saved credential unlocks the published report. A paired browser opens it with the PIN after reopening. The visible Work, Estimate and scroll-pacing totals agree with the staging checks.
 
-**Progress:** Both Home and Estimate reports unlocked in Chrome, showed that collection was paused in their tabs, and allowed Refresh and report filters. The paired PIN reopened the Estimate report after its session expired. Home date filters include an empty same-day result; Estimate component-state counts matched controlled advances and backtracking. The direct D1 read, final Estimate step table after release, real window resize and physical-device checks remain open. [Brief #625 evidence](STATUS.md).
+**Progress:** Both Home and Estimate reports unlocked in Chrome, showed that collection was paused in their tabs, and allowed Refresh and report filters. The paired PIN reopened the Estimate report after its session expired. Home date filters include an empty same-day result; Estimate component-state counts matched controlled advances and backtracking. On 25 December the unlocked Estimate step table matched D1, and the Work map matched the page after desktop resize. The populated Mobile portrait map matched the zone in desktop Chrome. Repeatable design measurements and physical-device checks remain open. [Brief #625 evidence](STATUS.md).
 
 ### R-015 · Check touch tracking on real phones
 
@@ -253,14 +255,14 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-018 · Compare performance settings alongside scrolling
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
-**Try:** After the staging update is deployed, open the private Home report in Chrome and compare high, mid and Lite test visits. Expect separate settings counts and matching full-mode scroll passes; Lite should add a settings count without a pinned scroll pass. The [staging check](README.md#check-the-performance-update-on-staging) gives each exact page and expected result.
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
+**Try:** Open the private Home report in Chrome and compare high, mid and Lite test visits. Expect separate settings counts and matching full-mode scroll passes; Lite should add a settings count without a pinned scroll pass. The [staging check](README.md#check-the-performance-update-on-staging) gives each exact page and expected result.
 
 **From:** Michael, 9 December 2026: track the site's machine-performance choices alongside scroll-speed data.
 **Depends on:** R-006
 **Exit criteria:** Count selected tier, configured frame cap, full/Lite mode, reduced-motion preference and broad selection source. Group new pacing passes by those settings, keep historical rows readable, honour collection-off and keep raw hardware details out of uploads.
 **Progress:** Built the collector, bounded backend validation and private overlay table for Home and Estimate. A mid-pass settings change interrupts that pass. No new frame sampler or database migration. No Webflow code changed.
-**Evidence links:** [Collector tests](test/collector.test.mjs), [pacing tests](test/pace.test.mjs), [API tests](test/server.test.mjs), [overlay tests](test/overlay.test.mjs), [contract and staging check](README.md#performance-settings-alongside-scroll-pacing). Deployment, hosted writes/counts and browser/device checks remain open.
+**Evidence links:** [Collector tests](test/collector.test.mjs), [pacing tests](test/pace.test.mjs), [API tests](test/server.test.mjs), [overlay tests](test/overlay.test.mjs), [contract and staging check](README.md#performance-settings-alongside-scroll-pacing). On 25 December, the report and D1 showed a completed Folio and marquee pass in each of High and Mid and no pinned pass in Lite. A High catch pass verified the corrected intro selector. Changed settings during a pass, reduced-motion variants and physical-device checks remain open. [Staging pacing evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
 
 ### R-019 · Bring website behaviour reports into Boss
 
@@ -270,16 +272,16 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Exit criteria:** A private Boss report reads the existing collected counts and shows performance settings alongside scroll, reach, click and Estimate results with date/page/layout filters. A signed-in server endpoint protects the reader credential and checks access to the requested site. Verify matching totals, denied access, empty states and failed reads.
 **Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view is handled as separate work.
 
-**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Boss view, signed-in site-access enforcement, deployment and secret setup remain open.
+**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The integration secret, signed-in site access checks, Boss view and end-to-end integration remain open.
 
 ### R-020 · Compare two reporting periods
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
 
-**Try:** After the tracker update is released to staging, open the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps), select **Compare with**, choose two date ranges, and press **Download report data**. Expect the counts, rates, differences and labels to match the selected ranges.
+**Try:** Open the [private Home report](https://madewithpixels-dev.webflow.io/?mwp-maps), select **Compare with**, choose two date ranges, and press **Download report data**. Expect the counts, rates, differences and labels to match the selected ranges.
 
 **From:** Michael selected the proposed reporting extension in Brief #632 on 19 December 2026.
 **Exit criteria:** The private report compares two explicit date ranges for one site, page and layout. It shows source counts, denominators, rates and differences for section reach, named interactions and Estimate step progress where valid. Pacing buckets remain distinct from navigation jumps and are compared only for matching beat labels. Historical pacing without performance settings remains labelled separately; performance-setting rows are never treated as unique visitors. A downloadable aggregate JSON export contains the selected filters, measurement labels, beat labels and generation time, with no credentials, visitor identifiers or form data. Deterministic tests cover empty periods, zero denominators, mismatched beat labels and historical data.
 
-**Progress:** Comparison calculations and controls are connected to the private overlay. This session's Worker asset build includes the module, but no staging deployment or Webflow change was made.
-**Evidence links:** [Comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commits `84bdfc0` and `0877d7d`. `npm test` passed 54 tests. Published staging comparison remains unchecked.
+**Progress:** The comparison shipped in the 25 December Worker release. Chrome showed the expected Home rates for 25 December, with unavailable rates for the empty 24 December period.
+**Evidence links:** [Comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commits `84bdfc0` and `0877d7d`. `npm test` passed 54 tests. The published comparison was inspected in Chrome. The export contents were verified in local fixtures.

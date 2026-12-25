@@ -1,0 +1,58 @@
+# Tracker release and recovery
+
+## What the workload measured
+
+Run `node qa/operations.mjs` from the repository. It sends synthetic batches through the Worker against disposable SQLite with the real D1 schema and Worker SQL.
+
+| Aggregate rows in one POST | JSON bytes | SQLite rows changed | Rows changed on repeating the receipt |
+| ---: | ---: | ---: | ---: |
+| 1 | 141 | 2 | 0 |
+| 25 | 684 | 26 | 0 |
+| 192 | 4,617 | 193 | 0 |
+
+Each accepted batch changed one receipt and one total per aggregate row. A report covering the resulting data returned 192 grouped rows. SQLite change counts exclude index writes. Report rows returned are a response-size measure. For D1 billing, use the query's `meta.rows_read` and `meta.rows_written` or the dashboard's D1 usage graph. Inspect the busiest day and the combined account usage before changing collection scope. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) · [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+
+### Example traffic scenarios
+
+Assume two accepted 25-row batches per opted-in visit, 10% extra POSTs for receipt retries, up to one CORS preflight per POST, and one receipt index write per accepted batch. Add the report reads, PIN requests and other workloads on the Cloudflare account separately.
+
+| Opted-in page loads per day | Collect POSTs including retries | Collect requests including upper-bound preflights | Estimated D1 rows written before cleanup |
+| ---: | ---: | ---: | ---: |
+| 100 | 220 | 440 | 5,400 |
+| 1,000 | 2,200 | 4,400 | 54,000 |
+| 5,000 | 11,000 | 22,000 | 270,000 |
+
+With those assumptions, 5,000 opted-in loads a day would exceed the current Workers Free D1 write allowance of 100,000 rows per day. Over 30 days it would use about 8.1 million D1 writes before cleanup, within the paid plan's 50 million included monthly writes if the account has that much capacity available. The cost model is most sensitive to accepted batches per visit, rows per batch, and how much of the site's traffic opts in. Peak day traffic matters for the Free allowance. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+
+## Check growth without deleting data
+
+Open Terminal in this repository. Use the existing, authorised database binding to run the count-only query against its remote database.
+
+```sh
+cd '/Users/michaelauty/Work on MacStudio/Webflow-clicks-and-heat-map'
+npx wrangler d1 execute DB --remote --command "$(sed '/^--/d' qa/maintenance-preview.sql)"
+```
+
+The output gives totals and eligible row counts for two existing expiry rules and three possible totals windows. The query returns counts only. A dry run on the synthetic fixture found one expired receipt, one expired reader device and one historical daily total in both the 90- and 180-day options.
+
+- Batch receipts. The scheduled Worker already expires them after nine days. Keep the cleanup window longer than the accepted late-upload period so a retry cannot be accepted twice.
+- Paired reader devices. The scheduled Worker already removes expired rows. Check expiry counts and PIN failures together before changing how long a device stays paired.
+- Daily totals. No expiry is implemented. Compare 90, 180 and 365 days against reporting needs and actual storage growth. Shorter windows reduce storage and history. Michael owns the retention decision.
+
+On 25 December 2026, the staging preview returned 520 daily aggregate rows, 65 receipts and one reader device. It scanned 3,193 rows and wrote zero. The disposable QA database returned 44 aggregate rows, five expired receipts and one reader device. It scanned 281 rows and wrote zero. Treat these as dated growth checks, not report-read billing estimates.
+
+## Release and verify
+
+1. Record the Git commit, current Worker deployment ID, exact Webflow asset URLs and applied D1 migrations. Check that the existing Webflow footer targets the staging-only Worker and retains explicit collection opt-in.
+2. Run `npm test`, `npm run qa:browser`, and `npx wrangler deploy --dry-run` on the intended source. Verify the database binding. Review each pending migration for compatibility with both Worker versions before applying it.
+3. Deploy the Worker, built browser assets and page policy from the same commit. Compare the served assets with the build and verify the unauthenticated report returns 401. If Webflow code changes, take the site backup before an authorised staging-only publish.
+4. Record a staging aggregate baseline, then follow the [performance checklist](../README.md#check-the-performance-update-on-staging). Confirm one ordinary visit adds zero and controlled interactions produce matching accepted uploads, stored counts and report totals. Keep physical-device evidence separate.
+
+## Roll back safely
+
+1. Identify whether the break is in the Webflow markup/loader, the Worker assets/policy, or D1 schema. Use the recorded versions and a controlled test to reproduce it. Keep report credentials out of logs and commands.
+2. For a Worker regression with compatible D1 state, roll back to the recorded version through Cloudflare and allow time for distribution. Verify the older assets are available and that a fresh load and a tab opened before rollback both handle the change. If a Webflow edit contributed, use the saved code blocks to revert the scoped staging edit and verify the staging domain again.
+3. Treat a schema fault separately. Rehearse a compatibility repair or restore on a separate disposable database first. A rollback of Worker code does not roll back D1. Any restore of a shared database requires assessing writes since the restore point and Michael's approval.
+4. Re-run the release counts and locked-report checks. Record which deployment is active and whether the data collected during the failed release can still be read.
+
+The local rehearsal exported the disposable database, simulated an incompatible schema, observed a generic 500 and restored an identical authorised report from the saved copy. Cloudflare deployment rollback and D1 Time Travel are distinct operations. [Worker rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)

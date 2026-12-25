@@ -19,9 +19,23 @@
   collector.referrerPolicy = 'no-referrer';
   collector.addEventListener('load', () => {
     if (test) window.MWPMaps.setCollectionEnabled(true);
+    const maps = window.MWPMaps;
+    maps.enableScrollReport();
+    maps.enablePacing(() => {
+      const zone = document.querySelector('[data-heatmap-zone="estimate"]');
+      if (!zone) return [];
+      const box = zone.getBoundingClientRect();
+      const start = Math.max(0, scrollY + box.top - innerHeight / 2);
+      const end = Math.max(start + 1, scrollY + box.bottom);
+      return [{ label: 'estimate-fixture-v1', start, end, visibleStart: start, visibleEnd: end, shortMs: 300 }];
+    }, 1);
+    const delayedRoot = new URLSearchParams(location.search).has('late') && document.querySelector('#mwp-adv');
+    const placeholder = delayedRoot && document.createComment('Delayed Estimate markup');
+    if (delayedRoot) delayedRoot.replaceWith(placeholder);
     const adapter = document.createElement('script');
     adapter.src = '/webflow/staging.js';
     adapter.addEventListener('load', () => {
+      if (delayedRoot) setTimeout(() => placeholder.replaceWith(delayedRoot), 150);
       status.textContent = test ? 'Test collection ready' : 'Collection off';
       document.querySelector('#qa-flush').hidden = !test;
     }, { once: true });

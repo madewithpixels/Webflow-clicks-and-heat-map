@@ -1,4 +1,7 @@
 import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { validateSites } from '../webflow/validate-config.mjs';
 
 const databaseId = process.argv[2]?.toLowerCase();
 const repo = new URL('../', import.meta.url);
@@ -12,7 +15,9 @@ if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(databaseId || '') ||
 const name = 'mwp-interaction-maps-qa';
 const primary = 'https://' + name + '.madewithpixels.workers.dev';
 const secondary = 'https://fixture-' + name + '.madewithpixels.workers.dev';
-const destination = source('.maps/qa-fixture/');
+const destination = process.argv[3]
+  ? pathToFileURL(resolve(process.argv[3]) + '/')
+  : source('.maps/qa-fixture/');
 const output = path => new URL(path, destination);
 await mkdir(output('assets/webflow/'), { recursive: true });
 
@@ -24,7 +29,8 @@ const config = {
   d1_databases: [{ binding: 'DB', database_name: name, database_id: databaseId }]
 };
 const page = {
-  zones: ['estimate'], states: ['project_type', 'features'], feedback: { 'fixture-question': ['yes', 'no'] },
+  zones: ['estimate'], states: ['project_type', 'features'],
+  performance: true, scroll: { sections: ['estimate'] }, pace: ['estimate-fixture-v1'], feedback: { 'fixture-question': ['yes', 'no'] },
   events: {
     click: ['fixture-click', 'working', 'slow', 'unresponsive', 'repeat', 'estimate-next', 'estimate-back'],
     dwell: ['estimate-next', 'estimate-back'],
@@ -39,6 +45,9 @@ const sites = {
   'qa-second': { origins: [secondary], pages: { '/estimate': page } }
 };
 
+const errors = validateSites(sites);
+if (errors.length) throw new Error(errors.join('\n'));
+
 const worker = await readFile(source('worker.mjs'), 'utf8');
 const adapter = await readFile(source('webflow/staging.js'), 'utf8');
 const policyImport = "'./webflow/sites.example.json'";
@@ -46,7 +55,7 @@ const originGuard = "location.origin !== 'https://madewithpixels-dev.webflow.io'
 if (!worker.includes(policyImport) || !adapter.includes(originGuard)) {
   throw new Error('Check that the fixture still targets the live Worker and adapter source.');
 }
-const client = await Promise.all(['public/pace.js', 'public/maps.js'].map(path => readFile(source(path), 'utf8')));
+const client = await Promise.all(['public/pace.js', 'public/compare.js', 'public/maps.js'].map(path => readFile(source(path), 'utf8')));
 const fixture = await readFile(source('qa/fixture.js'), 'utf8');
 
 await Promise.all([
@@ -62,4 +71,4 @@ await Promise.all([
   writeFile(output('assets/fixture.js'), 'const primaryOrigin = ' + JSON.stringify(primary) + ';\n' +
     'const secondaryOrigin = ' + JSON.stringify(secondary) + ';\n' + fixture)
 ]);
-console.log('Prepared .maps/qa-fixture/wrangler.json for the isolated QA Worker.');
+console.log('Prepared the isolated QA Worker configuration in ' + destination.pathname);

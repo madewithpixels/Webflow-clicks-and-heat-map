@@ -1,5 +1,24 @@
 # Staging verification and second-site pilot
 
+## Repeatable local Chrome suite
+
+From the tracker repository in Terminal, run:
+
+```sh
+cd '/Users/michaelauty/Work on MacStudio/Webflow-clicks-and-heat-map'
+npm run qa:browser
+```
+
+With the development dependencies installed, the command launches your installed Chrome in a fresh profile. Set `MAPS_QA_CHROME` to the executable path for a nonstandard Chrome installation. The test intercepts both fixture origins in that profile and answers from the current Worker and a fresh in-memory database. It reads and writes only disposable test counts. The simulated enquiry uses `example.invalid` and sends no message.
+
+The checks exercise both site policies, collection off, slow and missing control responses, clicks, scroll reach and pacing, feedback, delayed Estimate markup, backtracking, validation and simulated failure/retry. The suite checks that retrying after a committed upload loses its response adds no stored rows. It also verifies report recovery after a failed Refresh, the comparison download and its aggregate-only contents, scroll and resize alignment, and an empty mobile filter. A separate intercepted staging page runs the real Head snippet with a delayed collector and verifies one stored early preview and one stored navigation jump, with no fabricated manual pass. A failure reports the expected and stored count for that interaction where applicable. Run `npm test` alongside it. This is separate from the 3 December hosted QA evidence below and the [25 December staging release checks](STATUS.md#25-december-2026---released-and-checked-the-staging-reports-624-625).
+
+## Published startup check on 25 December
+
+The staging-only release was verified with a held collector request on the real Home page. A Work jump buffered before startup added one stored jump each for Folio exit, intro text and logo marquee. Shepherd Machinery added one preview on that test and one in a separate short hash-landing test. The two visits added no manual passes. The ordinary preview emitted zero uploads. Estimate advanced once from Project type to Website size, and both the report and D1 matched the test. The private report tab stayed paused even with the staging test flag. [Release evidence](STATUS.md#25-december-2026---published-and-verified-early-home-tracking-627-642).
+
+## Published and hosted evidence from 3 December
+
 **Checked:** 3 December 2026, Chrome on the Mac Studio.
 
 **Webflow staging Worker:** `21cadd06-6251-409e-b0b3-7eb1ef16798c`, collector from `c006950`.
@@ -29,7 +48,7 @@ The fixtures run at [QA site A](https://mwp-interaction-maps-qa.madewithpixels.w
 
 ## Remaining checks
 
-- Open the unlocked [madewithpixels staging report](https://madewithpixels-dev.webflow.io/?mwp-maps) with the site's existing passcode or paired PIN and compare the visible reports with the published-site counts above. The hosted fixture has its own credentials.
+- Finish matching-width layout and repeatable scroll comparisons on the [madewithpixels staging report](https://madewithpixels-dev.webflow.io/?mwp-maps). The 25 December check already matched the desktop Home and Estimate totals to D1. The hosted QA fixture has its own credentials.
 - Check actual touch, mobile map placement and slow versus fast swipes on the physical phones. Compare the iPad Air 2 frame probe with tracking off and on using the [device steps](README.md#check-pacing-on-physical-devices).
 - Estimate failure and confirmation were verified against the isolated fixture. A check of the published site's actual enquiry delivery needs an agreed test recipient.
 

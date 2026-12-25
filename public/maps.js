@@ -500,9 +500,15 @@
     trackStep('reach', firstStep);
   }
 
+  function syncStartupQueue() {
+    const queue = window.__mwpStartupQueue;
+    if (queue?.setEnabled) queue.setEnabled(collecting());
+    else if (!collecting()) queue?.clear?.();
+  }
+
   function openOverlay() {
     qa = true;
-    window.__mwpStartupQueue?.clear?.();
+    syncStartupQueue();
     discardPending();
     try { sessionStorage.setItem(pauseKey, '1'); } catch {}
     if (document.body) panel ||= makeOverlay(() => { panel = undefined; });
@@ -512,8 +518,8 @@
   window.MWPMaps = Object.freeze({
     setCollectionEnabled(value) {
       allowed = value === true;
+      syncStartupQueue();
       if (!collecting()) {
-        window.__mwpStartupQueue?.clear?.();
         discardPending();
       } else {
         sample();
@@ -548,6 +554,16 @@
       if (readPaceBeats && collecting() && !document.hidden && !document.documentElement.hasAttribute('data-lite')) {
         pace.motion(kind, position, performance.now(), durationMs, approach);
       }
+    },
+    completeStartupJump(from, position) {
+      if (!readPaceBeats || !collecting() || document.hidden || document.documentElement.hasAttribute('data-lite') ||
+          !Number.isFinite(from) || !Number.isFinite(position)) return false;
+      const target = Math.min(Math.max(0, position), Math.max(0, pageHeight - viewportHeight));
+      if (!viewportHeight || Math.abs(window.scrollY - target) > 2) return false;
+      const perf = window.MWPPerf;
+      const settings = performanceEnabled ? performanceSettings() : undefined;
+      pace.completedJump(from, target, breakpoint(), scrollInput || perf?.input || 'unknown', perf?.tier, settings?.profile);
+      return true;
     },
     async flush() {
       await flush();

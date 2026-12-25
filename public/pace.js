@@ -94,6 +94,14 @@
       record(pass.bp, kind, beat.label, pass.group * 100 + index);
     }
 
+    function markJump(beat, bp, input, tier, profile) {
+      const id = bp + ':' + beat.label;
+      if (!jumped.has(id)) {
+        emit(beat, { bp, group: groupFor(input, tier, 'jump', profile) }, 'pace-jump');
+        jumped.add(id);
+      }
+    }
+
     function reset(interrupted = false) {
       for (const beat of beats) {
         if (interrupted && beat.pass) emit(beat, beat.pass, 'pace-interrupted');
@@ -142,10 +150,7 @@
       for (const beat of beats) {
         const id = bp + ':' + beat.label;
         if (onJump && overlap(Math.max(beat.start, jumpStart), Math.min(beat.end, jumpEnd)) > 0) {
-          if (!jumped.has(id)) {
-            emit(beat, { bp, group: groupFor(input, tier, 'jump', profile) }, 'pace-jump');
-            jumped.add(id);
-          }
+          markJump(beat, bp, input, tier, profile);
           if (beat.pass) emit(beat, beat.pass, 'pace-interrupted');
           beat.pass = beat.exit = undefined;
           continue;
@@ -197,6 +202,13 @@
 
     return {
       configure, step, reset,
+      completedJump(from, to, bp, input, tier, profile) {
+        const start = Math.min(from, to);
+        const end = Math.max(from, to);
+        for (const beat of beats) {
+          if (Math.min(beat.end, end) > Math.max(beat.start, start)) markJump(beat, bp, input, tier, profile);
+        }
+      },
       motion(kind, position, now, duration, approach) {
         if ((kind !== 'catch' && kind !== 'jump') || !Number.isFinite(position)) return;
         const { from, incomingPxPerSecond } = approach || {};

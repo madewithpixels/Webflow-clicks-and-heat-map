@@ -1,15 +1,22 @@
-<!-- Madewithpixels staging. Install in the site footer. -->
+<!-- Madewithpixels staging. Install in the site Head code. -->
 <script>
 (() => {
   if (location.origin !== 'https://madewithpixels-dev.webflow.io' ||
-      !['/', '/estimate'].includes(location.pathname)) return;
+      !['/', '/estimate'].includes(location.pathname) || window.__mwpStartupQueue) return;
 
   const api = 'https://mwp-interaction-maps.madewithpixels.workers.dev';
-  const optedIn = new URLSearchParams(location.search).has('mwp-maps-test');
+  const params = new URLSearchParams(location.search);
+  const optedIn = params.has('mwp-maps-test') && !params.has('mwp-maps');
+  let enabled = optedIn;
   const allowedEvents = new Set(['navigation-jump', 'scroll-motion', 'preview']);
   let adapterReady = false;
   const queue = window.__mwpStartupQueue = {
+    handlesLegacyMotion: true,
     records: [],
+    setEnabled(value) {
+      enabled = optedIn && value === true;
+      if (!enabled) this.clear();
+    },
     clear() { this.records.length = 0; },
     drain() {
       const now = Date.now();
@@ -18,7 +25,7 @@
       return records;
     },
     emit(type, value) {
-      if (!optedIn || !allowedEvents.has(type) || !value || typeof value !== 'object') return false;
+      if (!enabled || !allowedEvents.has(type) || !value || typeof value !== 'object') return false;
       if (type === 'navigation-jump' && (!Number.isFinite(value.from) || !Number.isFinite(value.position))) return false;
       if (type === 'scroll-motion' && (!['catch', 'jump', 'navigation'].includes(value.kind) ||
           !Number.isFinite(value.from) || !Number.isFinite(value.position) || !Number.isFinite(value.durationMs))) return false;
@@ -38,9 +45,16 @@
     },
     ready() {
       adapterReady = true;
-      for (const record of this.drain()) window.dispatchEvent(new CustomEvent('mwp:startup-event', { detail: record }));
+      for (const record of this.drain()) {
+        window.dispatchEvent(new CustomEvent('mwp:startup-event', { detail: { ...record, buffered: true } }));
+      }
     }
   };
+  if (optedIn && location.pathname === '/') {
+    window.addEventListener('mwp:navigation-jump', event => queue.emit('navigation-jump', event.detail));
+    window.addEventListener('mwp:scroll-motion', event => queue.emit('scroll-motion', event.detail));
+  }
+
   const loader = document.createElement('script');
   loader.src = api + '/maps.js';
   loader.referrerPolicy = 'no-referrer';
@@ -55,7 +69,9 @@
     adapter.src = api + '/webflow/staging.js';
     adapter.referrerPolicy = 'no-referrer';
     adapter.addEventListener('load', () => queue.ready(), { once: true });
-    document.head.append(adapter);
+    const attachAdapter = () => document.head.append(adapter);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachAdapter, { once: true });
+    else attachAdapter();
   }, { once: true });
   document.head.append(loader);
 })();

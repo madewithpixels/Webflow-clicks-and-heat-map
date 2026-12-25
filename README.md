@@ -2,7 +2,7 @@
 
 A drop-in browser client, a small Node/SQLite backend and a private overlay drawn on the page being measured. The demo uses a responsive folio and a three-question estimate with seven days of seeded reports.
 
-For the remaining builds, release checks and recommended order, see [What remains](ROADMAP.md#what-remains). Performance tracking is built locally but not deployed; Boss reporting is a proposal.
+For the remaining builds, release checks and recommended order, see [What remains](ROADMAP.md#what-remains). Performance settings and date-range comparison are on the staging Worker. The private Boss report remains a separate build.
 
 ## Run the prototype
 
@@ -80,20 +80,9 @@ On other sites, add `data-maps-pacing-sample="0.25"` to the collector script to 
 
 Set `data-heatmap-visible-from` and `data-heatmap-visible-to` to fractions of the track that bound the visible content, such as `0.25` and `0.85`. The defaults are 0 and 1. `data-heatmap-short-ms` defaults to 300. Give a beat a new version when its bounds or short-exposure threshold change. Compare slow and fast scrolls in a test tab before using a beat for field collection.
 
-For the MWP desktop magnet, put this hook in the site footer's `onLenisScroll`, immediately before the `l.scrollTo(hit, ...)` call in the `CATCH` branch. The published footer already computes `x` (where the glide starts), `hit` (its destination), `dur` (its duration in seconds) and `v` (the magnet's incoming speed estimate in CSS px/s). The hook uses those values and applies only on staging. A beat records a catch when the glide lands inside it or crosses its entry on the way to a later snap point.
+The current MWP bundles emit `mwp:scroll-motion` immediately before a desktop magnet glide and `mwp:navigation-jump` before menu and delayed hash landings. Keep those website events intact. The startup loader listens for them on opted-in Home visits even if the collector is still loading. The adapter keeps navigation counts separate from manual passes. If a buffered jump has already landed by the time reporting starts, it records the crossed beats only when the destination matches the current scroll position.
 
-```js
-if (location.origin === 'https://madewithpixels-dev.webflow.io') {
-  const motion = { kind: 'catch', from: x, position: hit, durationMs: dur * 1000, incomingPxPerSecond: v };
-  if (!window.__mwpStartupQueue?.emit?.('scroll-motion', motion)) {
-    window.dispatchEvent(new CustomEvent('mwp:scroll-motion', { detail: motion }));
-  }
-}
-```
-
-For MWP navigation, add the [Home navigation hook](webflow/home-navigation-hook.js) to Home's **Inside &lt;head&gt; tag** code after `landing(target)`. Call `recordNavigationJump(y)` immediately after `var y = landing(target);` in both the menu click and the delayed hash landing. The hook takes the exact positions already used by the page. The staging adapter observes the move and the upload contains one navigation count per crossed beat and breakpoint per load. A jump neither creates a pacing pass nor prevents a later manual pass from being counted.
-
-For early activity, install the updated snippet in [`webflow/install.html`](webflow/install.html) in the site's **Head code**, before the Home navigation hook and the site's scripts that call the folio preview or magnet hooks. Keep its staging-host and supported-page checks intact. It loads the tracker first, then the staging adapter. During the ten-second startup window, the queue accepts only opted-in navigation jumps, scroll motions and preview labels/coordinates; it holds at most 50 records, expires them after ten seconds, and drains them in order after the adapter loads. Collection-off and opening the report clear it. The updated preview hook is inserted at the existing preview reveal point. On Estimate, retain the adapter's bounded wait for the root, progress marker and stage list. These are local installation instructions; no Webflow page or code was changed or published in this work. For this staging change, get a separate brief that authorises the edit, check its stated backup requirements first, paste the updated Head code before the existing hook and page scripts, update the Home navigation and footer catch call sites as shown above, and replace the existing preview reveal hook. Publish only the staging subdomain, then test early Home jumps/previews and Estimate progress with delayed tracker and markup fixtures in the browser.
+For the early-activity release, follow the [startup release preflight](docs/startup-release.md). The [Head snippet](webflow/install.html) waits until the page has parsed before attaching the adapter, retains up to 50 approved events for at most ten seconds, and stops capture when collection is withdrawn or the report is opened. The matching [Folio preview hook](webflow/folio-preview-hook.js) can use an approved portfolio link before the adapter has set its tracking label. The Estimate adapter retains its existing bounded wait for the root, progress marker and stage list.
 
 The standalone API `enablePacing(readBeats, sampleRate)` takes a function returning `{ label, start, end, visibleStart, visibleEnd, shortMs }` definitions. Coordinates are CSS pixels from the top of the page. The sampling rate is a fraction of page loads from 0 to 1. Call `refreshPacing()` when bounds change and `paceMotion(kind, position, durationMs, approach)` before an explicit jump or catch. The optional approach has `from` and `incomingPxPerSecond` fields. Without it the sampler uses the last position and any recent forward speed.
 
@@ -192,7 +181,7 @@ The published Webflow loader fetches the scripts from the Worker address. Use th
 | Estimate step clicks | [Estimate test page](https://madewithpixels-dev.webflow.io/estimate?mwp-maps-test) | Advance from the first two steps and check that each Next click belongs to its own step. Use a separate, agreed test for a confirmed enquiry. |
 | Private report and PIN | [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) · [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) | Unlock with the saved passcode. Set a PIN, reopen the overlay in the same browser, unlock with the PIN, then check Refresh. Use a real phone to check touch and map alignment. |
 
-The [status log](STATUS.md) records the current Worker version. The [QA record](QA.md) lists the published-site and isolated test results with the remaining checks.
+The [status log](STATUS.md) records the current Worker version. The [QA record](QA.md) covers published-site checks and the automated Chrome suite. The [operations guide](docs/operations.md) covers release, rollback, and the read-only maintenance preview.
 
 ### Check pacing on physical devices
 

@@ -14,12 +14,14 @@ test('startup queue buffers only opted-in allowlisted scalar events and drains i
   const appended = [];
   const handlers = new Map();
   const maps = { setCollectionEnabled: value => events.push({ collection: value }) };
-  const window = { dispatchEvent: event => events.push(event) };
+  const legacy = new Map();
+  const window = { dispatchEvent: event => events.push(event), addEventListener: (name, fn) => legacy.set(name, fn) };
   const context = {
     window, location: new URL('https://madewithpixels-dev.webflow.io/?mwp-maps-test'),
     URLSearchParams, URL, Date, Set, Object, Number,
     CustomEvent: class { constructor(type, options) { Object.assign(this, { type }, options); } },
-    document: { createElement: () => (loader = { dataset: {}, addEventListener(name, fn) { handlers.set(name, fn); } }),
+    document: { readyState: 'loading', addEventListener: (name, fn) => handlers.set(name, fn),
+      createElement: () => (loader = { dataset: {}, addEventListener(name, fn) { handlers.set(name, fn); } }),
       head: { append: script => appended.push(script) } }
   };
   runInNewContext(install, context);
@@ -31,13 +33,18 @@ test('startup queue buffers only opted-in allowlisted scalar events and drains i
   assert.equal(window.__mwpStartupQueue.records.length, 0);
   handlers.get('load')(); // Delayed tracker load enables collection and only then appends the adapter.
   assert.equal(events.find(event => event.collection)?.collection, true);
+  assert.equal(appended.length, 1, 'the adapter must wait until Home markup is parsed');
+  handlers.get('DOMContentLoaded')();
   assert.equal(appended.length, 2);
-  window.__mwpStartupQueue.emit('navigation-jump', { position: 400, from: 120 });
+  legacy.get('mwp:navigation-jump')({ detail: { position: 400, from: 120 } });
   window.__mwpStartupQueue.ready();
-  assert.deepEqual(events.filter(event => event.detail).map(event => event.detail.position), [400]);
+  assert.deepEqual(events.filter(event => event.detail).map(event => [event.detail.position, event.detail.buffered]), [[400, true]]);
+  window.__mwpStartupQueue.setEnabled(false);
+  assert.equal(window.__mwpStartupQueue.emit('navigation-jump', { position: 450, from: 400 }), false);
+  assert.equal(window.__mwpStartupQueue.records.length, 0);
 });
 
-function homePacing() {
+function homePacing({ currentIntro = false } = {}) {
   let y = 0;
   let phone = false;
   const height = () => phone ? 700 : 800;
@@ -55,7 +62,8 @@ function homePacing() {
   const intro = Object.assign(element(() => rect(8250 - y, phone ? 939 : 2500)), { querySelector: () => introStage });
   const nodes = {
     '.folio-wall': wall, '#about.intro': intro,
-    '#about.intro h3.heading-16': child(introStage, 350, 300),
+    [currentIntro ? '#about.intro .intro_sticky .is-twocol.top > h3' : '#about.intro h3.heading-16']:
+      child(introStage, 350, 300),
     '#about.intro .brands .logo-mask': child(introStage, 300, 250)
   };
   const tagged = [];
@@ -110,6 +118,13 @@ test('Home staging measures the last pinned viewport and stable exposure on desk
   });
 });
 
+test('Home staging measures the same intro exposure after the heading class is removed', () => {
+  const published = homePacing({ currentIntro: true }).measure();
+  const earlier = homePacing().measure();
+  assert.ok(published.some(beat => beat.label === 'intro-text-v1'));
+  assert.deepEqual(published, earlier);
+});
+
 test('Home staging uses an explicit trigger when it becomes available and forwards motion events', () => {
   const scenario = homePacing();
   const custom = Object.assign(scenario.element(() => scenario.rect(200, 200)), {
@@ -128,6 +143,11 @@ test('Home staging uses an explicit trigger when it becomes available and forwar
   });
   assert.deepEqual(JSON.parse(JSON.stringify(scenario.motions)),
     [['catch', 420, 600, { from: 110, incomingPxPerSecond: 3400 }]]);
+  scenario.scrollTo(500);
+  scenario.signals.get('mwp:startup-event')({
+    detail: { type: 'scroll-motion', buffered: true, kind: 'catch', position: 420, from: 110, durationMs: 600 }
+  });
+  assert.equal(scenario.motions.length, 1, 'a completed catch must not tag a later scroll');
 });
 
 test('the Home navigation hook passes the actual scroll positions only on staging', () => {

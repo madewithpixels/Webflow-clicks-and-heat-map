@@ -1,11 +1,12 @@
 import { timingSafeEqual } from 'node:crypto';
 import { validDevice } from './reader-pins.mjs';
 
-const KEY = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+export const MAP_LABEL = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const BREAKPOINTS = new Set(['desktop', 'tablet', 'mobile-landscape', 'mobile']);
 const MAPS = new Set(['click', 'move', 'hover']);
-const EVENTS = new Set(['click', 'dwell', 'preview', 'reach', 'advance',
+export const NAMED_EVENTS = Object.freeze(['click', 'dwell', 'preview', 'reach', 'advance',
   'estimate-attempt', 'estimate-invalid', 'estimate-failed', 'estimate-sent', 'repeat-click', 'no-response']);
+const EVENTS = new Set(NAMED_EVENTS);
 const DEPTH_BANDS = new Set([10, 25, 50, 75, 90, 100]);
 const SECTION_EVENTS = new Set(['section-sample', 'section-seen', 'section-engaged']);
 const PACE_MAX_BUCKET = new Map([
@@ -42,7 +43,7 @@ function validRows(rows, policy) {
       return Boolean(policy.scroll) && label === '' && count === 1 &&
         (kind === 'depth-sample' ? cell === -1 : DEPTH_BANDS.has(cell));
     }
-    if (!KEY.test(label)) return false;
+    if (!MAP_LABEL.test(label)) return false;
     if (kind === 'perf-profile') return policy.performance === true && label === 'settings-v1' &&
       count === 1 && cell >= 36 && cell < 6516 && cell % 3 === 0;
     if (kind === 'feedback-shown') return cell === -1 && count === 1 && Object.hasOwn(policy.feedback || {}, label);

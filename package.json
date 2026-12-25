@@ -2,15 +2,22 @@
   "name": "mwp-interaction-maps",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.mjs",
     "demo": "node server.mjs --demo",
     "test": "node --test",
     "cloudflare:dev": "wrangler dev",
-    "cloudflare:deploy": "wrangler deploy"
+    "cloudflare:deploy": "wrangler deploy",
+    "qa:browser": "node qa/browser.mjs",
+    "qa:operations": "node qa/operations.mjs",
+    "validate:config": "node webflow/validate-config.mjs",
+    "qa:benchmark": "node qa/benchmark.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.66.1",
     "wrangler": "4.135.0"
   }
 }

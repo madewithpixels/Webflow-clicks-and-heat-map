@@ -47,3 +47,9 @@ Treat a beat label as one stable scroll measurement with fixed boundaries and ex
 5. Retain or remove that site's aggregate rows only under the site's agreed data-retention policy. Removing the script or allowlist does not erase historical rows; do not delete them without the required authorisation and an explicit retention instruction.
 
 For Webflow, put the generic embed in the page or site footer code area and use **Settings → Custom attributes** for tags. A site-wide footer embed runs everywhere, so the allowlist and script page guard must exclude unrelated pages. Publish only to an expressly authorised staging destination; this repository's MWP staging footer and adapter are not a template to paste into client sites.
+
+## Check the page policy before release
+
+From the tracker repository, run `node webflow/validate-config.mjs` for the MWP policy or pass another site policy JSON file as an argument. The QA preparation command checks both disposable site policies with the same validator. Fix the reported site, page and field before deploying.
+
+For a new site, match the collector's site key and exact HTTPS origin to the policy, then add its normalised paths and stable zone, event, state, scroll and feedback labels. Keep the old label while older embeds are still served. Give a changed measurement meaning its own label, and record when the page switched so historical reports can still be interpreted. Run the read-only `diagnosePage` check in `webflow/diagnose-page.mjs` after the adapter has tagged the page. Pass the page document and its approved page policy. For MWP Home also pass `{ adapter: 'mwp-home', startup: true }` when checking the early-activity install. The check lists missing configured labels and counts unapproved ones without reporting the page's raw values or contacting the collector.

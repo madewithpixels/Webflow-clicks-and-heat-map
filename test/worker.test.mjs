@@ -6,6 +6,7 @@ import { webcrypto } from 'node:crypto';
 import test from 'node:test';
 import { createReaderPins } from '../reader-pins.mjs';
 import worker from '../worker.mjs';
+import { sqliteD1 } from '../qa/sqlite-d1.mjs';
 import { runInNewContext } from 'node:vm';
 
 const paceWindow = {};
@@ -52,38 +53,6 @@ function browserCollector(path, perf, env, lite = false) {
   runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8') +
     readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8'), context);
   return { maps: window.MWPMaps, batches, statuses, listeners, setPerf(value) { window.MWPPerf = value; listeners.get('mwp:perf')?.(); }, advance(ms) { clock += ms; } };
-}
-
-// Apply the real migration and Worker SQL. This adapter mirrors the D1 methods
-// used here so tests can run without a Cloudflare account or a listening socket.
-function sqliteD1(db) {
-  return {
-    prepare(sql) {
-      const statement = db.prepare(sql);
-      return {
-        bind(...args) {
-          const bindings = /\?\d/.test(sql)
-            ? [Object.fromEntries(args.map((value, index) => [index + 1, value]))]
-            : args;
-          return {
-            all: async () => ({ results: statement.all(...bindings) }),
-            first: async () => statement.get(...bindings) ?? null,
-            run: () => statement.run(...bindings)
-          };
-        }
-      };
-    },
-    async batch(statements) {
-      db.exec('BEGIN');
-      try {
-        for (const statement of statements) statement.run();
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    }
-  };
 }
 
 test('performance settings survive collector, staging policy, Worker storage and report summary', async t => {

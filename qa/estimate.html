@@ -39,7 +39,7 @@
       <p id="slow" hidden>Slow response.</p>
       <p id="unresponsive" hidden>Unresponsive result.</p>
     </section>
-    <section id="mwp-adv" data-heatmap-zone="estimate">
+    <section id="mwp-adv" data-heatmap-zone="estimate" data-heatmap-exposure="estimate">
       <h2>Estimate form fixture</h2>
       <progress data-mwp="progress" aria-label="Fixture estimate progress" aria-valuenow="1" max="2" value="1"></progress>
       <div data-stage="project_type">
@@ -58,6 +58,7 @@
         </div>
       </div>
     </section>
+    <div aria-hidden="true" style="height:150vh"></div>
     <button type="button" id="qa-flush" hidden>Upload test counts</button>
   </main>
   <script src="/fixture.js"></script>
