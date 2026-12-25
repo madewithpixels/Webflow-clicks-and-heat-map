@@ -3,9 +3,13 @@
 **Stage:** The earlier desktop reveal passed the browser timing experiment. Staging collection boundaries are verified. The public collection check is blocked by an expired certificate on the legacy Azure site.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `6539999` on `main`, with the new checks below.
+**Reviewed at commit:** `caed794` on `main`, with the Sunday launch checks below.
 **Next action:** Review the earlier reveal candidate for staging and recheck public collection after HTTPS is restored. Finish physical-device checks and verify the live boss report after activation.
 **Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Checked the published staging build for Sunday
+
+- Michael confirmed some version of the website will launch Sunday. The chosen build and cutover time are open. All 47 current staging sitemap routes returned 200 and an unknown URL returned 404. The privacy page scrolled in desktop and phone-size Chrome. The staging sitemap includes both thank-you pages, and the checked Home, Estimate and project HTML had no canonical link. Real form delivery, production crawl settings and the legacy DNS move remain to be checked against the selected release. The tracker can stay off on the public host. [Sunday launch checks](docs/sunday-launch-check.md).
 
 ## 25 December 2026 - Tested an earlier reveal and verified staging collection boundaries
 
