@@ -53,3 +53,16 @@ For Webflow, put the generic embed in the page or site footer code area and use 
 From the tracker repository, run `node webflow/validate-config.mjs` for the MWP policy or pass another site policy JSON file as an argument. The QA preparation command checks both disposable site policies with the same validator. Fix the reported site, page and field before deploying.
 
 For a new site, match the collector's site key and exact HTTPS origin to the policy, then add its normalised paths and stable zone, event, state, scroll and feedback labels. Keep the old label while older embeds are still served. Give a changed measurement meaning its own label, and record when the page switched so historical reports can still be interpreted. Run the read-only `diagnosePage` check in `webflow/diagnose-page.mjs` after the adapter has tagged the page. Pass the page document and its approved page policy. For MWP Home also pass `{ adapter: 'mwp-home', startup: true }` when checking the early-activity install. The check lists missing configured labels and counts unapproved ones without reporting the page's raw values or contacting the collector.
+
+### Audit the published madewithpixels install
+
+From the tracker repository in Terminal, run:
+
+```sh
+cd '/Users/michaelauty/Work on MacStudio/Webflow-clicks-and-heat-map'
+npm run qa:diagnose-staging
+```
+
+The audit opens published Home and Estimate in fresh Chrome contexts at desktop, tablet, mobile landscape and mobile portrait widths. It checks the loader and adapter, click labels, unique zones, Estimate step order and expected pacing markup. Ordinary visits must attempt zero collection requests. Every collection request is blocked. Each line reports the page, layout and findings. A finding sets a non-zero exit code.
+
+Use `npm run qa:diagnose-staging -- --candidate` to substitute the local adapter while keeping the published Webflow markup and loader. Names reported as missing come from the approved policy. Unknown labels are counted without reproducing their values.

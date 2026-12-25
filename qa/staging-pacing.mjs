@@ -1,8 +1,17 @@
 // Explicit opt-in: this exercises the published staging page and writes test aggregates.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
-assert.ok(process.argv.includes('--write-staging-counts'), 'This writes controlled test counts. Pass --write-staging-counts to run.');
+const diagnostic = process.argv.includes('--diagnose');
+assert.ok(diagnostic !== process.argv.includes('--write-staging-counts'), 'Choose --diagnose or --write-staging-counts.');
+const candidate = process.argv.includes('--candidate');
+assert.ok(!candidate || diagnostic, 'The local candidate may only be used with --diagnose.');
+const candidateSource = candidate
+  ? (await Promise.all(['pace.js', 'compare.js', 'maps.js'].map(file =>
+      readFile(new URL('../public/' + file, import.meta.url), 'utf8')))).join('\n')
+  : undefined;
+const countsUrl = 'https://mwp-interaction-maps.madewithpixels.workers.dev';
 const site = 'https://madewithpixels-dev.webflow.io';
 const collect = 'https://mwp-interaction-maps.madewithpixels.workers.dev/v1/collect';
 const trials = Number(process.env.MAPS_STAGING_TRIALS ?? 3);
@@ -30,6 +39,17 @@ try {
           batches.push({ status: response.status(), rows: req.postDataJSON().rows });
         }
       });
+      if (diagnostic) {
+        await page.route(collect, route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': site } }));
+        await page.route(countsUrl + '/maps.js', async route => {
+          const current = await route.fetch();
+          const source = candidateSource ?? await current.text();
+          const mark = '    pace.step(window.scrollY, now, viewportHeight';
+          assert.equal(source.split(mark).length, 2, 'Could not locate the pacing sample in the served asset');
+          await route.fulfill({ response: current, body: source.replace(mark,
+            '    (window.__pacingTrace ??= []).push([window.scrollY, now, performance.now()]);\n' + mark) });
+        });
+      }
       await page.goto(site + '/?mwp-maps-test&perf=high', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__mwpStagingAdapterInstalled && window.MWPPerf?.tier === 'high');
       const result = await page.evaluate(async ({ speed, returned, change }) => {
@@ -68,14 +88,17 @@ try {
         setScroll(start);
         for (let i = 0; i < 5; i += 1) await frame();
         const begin = scrollY;
-        const t = await frame();
+        let previousFrame = await frame();
         const rate = speed || 1400;
         const target = change ? wallEnd - Math.min(220, (wallEnd - wallStart) / 3) : end;
-        let now;
-        do {
-          now = await frame();
-          setScroll(Math.min(target, begin + rate * (now - t) / 1000));
-        } while (begin + rate * (now - t) / 1000 < target);
+        let position = begin;
+        while (position < target) {
+          const now = await frame();
+          // A browser stall must not turn into one large artificial wheel jump.
+          position = Math.min(target, position + rate * Math.min(34, now - previousFrame) / 1000);
+          setScroll(position);
+          previousFrame = now;
+        }
         for (let i = 0; i < 5; i += 1) await frame();
         const landed = scrollY;
         if (change) {
@@ -107,7 +130,12 @@ try {
         assert.ok(result.reducedMotion);
         assert.ok(modes.some(cell => Math.floor((Math.floor(cell / 36) - 1) / 5) % 3 === 2));
       }
-      console.log(JSON.stringify({ scenario, viewport, result, rows }));
+      const entry = diagnostic && result.beats ? await page.evaluate(beats => beats.map(([start]) => {
+        const steps = window.__pacingTrace ?? [];
+        const index = steps.findIndex(([y], i) => i > 0 && steps[i - 1][0] <= start && y >= start && y > steps[i - 1][0]);
+        return index >= 1 ? { start, samples: steps.slice(Math.max(0, index - 2), index + 3) } : { start };
+      }), result.beats) : undefined;
+      console.log(JSON.stringify({ diagnostic, scenario, viewport, result, rows, entry }));
     } finally {
       await context.close();
     }

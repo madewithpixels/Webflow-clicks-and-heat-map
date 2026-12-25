@@ -1,11 +1,18 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Early Home tracking is published and verified on the Webflow staging subdomain. The private reports match D1 for the controlled navigation and Estimate checks. Configuration validation, browser QA and recovery tools are available locally.
+**Stage:** Staging serves the corrected pacing clock and records the Home menu anchors. The published installation passed the Chrome checks at all four layout widths. Private boss reporting is built locally.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `fcc48ae` on `main`, with the new staging pacing harness and the report work recorded below.
+**Reviewed at commit:** `e1510d4` on `main`, with the staging runtime corrections and QA additions recorded below.
 **Next action:** Run calibrated wheel and catcher comparisons before tuning animations. Switch on the private boss report after configuring the scoped reader, and verify physical touch and frame timing.
 **Needs Michael:** Name the inbox for exactly one staging Estimate enquiry. The physical phone and iPad Air 2 checks need access to those devices. The boss report needs its scoped reader configured before Switch on.
+
+## 25 December 2026 - Corrected entry-speed timing and restored Home menu counts
+
+- **Pacing:** Chrome showed that the animation-frame timestamp could predate an earlier geometry sample even though its position was read later. The collector now samples position and time together. The harness also caps movement across a stalled frame. After release, two 800 px/s and two 3,600 px/s trials gave separate entry-speed bands for Folio, intro and marquee. D1 increased from 12 to 16 speed counts per beat. Reduced-motion and mixed-tier interruption checks passed again. [Pacing evidence](docs/staging-pacing-baseline.md#published-retest).
+- **Published installation:** The new read-only audit found that five Home menu anchors used fragments the staging adapter missed. The adapter now names those anchors. Home and Estimate passed at desktop, tablet, mobile landscape and mobile portrait widths with zero attempted uploads. A real opted-in Work menu click received HTTP 204 and D1 showed exactly one named click. [Installer audit](INSTALLATION.md#audit-the-published-madewithpixels-install).
+- **Browser regressions:** A delayed desktop report could not replace the new empty mobile selection. When a committed upload lost its response after collection was withdrawn, the browser attempted no retry. The next opt-in counted its new click once. The disposable Chrome suite and all 70 tracker tests passed.
+- **Release:** Staging Worker `1252efd3-2736-4afc-a4dc-431b4d637b46` replaced `cedcac69-d33a-46cd-a45a-f9597e18ba77`. Both served assets matched the checked build byte for byte. The existing Webflow staging loader picked up the change.
 
 ## 25 December 2026 - Checked pacing settings and built the private boss report (R-006, R-018, R-019)
 

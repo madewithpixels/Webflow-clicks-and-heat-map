@@ -16,6 +16,14 @@ export function diagnosePage(document, policy, { adapter = '', startup = false }
   }
 
   compare(policy.zones, labels('[data-heatmap-zone]', 'data-heatmap-zone'), 'zone', policy.zones);
+  const zoneCounts = new Map();
+  for (const element of document.querySelectorAll('[data-heatmap-zone]')) {
+    const key = element.getAttribute('data-heatmap-zone');
+    zoneCounts.set(key, (zoneCounts.get(key) ?? 0) + 1);
+  }
+  for (const zone of policy.zones) {
+    if (zoneCounts.get(zone) > 1) issues.push(`Duplicate zone "${zone}"`);
+  }
   const click = policy.events.click ?? [];
   const signals = labels('[data-track]', 'data-track');
   const optionalActions = new Set(['estimate-result', 'estimate-book']);
@@ -29,7 +37,12 @@ export function diagnosePage(document, policy, { adapter = '', startup = false }
 
   const stages = (policy.events.reach ?? []).filter(label => label !== 'result');
   if (stages.length) {
-    compare(stages, labels('#mwp-adv [data-stage]', 'data-stage'), 'Estimate stage', stages);
+    const stageNodes = Array.from(document.querySelectorAll('#mwp-adv [data-stage]'));
+    const stageLabels = stageNodes.map(element => element.getAttribute('data-stage'));
+    compare(stages, new Set(stageLabels), 'Estimate stage', stages);
+    if (stageLabels.filter(label => stages.includes(label)).join(',') !== stages.join(',')) {
+      issues.push('Estimate stage order does not match the approved reach list');
+    }
     if (!document.querySelector('#mwp-adv [data-mwp="progress"]')) issues.push('Missing Estimate progress hook');
   }
   if (adapter === 'mwp-home') {

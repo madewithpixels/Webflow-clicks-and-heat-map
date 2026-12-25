@@ -44,6 +44,29 @@ test('startup queue buffers only opted-in allowlisted scalar events and drains i
   assert.equal(window.__mwpStartupQueue.records.length, 0);
 });
 
+test('the staging adapter names Home fragment links and keeps Estimate fragments local', () => {
+  for (const path of ['/', '/estimate']) {
+    const links = ['#portfolio', '/#portfolio', '/estimate', 'https://example.test/#portfolio'].map(href => ({
+      dataset: {}, getAttribute: () => href
+    }));
+    const panel = { dataset: {}, querySelectorAll: () => links };
+    const menu = { dataset: {}, closest: () => ({ open: false }), getAttribute: () => 'menu' };
+    runInNewContext(adapter, {
+      window: { MWPMaps: {}, addEventListener() {} },
+      location: new URL('https://madewithpixels-dev.webflow.io' + path),
+      document: {
+        querySelector: selector => selector.startsWith('summary.') ? menu : null,
+        getElementById: () => panel, querySelectorAll: () => []
+      },
+      MutationObserver: class { observe() {} },
+      setTimeout: () => 1,
+    });
+    assert.deepEqual(links.map(link => link.dataset.track), [
+      path === '/' ? 'menu-work' : undefined, 'menu-work', 'menu-estimate', undefined
+    ]);
+  }
+});
+
 function homePacing({ currentIntro = false } = {}) {
   let y = 0;
   let phone = false;

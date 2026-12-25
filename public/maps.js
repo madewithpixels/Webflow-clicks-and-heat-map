@@ -156,14 +156,14 @@
 
   function queueDepth() {
     if ((!scrollEnabled && !readPaceBeats) || !collecting() || document.hidden || depthFrame) return;
-    depthFrame = requestAnimationFrame(now => {
+    depthFrame = requestAnimationFrame(() => {
       depthFrame = 0;
       sampleDepth();
-      samplePace(now);
+      samplePace();
     });
   }
 
-  function samplePace(now) {
+  function samplePace() {
     if (!readPaceBeats || !collecting()) return;
     const settings = samplePerformance() || (performanceEnabled ? performanceSettings() : undefined);
     if (document.documentElement.hasAttribute('data-lite')) {
@@ -173,6 +173,8 @@
     }
     pacingLite = false;
     const perf = window.MWPPerf;
+    // Read the clock when we read the position, including in delayed frame callbacks.
+    const now = performance.now();
     pace.step(window.scrollY, now, viewportHeight, breakpoint(), scrollInput || perf?.input || 'unknown', perf?.tier, settings?.profile);
   }
 
@@ -188,7 +190,7 @@
       const triggers = lite ? undefined : window.ScrollTrigger || window.gsap?.plugins?.ScrollTrigger;
       bindTriggers(triggers);
       pace.configure(lite ? [] : readPaceBeats(triggers, window.scrollY, viewportHeight));
-      samplePace(performance.now());
+      samplePace();
     }
     const bp = breakpoint();
     if (!scrollEnabled || exposureLayout === bp || typeof IntersectionObserver !== 'function') return;
@@ -455,7 +457,7 @@
       clearTimeout(dwellTimer);
       for (const cancel of responses.values()) cancel();
       sampleDepth();
-      samplePace(performance.now());
+      samplePace();
       pace?.reset(true);
       stopScroll();
       void flush();
@@ -463,7 +465,7 @@
   });
   window.addEventListener('pagehide', () => {
     sampleDepth();
-    samplePace(performance.now());
+    samplePace();
     pace?.reset(true);
     stopScroll();
     void flush();

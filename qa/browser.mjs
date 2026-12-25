@@ -35,6 +35,15 @@ const reads = [];
 const receipts = [];
 let loseCollectResponse = false;
 let failReport = false;
+let holdReport;
+let holdUpload;
+function pauseResponse() {
+  let started, release, settled;
+  const ready = new Promise(resolve => { started = resolve; });
+  const wait = new Promise(resolve => { release = resolve; });
+  const done = new Promise(resolve => { settled = resolve; });
+  return { ready, wait, done, started, release, settled };
+}
 const work = db.prepare('SELECT total_changes() AS count');
 let browser;
 try {
@@ -61,6 +70,11 @@ try {
     const body = request.postDataBuffer();
     const incoming = new Request(url, { method, body: body ?? undefined, headers: await request.allHeaders() });
     const before = work.get().count;
+    const delayedReport = holdReport && url.pathname === '/v1/report' && method === 'GET' ? holdReport : null;
+    if (delayedReport) {
+      holdReport = undefined;
+      delayedReport.started();
+    }
     const response = await worker.fetch(incoming, env);
     const changed = work.get().count - before;
     const result = await response.text();
@@ -69,13 +83,27 @@ try {
       receipts.push(batch);
       if (!response.ok) console.error('Fixture upload refused', response.status, result, incoming.headers.get('origin'), JSON.stringify(rows));
       collect.push({ status: response.status, bytes: body.length, rows: rows.length, changed });
+      if (holdUpload && response.status === 204) {
+        const pending = holdUpload;
+        holdUpload = undefined;
+        pending.started();
+        await pending.wait;
+        return route.abort('failed');
+      }
       if (loseCollectResponse && response.status === 204) {
         loseCollectResponse = false;
         return route.abort('failed');
       }
     }
     if (url.pathname === '/v1/report' && method === 'GET' && response.ok) reads.push(JSON.parse(result).rows.length);
-    await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: result });
+    if (delayedReport) {
+      await delayedReport.wait;
+      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: result })
+        .catch(() => {}); // Chrome may already have aborted the superseded request.
+      delayedReport.settled();
+    } else {
+      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: result });
+    }
   });
   context.setDefaultTimeout(7000);
   const page = await context.newPage();
@@ -230,11 +258,49 @@ try {
   });
   await report.setViewportSize({ width: 390, height: 844 });
   await report.locator('.mark').waitFor({ state: 'hidden' });
-  await report.getByLabel('Breakpoint').selectOption('mobile');
-  await report.getByText('0 measured page loads', { exact: true }).waitFor();
-  assert.equal(await estimateRows.count(), 0, 'mobile filter should have no Estimate rows');
+  const previousReport = holdReport = pauseResponse();
+  try {
+    await refresh.click();
+    await previousReport.ready;
+    await report.getByLabel('Breakpoint').selectOption('mobile');
+    await report.getByText('0 measured page loads', { exact: true }).waitFor();
+    previousReport.release();
+    await previousReport.done;
+    await report.evaluate(() => new Promise(requestAnimationFrame));
+    assert.equal(await report.getByLabel('Breakpoint').inputValue(), 'mobile');
+    assert.equal(await estimateRows.count(), 0, 'a late desktop response must not overwrite the empty mobile report');
+  } finally {
+    previousReport.release();
+  }
   assert.deepEqual(pendingErrors, []);
   console.log('PASS report failure recovery, Estimate rows, date-comparison download, alignment and empty mobile filter');
+  const withdrawal = await context.newPage();
+  await withdrawal.goto(at(originA, '?mwp-maps-test'));
+  await withdrawal.getByText('Test collection ready', { exact: true }).waitFor();
+  const testClick = withdrawal.locator('[data-track="fixture-click"]');
+  await testClick.click();
+  const pendingUpload = holdUpload = pauseResponse();
+  const firstSend = withdrawal.evaluate(() => window.MWPMaps.flush());
+  try {
+    await pendingUpload.ready;
+    await withdrawal.evaluate(() => window.MWPMaps.setCollectionEnabled(false));
+    pendingUpload.release();
+    await firstSend;
+    const requestCount = receipts.length;
+    await withdrawal.evaluate(() => window.MWPMaps.flush());
+    assert.equal(receipts.length, requestCount, 'withdrawal prevented retry of the already-committed request');
+    expectCount('click', 'fixture-click', 2);
+    await withdrawal.evaluate(() => window.MWPMaps.setCollectionEnabled(true));
+    await testClick.click();
+    await withdrawal.evaluate(() => window.MWPMaps.flush());
+    expectCount('click', 'fixture-click', 3);
+    assert.equal(receipts.length, requestCount + 1);
+  } finally {
+    pendingUpload.release();
+    await firstSend.catch(() => {});
+    await withdrawal.close();
+  }
+  console.log('PASS no retry after withdrawal and one new click after opting in again');
   await verifyEarlyStartup(context, stagingWorker, db, env);
   console.log('PASS actual Head loader, delayed adapter, early preview and completed legacy jump');
   console.log(JSON.stringify({ batches: collect, reportRowsReturned: reads }));

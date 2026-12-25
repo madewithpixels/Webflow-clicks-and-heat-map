@@ -46,7 +46,7 @@
         ['/#pricing', 'pricing'], ['/#portfolio', 'work'], ['/#testimonials', 'testimonials'], ['/#contact', 'contact']]);
       for (const link of panel.querySelectorAll('a[href]')) {
         const href = link.getAttribute('href');
-        const destination = destinations.get(href) || (location.pathname === '/' ? destinations.get(href) : undefined);
+        const destination = destinations.get(location.pathname === '/' && href?.startsWith('#') ? '/' + href : href);
         if (destination) {
           link.dataset.track ||= 'menu-' + destination;
           link.dataset.trackHover ||= 'off';

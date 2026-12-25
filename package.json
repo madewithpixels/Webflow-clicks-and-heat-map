@@ -14,7 +14,8 @@
     "qa:browser": "node qa/browser.mjs",
     "qa:operations": "node qa/operations.mjs",
     "validate:config": "node webflow/validate-config.mjs",
-    "qa:benchmark": "node qa/benchmark.mjs"
+    "qa:benchmark": "node qa/benchmark.mjs",
+    "qa:diagnose-staging": "node qa/diagnose-staging.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.1",

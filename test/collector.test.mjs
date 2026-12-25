@@ -80,13 +80,13 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduc
     resize: width => { viewport = width; events.get('resize')(); },
     expose: () => expose([{ target, isIntersecting: true, intersectionRect: { width: 100, height: 20 } }]),
     advanceTimers() { for (const fn of [...timers.values()]) fn(); },
-    scrollTo(y, at = now + 100) {
+    scrollTo(y, at = now + 100, frameTime = at) {
       scroll = y;
       now = at;
       events.get('scroll')();
       const draw = frame;
       frame = undefined;
-      draw?.(now);
+      draw?.(frameTime);
     },
     setLite(value) { lite = value; },
     answer(value) {
@@ -102,6 +102,19 @@ function total(batches, bp, kind, label, cell = -1) {
     .filter(row => row[0] === kind && row[1] === label && row[2] === cell)
     .reduce((sum, row) => sum + row[3], 0);
 }
+
+test('pacing measures current scroll positions against the clock at the time they are read', async () => {
+  const { maps, batches, scrollTo } = collector();
+  maps.enablePacing(() => [{ label: 'intro-text-v1', start: 100, end: 200, visibleStart: 100, visibleEnd: 200, shortMs: 300 }]);
+  maps.setCollectionEnabled(true);
+  scrollTo(80, 20, 15);
+  maps.refreshPacing(); // A synchronous activation can run ahead of a delayed RAF timestamp.
+  scrollTo(120, 80, 21);
+  scrollTo(220, 170, 100);
+  await maps.flush();
+  const entry = batches.flatMap(batch => batch.rows).find(row => row[0] === 'pace-speed');
+  assert.equal(entry[2] % 100, 2, '40 px over 60 ms in an 800 px viewport is in the 0.5–1 screens/s band');
+});
 
 test('consent, keyboard activation, touch coordinates, and movement deduplication across flushes', async () => {
   const { maps, fire, batches, resize } = collector();
