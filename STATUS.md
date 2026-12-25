@@ -5,7 +5,11 @@
 **Last updated:** 25 December 2026 - Codex.
 **Reviewed at commit:** `1b10936` on `main`, with the new launch and delivery checks below.
 **Next action:** Review the earlier reveal candidate for staging and recheck public collection after HTTPS is restored. Finish physical-device checks and verify the live boss report after activation.
-**Needs Michael:** Confirm the notification inbox received the staging Estimate test, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+**Needs Michael:** Confirm the staging Estimate test reached the already-configured notification inbox, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Verified the configured Estimate notification recipient
+
+- Michael specified `michael@madewithpixels.co.uk`. The **Estimate Tool Form** in Webflow Designer already showed Michael Auty selected under **Send to → Email Notifications**, and the recipient picker displayed that exact address. The earlier test remains the only submission in this batch. Its notification still needs an inbox receipt check.
 
 ## 25 December 2026 - Verified the real staging Estimate and prepared cutover checks
 

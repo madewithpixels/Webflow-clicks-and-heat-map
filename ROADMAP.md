@@ -258,7 +258,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **For Michael:** Confirm whether the notification for the staging test sent at 22:41 UTC on 25 December reached the intended inbox. The enquiry and its success count are verified. [Submission evidence](QA.md#authorised-staging-estimate-submission).
 
-**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The site's default **Send form submissions to** field was blank when checked. The actual notification recipient and inbox receipt remain unverified.
+**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The form-specific Email Notifications picker already showed Michael Auty at `michael@madewithpixels.co.uk`, the address Michael specified. Inbox receipt for the staged enquiry remains unverified.
 
 **Exit criteria:** Record the agreed test recipient and verify one confirmed staging enquiry against the delivery and report count.
 
