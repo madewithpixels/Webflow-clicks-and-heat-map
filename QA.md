@@ -37,6 +37,11 @@ The staging-only release was verified with a held collector request on the real 
 - Accepted batches and staging D1 matched all 76 changes in load, reach, advance, validation and named state-click buckets. Desktop Estimate had three measured loads on 25 December. Tablet, Mobile landscape and Mobile portrait had one each.
 - The private Desktop Estimate comparison used 25 December and 3 December, both populated. D1, the report and its downloaded JSON agreed that Project type advanced on 3 of 3 reaches on the selected date and 1 of 2 on the compared date. The comparison uses compared minus selected, so it shows −50.0 percentage points for that row. The report distinguishes an empty pacing result from pacing with unmatched beat labels.
 
+### Intro review and boss report rehearsal
+
+- `node qa/review-intro.mjs /tmp/mwp-intro-review` captures the published and longer-pin Home at two desktop widths. It also measures when the full heading fits within the viewport and its final word has finished fading in. The 25 December runs showed additional hold time, with a short fast-pass reading window even on the candidate. [Visual review](docs/staging-pacing-baseline.md#visual-review-of-the-longer-pin).
+- `node qa/boss-report.mjs` checks the actual tracker and boss reporting code using a disposable database and fixture staff access. Both report paths read the same aggregates for approved Home and Estimate filters. A server reader could only read the approved tracker site. The live boss report still awaits activation. [Integration rehearsal](docs/boss-reporting-read-credential.md#local-integration-rehearsal).
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

@@ -2,7 +2,7 @@
 
 A drop-in browser client, a small Node/SQLite backend and a private overlay drawn on the page being measured. The demo uses a responsive folio and a three-question estimate with seven days of seeded reports.
 
-For the remaining builds, release checks and recommended order, see [What remains](ROADMAP.md#what-remains). Performance settings and date-range comparison are on the staging Worker. The private Boss report remains a separate build.
+For remaining checks and rollout decisions, see [What remains](ROADMAP.md#what-remains). Performance settings and date comparisons are on the staging Worker. The private boss report passed its local integration rehearsal and awaits live activation.
 
 ## Run the prototype
 

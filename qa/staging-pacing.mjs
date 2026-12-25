@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { useLongerIntro } from './intro-variant.mjs';
 
 const diagnostic = process.argv.includes('--diagnose');
 assert.ok(diagnostic !== process.argv.includes('--write-staging-counts'), 'Choose --diagnose or --write-staging-counts.');
@@ -53,15 +54,7 @@ try {
             '    (window.__pacingTrace ??= []).push([window.scrollY, now, performance.now()]);\n' + mark) });
         });
       }
-      if (longerIntro) {
-        await page.route(entryUrl, async route => {
-          const current = await route.fetch();
-          const html = await current.text();
-          assert.ok(html.includes('<head>'));
-          await route.fulfill({ response: current, body: html.replace('<head>',
-            '<head><style>@media (min-width: 992px) { #about.intro { min-height: 410svh !important; } }</style>') });
-        });
-      }
+      if (longerIntro) await useLongerIntro(page, entryUrl);
       await page.goto(entryUrl, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__mwpStagingAdapterInstalled && window.MWPPerf?.tier === 'high');
       const result = await page.evaluate(async ({ speed, returned, change }) => {

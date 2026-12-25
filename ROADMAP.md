@@ -107,9 +107,9 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **25 December staging check:** The corrected staging collector produced separate steady and fast entry bands with scripted scroll. Eight subsequent High and Mid trials using Chrome wheel events completed caught passes on Folio exit, intro text and logo marquee. D1 matched all expected load and pacing bucket changes. A browser-only 500 ms minimum-glide candidate held the same exposure buckets at comparable catch speeds. The published catcher setting stayed in place. [Baseline and wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
 
-**Desktop intro candidate:** An extra 540 CSS px of pin distance increased the reported intro text and marquee exposure at comparable speeds in Chrome. The control and candidate used the same beat selectors and intercepted uploads. The visual review and physical-device checks remain open. [Candidate evidence](docs/staging-pacing-baseline.md#longer-desktop-intro-pin).
+**Desktop intro review:** The longer pin kept the text and logos on screen longer. At fast input the fully painted heading fit on screen for only 250 ms at 1440 px and 133 ms at 1024 px in the candidate passes. Keep the published setting for now and test completing the text reveal earlier. The physical checks remain open. [Candidate and visual evidence](docs/staging-pacing-baseline.md#visual-review-of-the-longer-pin).
 
-**Progress:** The staging adapter now derives the three default beats from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The magnet hook is documented for the site footer. The intro's visual reveal still needs a manual check. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
+**Progress:** The staging adapter derives beat boundaries from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The visual review measured the complete heading as a separate check from geometric exposure. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
 
 **2 December staging check:** A controlled desktop pass wrote one completed pass per beat to D1. Desktop magnet reporting, tests at varied speeds and physical-device timing remain open. [Deployment evidence](STATUS.md).
 
@@ -245,6 +245,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** Record the device mode and compare the number and duration of slow frames with collection on and off.
 
+**Chrome baseline:** The published Home page ran three pairs each at Desktop and throttled tablet size, with identical scripted distances and the same High / Full mode. Frame p95 stayed around 16.7–16.8 ms in the repeat. Safari on the physical iPad Air 2 remains the acceptance check. [Frame timing](docs/performance-benchmark.md#collection-off-and-on-with-published-home-animations).
+
 ### R-017 · Agree a safe recipient for one staging Estimate enquiry
 
 **State:** planned · **Evidence:** none · **Acceptance:** pending
@@ -280,6 +282,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view and server access check are built locally. In Chrome with synthetic data I verified the Reports link, filters, settings, historical pacing, Estimate totals, empty and failed views.
 
 **Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The unauthenticated boss function route returned HTTP 404 `Requested function was not found` that day. Configure the dedicated reader and use Switch on before verifying real counts and live staff access. [Boss activation checklist](../boss/docs/website-behaviour.md#switch-on).
+
+**Local integration:** The actual tracker Worker and boss report handler read identical Home, Estimate, Mobile portrait and empty results from disposable totals. The rehearsal covers filtered rows, summary counts, denied sessions and scope enforcement. The site mapping and live staff access still need checking after activation. [Integration rehearsal](docs/boss-reporting-read-credential.md#local-integration-rehearsal).
 
 ### R-020 · Compare two reporting periods
 

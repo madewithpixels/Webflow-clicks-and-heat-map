@@ -1,6 +1,6 @@
 # Boss reporting read credential: deployment and setup
 
-This is a future release and setup note for the tracker-side Boss reporting path. Brief #635 does not authorise a deployment, credential creation or rotation. Do not set the secret until the Worker code has been released through the Boss project card's **Switch on** process.
+The staging Worker supports the scoped reader. The boss function is committed and still needs live activation. Secret setup needs separate approval through the boss secret workflow. **Switch on** deploys the function from committed code.
 
 ## Secret format
 
@@ -16,7 +16,7 @@ Use the approved site key from `webflow/sites.example.json`. An additional site 
 
 ## Cloudflare Worker
 
-After the code release is available on the Worker, open the Boss project card in the Agents page and use **Switch on** for the listed secret setup. When the setup asks for `MAPS_SERVER_READERS`, provide the JSON object through Wrangler's secret prompt for the existing Worker. Wrangler's secret prompt does not echo the saved value. Do not put the JSON in a command argument or terminal history.
+Configure `MAPS_SERVER_READERS` in the approved Cloudflare secret store and the same credential as `WEBSITE_BEHAVIOUR_READ_KEY` in the approved boss function secret store. Preserve any other approved reader entries when updating the Worker secret. Once the scoped reader is configured, Michael can use **Switch on** for the function on the boss project card.
 
 No D1 migration or Webflow publication is required for this reader. The request is a server-to-server `GET /v1/report` call with the credential in the `Authorization: Bearer …` header and no `Origin` header. Keep the credential on Boss's server; never forward it to the browser.
 
@@ -26,4 +26,8 @@ Set `MAPS_SERVER_READERS` in the host's server-only environment to the same JSON
 
 ## Check after setup
 
-Use Boss's server endpoint to request one approved site, exact page, supported layout and date range. Confirm it receives aggregate `rows`, and confirm a request for an unlisted site is refused. These checks do not verify a Webflow page or visitor interaction. Keep response bodies and headers private, and do not record the bearer value in test output.
+Open **Reports → Website behaviour** as approved staff. Select Home, Desktop and 25 December 2026 in UTC. Match the aggregate totals with the private Webflow Home report. Repeat with Estimate and Mobile portrait to check that layout filtering changes the results. Check an empty day and a signed-in account without the approved site access. Keep response bodies and credential values out of shared output. [Boss activation guide](../../boss/docs/website-behaviour.md#switch-on).
+
+## Local integration rehearsal
+
+Run `node qa/boss-report.mjs` in the tracker repository with the boss checkout at `../boss`. Pass its path as the first argument if it is elsewhere. The script imports the actual Worker, boss report handler and boss report summary. It uses synthetic uploads, a disposable database, and fixture access decisions. The 25 December run against boss checkout `3283e5c` matched browser-reader and boss rows for Home, Estimate, Mobile portrait, an empty Tablet filter and an empty day. It confirmed the server key was refused for browser-origin, other-site and write requests. Missing and unapproved sessions stopped before the Worker was called. Supabase staff access and the live site mapping still need the post-activation check.

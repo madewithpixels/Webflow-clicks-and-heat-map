@@ -100,3 +100,24 @@ All passes were measured with the same beat selectors in isolated Chrome context
 MAPS_STAGING_TRIALS=2 node qa/staging-pacing.mjs --diagnose
 MAPS_STAGING_TRIALS=2 node qa/staging-pacing.mjs --diagnose --longer-intro
 ```
+
+#### Visual review of the longer pin
+
+I compared browser captures at 1440 × 900 and 1024 × 768. At the same point just past the published release, the published section had begun to slide out and the next section was visible. The longer candidate still held the text and brand panel together. The last words were still fading in at that checkpoint. At 1024 × 768, the final sentence could still be finishing its fade after the stage released and the opening text moved above the viewport.
+
+| Chrome viewport | Requested pace | Published complete-heading time | Longer pin complete-heading time |
+| --- | ---: | ---: | ---: |
+| 1440 × 900 | 800 px/s | 2,083 ms | 2,767 ms |
+| 1440 × 900 | 3,600 px/s | 100 ms | 250 ms |
+| 1024 × 768 | 800 px/s | 1,683 ms | 2,250 ms |
+| 1024 × 768 | 3,600 px/s | 0 ms | 133 ms |
+
+Each figure is one controlled pass. The check counts intervals when the last split word has at least 98% text-colour opacity and the heading rectangle fits in the viewport. It is a proxy for seeing the whole heading. It does not account for every obstruction, reading speed, browser, or device.
+
+Keep the published intro for now. Extending the hold helped steady visits and left the complete heading visible for a quarter second or less on these fast passes. The next design change to test is finishing the reveal earlier, then rechecking the complete heading and the transition into the next section.
+
+```sh
+node qa/review-intro.mjs /tmp/mwp-intro-review
+```
+
+The command saves before-and-after viewport captures for entry, the pinned reading position, and release. It blocks tracker uploads and applies the candidate only inside the browser.

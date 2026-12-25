@@ -1,11 +1,17 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** The published Estimate funnel and its private reports passed checks at all four layouts. The responsive staging verification is ready for acceptance. The visitor-choice prototype and rollout capacity estimate are ready for review. Private boss reporting awaits activation.
+**Stage:** The desktop intro review, published-page Chrome timing and local boss reporting integration are complete. The responsive staging verification is ready for acceptance. Physical-device checks, real Estimate delivery and boss activation remain open.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `21e3dfd` on `main`, with the follow-up release and evidence below.
+**Reviewed at commit:** `85ae21c` on `main`, with the new checks below.
 **Next action:** Finish the physical-device checks and verify staff access and matching Home and Estimate totals after boss activation.
 **Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Reviewed the intro and rehearsed the boss report
+
+- **Intro review (R-006, R-018):** Compared the published intro and longer pin at 1440 × 900 and 1024 × 768 in Chrome. The extra hold kept the brand panel and text together longer. During the fast candidate passes, the last word was fully painted while the heading fit in the viewport for about 250 ms and 133 ms respectively. Keep the published setting for now and test completing the reveal before adding more scroll distance. [Visual and timing evidence](docs/staging-pacing-baseline.md#visual-review-of-the-longer-pin).
+- **Frame timing (R-016):** Examined the published Home under collection off and on in three pairs each at normal desktop and fourfold throttled tablet size. In the repeat, frame p95 stayed at 16.7–16.8 ms for both modes and no intervals exceeded 50 ms. Ordinary visits attempted no upload. The collection-on batches were intercepted. Safari on the physical iPad Air 2 remains open. [Published-page benchmark](docs/performance-benchmark.md#collection-off-and-on-with-published-home-animations).
+- **Boss integration (R-019):** Rehearsed the actual Worker, boss handler and report summary against one disposable database. The browser reader and boss returned identical Home, Estimate, Mobile portrait and empty report rows. Missing or unapproved sessions stopped before the tracker was called. The server reader rejected browser-origin, other-site and write requests. Fixture access checks stand in for live Supabase staff access, which remains part of activation. [Setup and rehearsal](docs/boss-reporting-read-credential.md#local-integration-rehearsal).
 
 ## 25 December 2026 - Completed four-layout Estimate verification and clarified comparisons
 

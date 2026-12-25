@@ -34,3 +34,14 @@ After the first report closed, the four additional open/close cycles added zero 
 Run `node --test test/overlay.test.mjs` for the smaller marker-positioning fixture. The old report read two marker rectangles per frame with one zone and one named control. The current report reads those two rectangles on the initial paint and again when a scroll requests a repaint. It leaves no frame queued while idle. The fixture also verifies resize and scroll alignment and that closing removes the scroll listener.
 
 The synthetic browser benchmark is separate from the published Webflow site, physical touch and the iPad Air 2 collection-on/off check.
+
+## Collection off and on with published Home animations
+
+Run `node qa/staging-frame-timing.mjs`. Chrome loads the published staging Home with High forced, warms the same scroll region and measures a four-second scripted pass from before the intro to its exit. It blocks hosted uploads. The opted-in pass still runs the tracker and serializes its aggregate batch. The off pass must attempt zero uploads. The script alternates the order and holds each profile's dimensions, scroll distance and performance tier constant.
+
+| Chrome profile | Frame p95 off / on | Frames over 25 ms off / on, three trials | Frames over 50 ms off / on |
+| --- | --- | --- | --- |
+| 1440 × 900, normal CPU | 16.7–16.8 / 16.7–16.8 ms | 0, 0, 0 / 0, 0, 0 | 0 / 0 |
+| 768 × 1024, fourfold CPU throttle | 16.7–16.8 / 16.7–16.8 ms | 2, 4, 1 / 1, 2, 0 | 0 / 0 |
+
+The 25 December repeat ran after the screenshot work finished. All 12 visits used High / Full. Each on visit formed one intercepted batch with 22 rows on Desktop and 17 at tablet size. The repeat showed no measurable collection slowdown in this sample. The first run had more slow frames in both modes, so the small differences between repeat runs do not support a claim of improved frame timing. This tests Chrome with scripted scroll, a tablet-size viewport and artificial CPU throttling. R-016 still requires Safari on the physical iPad Air 2.
