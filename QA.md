@@ -17,6 +17,14 @@ The checks exercise both site policies, collection off, slow and missing control
 
 The staging-only release was verified with a held collector request on the real Home page. A Work jump buffered before startup added one stored jump each for Folio exit, intro text and logo marquee. Shepherd Machinery added one preview on that test and one in a separate short hash-landing test. The two visits added no manual passes. The ordinary preview emitted zero uploads. Estimate advanced once from Project type to Website size, and both the report and D1 matched the test. The private report tab stayed paused even with the staging test flag. [Release evidence](STATUS.md#25-december-2026---published-and-verified-early-home-tracking-627-642).
 
+## Follow-up browser checks on 25 December
+
+| Check | Observed |
+| --- | --- |
+| Local demo visitor choice (R-004) | `node qa/visitor-browser.mjs` verified actual same-origin tab synchronization, reload, queued activity discard, failure of preference storage and the private report's per-tab pause. [Evidence](docs/r004-visitor-choice.md#browser-verification). |
+| Published desktop wheel and catches (R-006, R-018) | Eight opted-in Chrome wheel visits produced separated pre-catch bands for small and large input. The accepted batches matched all 38 D1 bucket changes, including eight added desktop Home loads. [Evidence and commands](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison). |
+| Published comparison JSON (R-020) | Chrome downloaded the unlocked Desktop Home report for 25 December against 24 December. The file held 34 measured loads, one named Work menu click, and three unmatched pacing labels. The empty period had no aggregate rows and unavailable rates were null. [Published report](https://madewithpixels-dev.webflow.io/?mwp-maps). |
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

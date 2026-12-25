@@ -4,7 +4,7 @@
 
 ## What remains
 
-As of 9 December 2026, the main remaining builds are the proposed Boss reporting view and, if live collection is approved, its visitor-choice controls. Most existing reports need release or final checks rather than another build. Work state, verification and Michael's acceptance remain separate below.
+The boss report is built and needs activation. The local visitor-choice prototype passed its browser checks. A public collection rollout needs a decision and its own integration. Work state, verification and Michael's acceptance are tracked below.
 
 We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how much scroll distance each scroll-tied animation gets and how strongly the desktop scroll catchers intervene on madewithpixels.
 
@@ -15,8 +15,8 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 
 ### Release and verification
 
-- **Performance settings (R-018):** released to the staging Worker. Controlled High and Mid visits recorded Folio and marquee passes. Lite recorded its settings without pinned passes. A separate High visit verified the restored intro catch pass. Reduced-motion and mid-pass interruption checks matched staging D1. The corrected clock separates steady and fast scripted entry bands. A calibrated wheel and catcher comparison and physical-device checks remain open. [Exact checks](README.md#check-the-performance-update-on-staging).
-- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and the controlled Estimate rows and Home settings counts matched D1. Finish the scroll-pacing comparison and physical-device coverage.
+- **Performance settings (R-018):** staged High and Mid wheel trials separated small and large pre-catch speed bands for all three beats. A 500 ms minimum-glide candidate left exposure in the same buckets at comparable speeds. Lite recorded settings without pinned passes. Reduced-motion and mid-pass interruption checks matched staging D1. Physical-device checks remain open. [Wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
+- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and the controlled Estimate rows and Home settings counts matched D1. The desktop Home comparison export passed its published check. Physical-device coverage remains open.
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
 - **Published Estimate delivery (R-017, supporting R-007):** agree a safe test recipient, then verify one delivered enquiry and its confirmed count. The isolated test form has already exercised success and failure.
@@ -27,7 +27,7 @@ Cross-page journey research (R-012) is complete. Recommendation: narrow any futu
 
 ### Recommended order
 
-1. Finish the published pacing comparison and physical-device checks.
+1. Finish the physical-device checks.
 2. Configure the scoped reader, use Switch on and verify the private boss report with staging counts.
 3. Settle the live collection decision, implement the agreed visitor controls and verify them before enabling the public domain.
 
@@ -72,7 +72,7 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 **Exit criteria:** Use the staging results to decide whether to enable collection on the live domain. If approved, agree where it runs, connect the visitor choice, and check traffic and database write costs before enabling it.
 
 **Progress:** An isolated synthetic demo now connects saved allow/refuse choice to the existing collection switch. It fails closed when preference storage is unavailable, synchronises same-origin tabs, and relies on the collector to discard queued activity on withdrawal. The private report's per-tab pause remains in force. The [data inventory, draft wording and rollout checklist](docs/r004-visitor-choice.md) identify unsettled retention and wording decisions. No public site configuration or collection was enabled.
-**Try:** On the local synthetic demo, use Allow collection, Refuse collection and Withdraw permission; reload and open a second tab to check that the saved choice is followed. The prototype is local and has not been visually checked in Chrome in this session.
+**Try:** On the local synthetic demo, use Allow collection, Refuse collection and Withdraw permission. Reload and open a second tab to check that the saved choice is followed. The [isolated Chrome check](docs/r004-visitor-choice.md#browser-verification) verified that both tabs discard pending activity on withdrawal and a tab with failed storage stays off.
 
 ## Next reports for the MWP site
 
@@ -104,7 +104,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** Known slow and fast passes, a return and a desktop magnet catch produce the expected counts in the staging report. Compare frame timing with collection on and off on the iPad Air 2. Check touch measurements on the iPhone 15 and a basic Android phone. Ordinary staging visits leave collection off.
 
-**25 December staging check:** High and Mid each recorded one normal Folio exit and logo marquee pass, and the repaired intro selector recorded a High catch pass. Lite recorded settings and no pinned pass. The samples establish that the tracker writes those groups. The first fixed-size repeat exposed a clock mismatch. The corrected staging collector produced separate steady and fast entry bands on the repeat. A calibrated wheel and catcher comparison is still needed before tuning. [Baseline](docs/staging-pacing-baseline.md#published-retest). [Report and D1 evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
+**25 December staging check:** The corrected staging collector produced separate steady and fast entry bands with scripted scroll. Eight subsequent High and Mid trials using Chrome wheel events completed caught passes on Folio exit, intro text and logo marquee. D1 matched all expected load and pacing bucket changes. A browser-only 500 ms minimum-glide candidate held the same exposure buckets at comparable catch speeds. The published catcher setting stayed in place. [Baseline and wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
 
 **Progress:** The staging adapter now derives the three default beats from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The magnet hook is documented for the site footer. The intro's visual reveal still needs a manual check. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
 
@@ -272,7 +272,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Exit criteria:** A private Boss report reads the existing collected counts and shows performance settings alongside scroll, reach, click and Estimate results with date/page/layout filters. A signed-in server endpoint protects the reader credential and checks access to the requested site. Verify matching totals, denied access, empty states and failed reads.
 **Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view and server access check are built locally. In Chrome with synthetic data I verified the Reports link, filters, settings, historical pacing, Estimate totals, empty and failed views.
 
-**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The integration secret and production Switch on are pending. Real-count and live access checks remain open.
+**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The unauthenticated boss function route returned HTTP 404 `Requested function was not found` that day. Configure the dedicated reader and use Switch on before verifying real counts and live staff access. [Boss activation checklist](../boss/docs/website-behaviour.md#switch-on).
 
 ### R-020 · Compare two reporting periods
 
@@ -283,5 +283,5 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **From:** Michael selected the proposed reporting extension in Brief #632 on 19 December 2026.
 **Exit criteria:** The private report compares two explicit date ranges for one site, page and layout. It shows source counts, denominators, rates and differences for section reach, named interactions and Estimate step progress where valid. Pacing buckets remain distinct from navigation jumps and are compared only for matching beat labels. Historical pacing without performance settings remains labelled separately; performance-setting rows are never treated as unique visitors. A downloadable aggregate JSON export contains the selected filters, measurement labels, beat labels and generation time, with no credentials, visitor identifiers or form data. Deterministic tests cover empty periods, zero denominators, mismatched beat labels and historical data.
 
-**Progress:** The comparison shipped in the 25 December Worker release. Chrome showed the expected Home rates for 25 December, with unavailable rates for the empty 24 December period.
-**Evidence links:** [Comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commits `84bdfc0` and `0877d7d`. `npm test` passed 54 tests. The published comparison was inspected in Chrome. The export contents were verified in local fixtures.
+**Progress:** The comparison shipped in the 25 December Worker release. The downloaded JSON for Desktop Home contained the selected dates and matched the private report's 34 measured loads and one Work menu click at the time of download. It included all three unmatched pacing labels. Empty 24 December rates and differences were null.
+**Evidence links:** [Published export check](STATUS.md#25-december-2026---verified-wheel-counts-visitor-choice-and-comparison-export), [comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commits `84bdfc0` and `0877d7d`.

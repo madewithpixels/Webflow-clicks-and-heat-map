@@ -1,11 +1,18 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Staging serves the corrected pacing clock and records the Home menu anchors. The published installation passed the Chrome checks at all four layout widths. Private boss reporting is built locally.
+**Stage:** Published staging wheel, storage and comparison export checks passed. The visitor-choice prototype passed its isolated Chrome check. Private boss reporting is built and awaiting activation.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `e1510d4` on `main`, with the staging runtime corrections and QA additions recorded below.
-**Next action:** Run calibrated wheel and catcher comparisons before tuning animations. Switch on the private boss report after configuring the scoped reader, and verify physical touch and frame timing.
-**Needs Michael:** Name the inbox for exactly one staging Estimate enquiry. The physical phone and iPad Air 2 checks need access to those devices. The boss report needs its scoped reader configured before Switch on.
+**Reviewed at commit:** `03e7267` on `main`, with the follow-up evidence below.
+**Next action:** Finish the physical-device checks and verify staff access and matching Home and Estimate totals after boss activation.
+**Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Verified wheel counts, visitor choice and comparison export
+
+- **Published wheel comparison (R-006, R-018):** Eight 1440 × 900 Chrome visits used two wheel deltas in High and Mid. Each completed Folio exit, intro text and logo marquee with catcher counts. Smaller inputs produced 1–2 or 2–3 screens/s pre-catch bands. Larger inputs produced 8–12 or at least 12 screens/s. D1 matched the accepted batches across 38 changed buckets and went from 34 to 42 desktop Home loads. A browser-only 500 ms minimum glide left exposure in the same buckets at comparable catch speeds. The published setting stayed in place. [Wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
+- **Visitor choice (R-004):** Chrome verified delayed grant, stored refusal, grant after reload, cross-tab changes, queued activity discarded on withdrawal, and the per-tab private-report pause. Fixed the case where a later storage event could re-enable a tab after a preference write failed. This check used the local demo and its disposable database. [Visitor-choice checks](docs/r004-visitor-choice.md#browser-verification).
+- **Published comparison export (R-020):** Downloaded the unlocked desktop Home comparison. The exported 25 December period matched the 34 loads and one Work menu click shown before the wheel run. The 24 December period was empty, the unavailable rate and difference were null, and the three unmatched pacing labels were present. Locked the report after the check. [Comparison acceptance steps](ROADMAP.md#r-020--compare-two-reporting-periods).
+- **Boss activation (R-019):** The checked boss commit `a8eec27` is on `origin/main`. All four focused tests passed. The configured Supabase project returned HTTP 404 `Requested function was not found` for `website-behaviour` without credentials. Verify the approved site mapping, configure the dedicated reader and press Switch on before testing live staff and denied access. [Activation checklist](../boss/docs/website-behaviour.md).
 
 ## 25 December 2026 - Corrected entry-speed timing and restored Home menu counts
 

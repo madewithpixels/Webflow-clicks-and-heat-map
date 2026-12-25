@@ -52,7 +52,8 @@ test('unavailable preference storage keeps collection off and prevents later gra
     { get() { throw new Error('blocked'); } },
     { get: () => ({ getItem: () => null, setItem() { throw new Error('blocked'); } }) }
   ]) {
-    const ui = tab(storage, []);
+    const bus = [];
+    const ui = tab(storage, bus);
     assert.equal(ui.calls.at(-1), false);
     if (!ui.buttons.allow.disabled) {
       assert.doesNotMatch(ui.status.textContent, /unavailable/i);
@@ -60,6 +61,9 @@ test('unavailable preference storage keeps collection off and prevents later gra
     ui.listeners.allow();
     assert.equal(ui.calls.at(-1), false);
     assert.equal(ui.buttons.allow.disabled, true);
+    assert.match(ui.status.textContent, /unavailable/i);
+    bus[0]({ key: 'mwp-demo-visitor-choice-v1', newValue: 'granted' });
+    assert.equal(ui.calls.at(-1), false);
     assert.match(ui.status.textContent, /unavailable/i);
   }
 });

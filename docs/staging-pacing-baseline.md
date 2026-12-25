@@ -56,3 +56,31 @@ Worker `1252efd3-2736-4afc-a4dc-431b4d637b46` served the tested collector. At 14
 | Logo marquee | 0.5–1 × 2 | 3–5, 5–8 |
 
 Each beat completed in all four runs. Chrome's accepted batches showed the separated groups, and D1 added four speed rows to the summed count for each beat. The reduced-motion and mid-pass tier checks passed again. Results reflect scripted scroll under controlled conditions.
+
+## Published wheel and catcher comparison
+
+The Home trial used eight isolated Chrome contexts at 1440 × 900 with the same staging Worker, two repetitions per combination. Chrome positioned the page at 11,790 CSS px before the Folio exit and sent trusted wheel events through its browser input API until it crossed the end of the intro. This simulates mouse-wheel input without a physical mouse or trackpad. The large wheel inputs deliberately crossed the next catcher target in a single pulse. The deltas describe requested movement per event.
+
+| Setting | Wheel delta per event | Folio catch speed reported by the site | Stored pre-catch band across all three beats | Folio glide duration |
+| --- | ---: | ---: | --- | ---: |
+| High | 280 px | 1,788–1,801 px/s | 1–2 and 2–3 screens/s | 408–410 ms |
+| Mid | 280 px | 1,790–1,791 px/s | 1–2 screens/s in both runs | 410 ms |
+| High | 1,800 px | 19,559–28,040 px/s | At least 12 screens/s in both runs | 350 ms |
+| Mid | 1,800 px | 10,238–35,620 px/s | 8–12 and at least 12 screens/s | 350 ms |
+
+Each run emitted site catches near 12,870 and 16,021 px and recorded one completed caught pass per beat. The later catch used 350 ms in every visit. After HTTP 204 collection responses, the exact `pace-precatch`, `pace-dwell` and `sample` bucket changes matched D1 across 38 rows. Desktop Home sample size increased from 34 to 42. The larger requested delta produced a higher pre-catch band in every pair. Measured fast catch speeds varied substantially, and both tiers used the same catch points. Compare candidate catcher settings at similar measured incoming speeds before changing production values. Physical devices still need touch and frame timing checks.
+
+```sh
+node qa/staging-wheel.mjs --diagnose
+node qa/staging-wheel.mjs --write-staging-counts
+```
+
+The diagnostic intercepts uploads and prints candidate aggregate rows. The second command adds eight opted-in Chrome test visits to published staging and prints the accepted rows for D1 comparison.
+
+### Longer glide candidate
+
+I repeated the eight browser inputs using a 500 ms minimum glide set through the site's tuning variable in those Chrome contexts. The diagnostic intercepted every upload. Every candidate catch used 500 ms, compared with 350–410 ms in the control. The four small-input pairs had Folio catch speeds within 2% of each other. They stayed in the same exposure bands across all three beats in both runs. The closely matched fast Mid pair also stayed in the same bands. Another fast Mid pair moved Folio one exposure bucket, from 200–300 ms to 300–500 ms, with substantially different incoming speeds. The test did not establish an exposure benefit, so the published setting stayed in place.
+
+```sh
+node qa/staging-wheel.mjs --diagnose --longer-glide
+```

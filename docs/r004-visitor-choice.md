@@ -16,6 +16,10 @@ Run the local demo described in [README.md](../README.md#run-the-local-demo), th
 
 The cross-tab storage event is browser-managed and is not fired in the tab that made the change; that tab updates directly. The prototype relies on Web Storage being available and does not claim to sync across browsers or devices.
 
+## Browser verification
+
+On 25 December 2026, `node qa/visitor-browser.mjs` ran the demo against its disposable in-memory database and installed Chrome. It exercised default-off, stored refusal, delayed grant, reload, grants and withdrawals across actual same-origin tabs, and the private report pause after closing and reloading its tab. Both tabs discarded queued interactions on withdrawal. In a tab where the browser could read but could not write preference storage, changing the permission from a working tab left the failed tab off. The accepted demo uploads contained only the expected named clicks after grant. The unit check also covers preference storage read failure.
+
 ## Data inventory
 
 | Data | Purpose and handling in the prototype | Open point |
@@ -42,7 +46,7 @@ This is draft wording for discussion, not legal approval. Confirm the exact meas
 - [ ] Approve exact production pages, origins, sampling and backend write limits.
 - [ ] Keep production collection off and the public MWP domain out of the deployed allowlist until those decisions are recorded.
 - [ ] Add and review the production preference adapter without changing staging test opt-in.
-- [ ] Verify refusal, delayed grant, reload, withdrawal, two tabs, unavailable storage, pending-request discard and private-report pause in a controlled environment.
+- [x] Verify refusal, delayed grant, reload, withdrawal, two tabs, unavailable storage, queued activity discard and private-report pause in the local demo. The production adapter will need its own acceptance check.
 - [ ] Review the data inventory and privacy notice with the appropriate adviser before any public rollout.
 - [ ] Measure request volume and database write costs on staging before enabling production collection.
 - [ ] Record the authorised release, exact configuration and post-release checks separately; this prototype does not authorise publishing or collection.

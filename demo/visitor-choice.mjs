@@ -36,7 +36,7 @@ export function createVisitorChoice({ storage, maps, status, buttons, subscribe 
   buttons.refuse.addEventListener('click', () => save('refused'));
   buttons.withdraw.addEventListener('click', () => save('refused'));
   subscribe(event => {
-    if (event.key !== key && event.key !== null) return;
+    if (!ready || (event.key !== key && event.key !== null)) return;
     const value = event.key === null ? '' : event.newValue;
     apply(value === 'granted' ? value : value === 'refused' ? value : '', message(value, 'other tab'));
   });
