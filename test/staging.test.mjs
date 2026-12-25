@@ -192,13 +192,20 @@ test('Estimate counts Webflow confirmation separately from a form submission and
   const calls = [];
   const listeners = new Map();
   const observers = new Map();
+  const ajaxListeners = new Map();
+  const ajax = {
+    on(name, callback) { ajaxListeners.set(name, callback); return this; },
+    off(name) { ajaxListeners.delete(name); return this; }
+  };
   let shown;
+  let redirects = false;
   const success = { getClientRects: () => shown === 'success' ? [{}] : [] };
   const failure = { getClientRects: () => shown === 'failure' ? [{}] : [] };
   const wrapper = { querySelector: selector => selector === '.w-form-done' ? success : failure };
   const form = {
     isConnected: true,
     closest: () => wrapper,
+    getAttribute: () => redirects ? '/estimate-consultation-success' : null,
     addEventListener: (name, listener) => listeners.set(name, listener)
   };
   const progress = { getAttribute: () => '1' };
@@ -210,8 +217,8 @@ test('Estimate counts Webflow confirmation separately from a form submission and
     addEventListener: (name, listener) => listeners.set(name, listener)
   };
   runInNewContext(adapter, {
-    document: { querySelector: () => root },
-    window: { MWPMaps: { beginEstimate() {}, estimateEnquiry: value => calls.push(value) } },
+    document: { querySelector: () => root, documentElement: { getAttribute: () => 'fixture-site-id' } },
+    window: { jQuery: () => ajax, MWPMaps: { beginEstimate() {}, estimateEnquiry: value => calls.push(value), flush: () => calls.push('flush') } },
     location: new URL('https://madewithpixels-dev.webflow.io/estimate'),
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
@@ -228,7 +235,24 @@ test('Estimate counts Webflow confirmation separately from a form submission and
   shown = 'success';
   observers.get(success)([{ target: success }]);
   observers.get(success)([{ target: success }]);
-  assert.deepEqual(calls, ['invalid', 'attempt', 'failed', 'attempt', 'sent']);
+  assert.deepEqual(calls, ['invalid', 'attempt', 'failed', 'attempt', 'sent', 'flush']);
+
+  calls.length = 0;
+  redirects = true;
+  const submit = { isTrusted: true, eventPhase: 1 };
+  listeners.get('submit')(submit);
+  const request = {};
+  const settings = { url: 'https://webflow.com/api/v1/form/fixture-site-id', type: 'POST' };
+  ajaxListeners.get('ajaxSend')(null, request, settings);
+  submit.eventPhase = 0;
+  const unrelated = {};
+  ajaxListeners.get('ajaxSend')(null, unrelated, settings);
+  ajaxListeners.get('ajaxSuccess')(null, unrelated, settings, { code: 200 });
+  ajaxListeners.get('ajaxSuccess')(null, request, settings, { code: 400 });
+  assert.deepEqual(calls, ['attempt']);
+  ajaxListeners.get('ajaxSuccess')(null, request, settings, { code: 200 });
+  assert.deepEqual(calls, ['attempt', 'sent', 'flush']);
+  assert.equal(ajaxListeners.size, 0);
 });
 
 test('Webflow estimate adapter follows committed progress and records a terminal view once', () => {

@@ -24,6 +24,29 @@ Assume two accepted 25-row batches per opted-in visit, 10% extra POSTs for recei
 
 With those assumptions, 5,000 opted-in loads a day would exceed the current Workers Free D1 write allowance of 100,000 rows per day. Over 30 days it would use about 8.1 million D1 writes before cleanup, within the paid plan's 50 million included monthly writes if the account has that much capacity available. The cost model is most sensitive to accepted batches per visit, rows per batch, and how much of the site's traffic opts in. Peak day traffic matters for the Free allowance. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
 
+### Staging workload for a live rollout decision
+
+On 25 December 2026, controlled Chrome visits exercised the published staging collector. The table uses the aggregate request bodies from those visits. The Estimate rehearsal used the served tracker and mocked form responses with an in-memory database. The receipt and totals statements ran through the same Worker code. This measures the test interactions and selected flush times. Public traffic, opt-in rates and accounting usage remain inputs to the rollout decision.
+
+| Visit | Collection POSTs | Aggregate rows per visit | JSON bytes per visit | Estimated D1 writes per visit |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary Home and Estimate, four layouts | 0 | 0 | 0 | 0 |
+| Desktop Home, eight wheel visits | 1 | 15–21 | 653–900 | 17–23 |
+| Phone-size Home, swipes and a Work tap | 2 | 19–23 | 872–1,034 | 23–27 |
+| Estimate, six questions, validation, failure and redirect | 2 | 53–56 | 2,206–2,268 | 57–60 |
+
+Add one receipt row and one receipt-index write to each accepted batch. The published Estimate rehearsal stored 53 aggregate rows and two receipts in SQLite, for 55 table writes. The estimate of 57 D1 writes includes the two index writes. D1 staging had 46 measured loads across Home and Estimate and 52 accepted receipts before the two new emulated touch trials. The usage snapshot query itself wrote zero rows. [Cloudflare D1 billing metrics](https://developers.cloudflare.com/d1/platform/pricing/#billing-metrics)
+
+An example mix of 80% Home at 27 writes and 20% Estimate at 60 writes yields 33.6 estimated writes per opted-in load. Budget two accepted POSTs per load with 10% additional requests for retries. A receipt retry consumes another request but leaves the aggregate totals unchanged.
+
+| Opted-in loads per day | Collection POSTs including retries | Estimated D1 writes per day |
+| ---: | ---: | ---: |
+| 250 | 550 | 8,400 |
+| 1,000 | 2,200 | 33,600 |
+| 5,000 | 11,000 | 168,000 |
+
+If a deployment adds headers that trigger preflights, allow up to one additional request per collection POST. D1 Free includes 100,000 writes daily, so 5,000 opted-in loads in this model exceeds that allowance even before cleanup and other database activity. Confirm the site's busiest-day page loads, the account's actual plan and remaining headroom, and the intended opt-in or sampling rate before enabling collection on any public origin. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) · [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+
 ## Check growth without deleting data
 
 Open Terminal in this repository. Use the existing, authorised database binding to run the count-only query against its remote database.

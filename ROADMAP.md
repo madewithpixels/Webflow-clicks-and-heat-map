@@ -11,12 +11,12 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 ### Remaining builds
 
 - **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
-- **Live-site collection controls (R-004):** agree visitor choice and privacy wording, connect that choice to collection, configure the approved live pages and check expected traffic and database costs before enabling the public domain. Staging opt-in is already built and does not settle the live rollout decision.
+- **Live-site collection controls (R-004):** the local prototype and measured staging workload are ready for review. Agree visitor choice and privacy wording, verify peak traffic and Cloudflare headroom, then connect the approved choice and exact pages if rollout proceeds. [Capacity estimate](docs/operations.md#staging-workload-for-a-live-rollout-decision).
 
 ### Release and verification
 
 - **Performance settings (R-018):** staged High and Mid wheel trials separated small and large pre-catch speed bands for all three beats. A 500 ms minimum-glide candidate left exposure in the same buckets at comparable speeds. Lite recorded settings without pinned passes. Reduced-motion and mid-pass interruption checks matched staging D1. Physical-device checks remain open. [Wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
-- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and the controlled Estimate rows and Home settings counts matched D1. The desktop Home comparison export passed its published check. Physical-device coverage remains open.
+- **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and Estimate advance, Home desktop pacing, and Mobile portrait touch counts matched D1. Chrome downloaded the desktop Home comparison export. Acceptance remains pending. Physical-device coverage is tracked in R-015 and R-016.
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
 - **Published Estimate delivery (R-017, supporting R-007):** agree a safe test recipient, then verify one delivered enquiry and its confirmed count. The isolated test form has already exercised success and failure.
@@ -126,9 +126,9 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The report shows starts, step reaches and advances, validation failures by approved label, and confirmed enquiry submissions. Count a submission only after the form reports success. Show the counts and drop-off at each step. Verify backtracking, repeated attempts and failed submissions on staging. Keep form values out of collection.
 
-**Progress:** The controlled Estimate run added one measured run, two project-type Next clicks, two website-size Next clicks and one website-size Back click to the visible report. The published Estimate runs table still showed no step rows after these advances. A local selector fix and focused regression test keep Estimate rows separate from the state-click table; it has not been released or checked on staging. No enquiry was submitted. [Brief #625 evidence](STATUS.md), [Estimate adapter checks](test/staging.test.mjs), [collector checks](test/collector.test.mjs).
+**Progress:** The published Estimate runs table shows the verified first-step reach and advance alongside distinct state-click totals. The staging Worker now counts a confirmed Webflow response before the success redirect. A rehearsal of the published flow checked all six questions, backtracking, blank validation, a simulated failure and a simulated successful retry against disposable totals. Actual delivery awaits the approved inbox. [Release and evidence](STATUS.md#25-december-2026---released-estimate-redirect-tracking-and-verified-touch-counts).
 
-**Late markup:** The staging adapter now waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Deterministic tests cover separately delayed markup, repeated startup, delayed tracker load and collection changes; browser verification of the updated loader and hooks remains open. [Startup evidence](STATUS.md#19-december-2026---added-bounded-startup-event-queue-627).
+**Late markup:** The staging adapter waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Tests cover delayed markup, repeated startup, delayed tracker load and collection changes. The current installation passed the published audit at four layout widths. [Installation audit](INSTALLATION.md#audit-the-published-madewithpixels-install).
 
 **2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
 
@@ -210,7 +210,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-014 · Unlock the staging reports and check PIN pairing
 
-**State:** in progress · **Evidence:** verified (live) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Owner:** Michael · **Supports:** R-003, R-005, R-006, R-008
 
@@ -218,7 +218,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The saved credential unlocks the published report. A paired browser opens it with the PIN after reopening. The visible Work, Estimate and scroll-pacing totals agree with the staging checks.
 
-**Progress:** Both Home and Estimate reports unlocked in Chrome, showed that collection was paused in their tabs, and allowed Refresh and report filters. The paired PIN reopened the Estimate report after its session expired. Home date filters include an empty same-day result; Estimate component-state counts matched controlled advances and backtracking. On 25 December the unlocked Estimate step table matched D1, and the Work map matched the page after desktop resize. The populated Mobile portrait map matched the zone in desktop Chrome. Repeatable design measurements and physical-device checks remain open. [Brief #625 evidence](STATUS.md).
+**Progress:** Both Home and Estimate reports unlocked in Chrome and displayed the paused state. The paired PIN reopened the Estimate report after expiry. The unlocked Estimate step table, Work counts and Home desktop pacing matched controlled staging results. The Mobile portrait report showed four measured loads and two touch passes per beat, matching D1. The Work map previously matched its zone at desktop and phone widths. [Latest report evidence](QA.md#estimate-redirect-and-emulated-touch).
 
 ### R-015 · Check touch tracking on real phones
 
@@ -229,6 +229,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Try:** On the iPhone 15 and a basic Android phone if available, open the [Home test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test). Make a steady swipe through the opening sections, repeat with a fast swipe in a fresh tab, and tap one project on the [Work test page](https://madewithpixels-dev.webflow.io/?mwp-maps-test#portfolio). Note the project and device for the [private report](https://madewithpixels-dev.webflow.io/?mwp-maps).
 
 **Exit criteria:** The report shows touch passes for the phone layout and places the project tap over the matching Work row.
+
+**Emulated check:** Chrome iPhone 15 and Pixel 7 profiles recorded touch passes across all three Home beats and a click in the expected Work cell for Shepherd Machinery. D1 and the private report agreed. Actual phones still need to run the acceptance check. [Repeatable staging check](QA.md#estimate-redirect-and-emulated-touch).
 
 ### R-016 · Compare scroll performance on the iPad Air 2
 

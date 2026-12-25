@@ -25,6 +25,12 @@ The staging-only release was verified with a held collector request on the real 
 | Published desktop wheel and catches (R-006, R-018) | Eight opted-in Chrome wheel visits produced separated pre-catch bands for small and large input. The accepted batches matched all 38 D1 bucket changes, including eight added desktop Home loads. [Evidence and commands](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison). |
 | Published comparison JSON (R-020) | Chrome downloaded the unlocked Desktop Home report for 25 December against 24 December. The file held 34 measured loads, one named Work menu click, and three unmatched pacing labels. The empty period had no aggregate rows and unavailable rates were null. [Published report](https://madewithpixels-dev.webflow.io/?mwp-maps). |
 
+### Estimate redirect and emulated touch
+
+- `node qa/staging-estimate.mjs` uses the published stage and form scripts with an isolated transport. The browser receives a simulated failure and success redirect, and the tracker sends aggregates to a disposable database. The pre-fix tracker stored zero confirmations. The fixed staging Worker recorded one measured attempt, blank-form validation, failure and confirmation, six reaches and five unique advances despite backtracking. The hosted dashboard's Estimate load count remained at two with zero confirmations. The delivery check still requires the agreed inbox.
+- `node qa/staging-touch.mjs --diagnose` intercepts collection. The explicit `--write-staging-counts` mode added two staged Home visits with iPhone 15 and Pixel 7 viewport and touch emulation in Chrome. Both completed the Folio, intro and marquee touch pacing passes. Each Shepherd Machinery tap stored one named click and one map count in cell 25. D1 reported four mobile loads and the unlocked Mobile portrait report agreed, including two touch passes for each beat. These visits establish the browser and storage path. Physical phones and Safari timing remain separate.
+- `npm run qa:diagnose-staging` passed Home and Estimate at Desktop, Tablet, Mobile landscape and Mobile portrait, with zero ordinary-visit uploads.
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

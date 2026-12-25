@@ -22,7 +22,7 @@ try {
           page.on('response', response => {
             const request = response.request();
             if (response.url() === collect && request.method() === 'POST') {
-              batches.push({ status: response.status(), rows: request.postDataJSON().rows });
+              batches.push({ status: response.status(), rows: request.postDataJSON().rows, bytes: request.postDataBuffer().length });
             }
           });
           if (diagnostic) {
@@ -71,7 +71,8 @@ try {
           await page.evaluate(() => window.MWPMaps.flush());
           const { wheel, catches } = await page.evaluate(() => window.wheelTrial);
           const rows = batches.flatMap(batch => batch.rows).filter(([kind]) => /^pace-(dwell|speed|precatch)$/.test(kind));
-          const result = { diagnostic, longerGlide, lap, tier, delta, bounds, positions, catches, rows };
+          const uploads = batches.map(batch => ({ status: batch.status, rows: batch.rows.length, bytes: batch.bytes }));
+          const result = { diagnostic, longerGlide, lap, tier, delta, bounds, positions, catches, rows, uploads };
           console.log(JSON.stringify(result));
           assert.ok(wheel.length && wheel.every(event => event.trusted && event.delta === delta));
           assert.ok(positions.at(-1) >= bounds.end, 'Wheel sequence did not cross the intro');

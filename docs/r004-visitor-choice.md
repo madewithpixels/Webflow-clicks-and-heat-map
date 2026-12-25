@@ -48,5 +48,6 @@ This is draft wording for discussion, not legal approval. Confirm the exact meas
 - [ ] Add and review the production preference adapter without changing staging test opt-in.
 - [x] Verify refusal, delayed grant, reload, withdrawal, two tabs, unavailable storage, queued activity discard and private-report pause in the local demo. The production adapter will need its own acceptance check.
 - [ ] Review the data inventory and privacy notice with the appropriate adviser before any public rollout.
-- [ ] Measure request volume and database write costs on staging before enabling production collection.
+- [x] Measure representative staging request volumes and model D1 write costs. [Staging workload](operations.md#staging-workload-for-a-live-rollout-decision).
+- [ ] Confirm peak public traffic, the Cloudflare plan and combined account headroom before enabling production collection.
 - [ ] Record the authorised release, exact configuration and post-release checks separately; this prototype does not authorise publishing or collection.

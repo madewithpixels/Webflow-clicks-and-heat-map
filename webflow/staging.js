@@ -251,20 +251,46 @@
   const failure = wrapper?.querySelector('.w-form-fail');
   if (!success || !failure || !maps.estimateEnquiry) return;
   let attemptVersion;
+  let stopWatchingRequest;
+  function finish(outcome) {
+    if (attemptVersion === undefined || !form.isConnected) return;
+    maps.estimateEnquiry(outcome, attemptVersion);
+    attemptVersion = undefined;
+    stopWatchingRequest?.();
+    stopWatchingRequest = undefined;
+    if (outcome === 'sent') void maps.flush?.();
+  }
   form.addEventListener('invalid', event => {
     if (event.isTrusted) maps.estimateEnquiry('invalid');
   }, true);
   form.addEventListener('submit', event => {
     if (!event.isTrusted) return;
+    stopWatchingRequest?.();
+    stopWatchingRequest = undefined;
     attemptVersion = maps.estimateEnquiry('attempt');
+
+    // Webflow redirects on a successful submission before showing its inline confirmation.
+    // Associate the request during this trusted submit without reading any form fields.
+    const siteId = document.documentElement?.getAttribute('data-wf-site');
+    if (attemptVersion === undefined || !window.jQuery || !siteId || !form.getAttribute('data-redirect')) return;
+    const ajax = window.jQuery(document);
+    const endpoint = 'https://webflow.com/api/v1/form/' + siteId;
+    let sentRequest;
+    function sending(_, request, settings) {
+      if (event.eventPhase && settings.url === endpoint && settings.type === 'POST') sentRequest = request;
+    }
+    function accepted(_, request, _settings, response) {
+      if (sentRequest && request === sentRequest && response?.code === 200) finish('sent');
+    }
+    ajax.on('ajaxSend', sending).on('ajaxSuccess', accepted);
+    stopWatchingRequest = () => ajax.off('ajaxSend', sending).off('ajaxSuccess', accepted);
   }, true);
   const results = new MutationObserver(records => {
     if (attemptVersion === undefined || !form.isConnected) return;
     const confirmed = records.some(record => record.target === success) && success.getClientRects().length > 0;
     const failed = records.some(record => record.target === failure) && failure.getClientRects().length > 0;
     if (!confirmed && !failed) return;
-    maps.estimateEnquiry(confirmed ? 'sent' : 'failed', attemptVersion);
-    attemptVersion = undefined;
+    finish(confirmed ? 'sent' : 'failed');
   });
   for (const message of [success, failure]) {
     results.observe(message, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });

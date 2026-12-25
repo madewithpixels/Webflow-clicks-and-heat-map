@@ -1,11 +1,18 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Published staging wheel, storage and comparison export checks passed. The visitor-choice prototype passed its isolated Chrome check. Private boss reporting is built and awaiting activation.
+**Stage:** The staging Worker records Estimate success redirects. Desktop and emulated touch counts match the private report. The visitor-choice prototype and rollout capacity estimate are ready for review. Private boss reporting is built and awaiting activation.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `03e7267` on `main`, with the follow-up evidence below.
+**Reviewed at commit:** `de26e03` on `main`, with the staging release and follow-up evidence below.
 **Next action:** Finish the physical-device checks and verify staff access and matching Home and Estimate totals after boss activation.
 **Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Released Estimate redirect tracking and verified touch counts
+
+- **Estimate confirmation (R-007, R-017):** The current published form redirects after success. The previous tracker waited for inline confirmation and lost the success count. The adapter now correlates the Webflow response with the trusted form submission and flushes the aggregate before redirect. A simulated failure and retry against the served adapter recorded one measured attempt, validation failure, failed outcome and confirmation in a disposable database. All six questions were reached and the first five advanced once each after backtracking. No form values went to the tracker. The hosted Estimate still has two measured loads and zero confirmations. Actual delivery awaits the approved inbox. [Rehearsal](QA.md#estimate-redirect-and-emulated-touch).
+- **Release:** Worker `ec05d0a9-411e-4120-9525-2fcc37201b5b` replaced `1252efd3-2736-4afc-a4dc-431b4d637b46`. Both served assets matched the build byte for byte. The unauthenticated report returned HTTP 401. All eight ordinary Home and Estimate layout checks passed with zero upload attempts. The existing Webflow staging loader fetched the updated adapter.
+- **Mobile report (R-003, R-014, R-015):** Chrome emulated iPhone 15 and Pixel 7 touch input. Each test visit recorded one Work tap in the expected map cell and one touch pass on each Home beat. D1 and the paired report agreed on four mobile loads and two touch passes per beat. Locked the report after reading it. The separate physical phone and iPad checks remain open.
+- **Rollout capacity (R-004):** Measured collection volume for desktop Home, phone-size Home and the Estimate rehearsal. The high measured scenarios used approximately 27 D1 writes for Home and 60 for Estimate, including receipt index writes. The calculation and peak-traffic inputs are in the [operations guide](docs/operations.md#staging-workload-for-a-live-rollout-decision).
 
 ## 25 December 2026 - Verified wheel counts, visitor choice and comparison export
 
