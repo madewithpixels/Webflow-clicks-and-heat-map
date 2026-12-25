@@ -6,6 +6,9 @@
   const endpoint = new URL(script.dataset.endpoint || new URL(script.src).origin, location.href).href.replace(/\/$/, '');
   const site = script.dataset.site;
   const page = location.pathname;
+  const live = site === 'mwp-live';
+  if (live && (!['https://madewithpixels.co.uk', 'https://www.madewithpixels.co.uk'].includes(location.origin) ||
+      !['/', '/estimate'].includes(page))) return;
   const key = /^[a-z0-9][a-z0-9_-]{0,63}$/;
   const trackSelector = '[data-track]';
   const zoneSelector = '[data-heatmap-zone]';
@@ -503,6 +506,7 @@
   }
 
   function syncStartupQueue() {
+    if (live) return;
     const queue = window.__mwpStartupQueue;
     if (queue?.setEnabled) queue.setEnabled(collecting());
     else if (!collecting()) queue?.clear?.();
@@ -518,6 +522,7 @@
   }
 
   window.MWPMaps = Object.freeze({
+    site,
     setCollectionEnabled(value) {
       allowed = value === true;
       syncStartupQueue();

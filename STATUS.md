@@ -1,11 +1,17 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** The staging Estimate enquiry reached Webflow and matched the private report. The launch audit and legacy redirect checks are ready for the selected Sunday build. Public HTTPS still blocks the production check.
+**Stage:** Michael published the redirect and thank-you page changes to staging and confirmed receipt of the Estimate email. The staged SEO changes passed the release audit. The live tracker and 365-day cleanup passed local checks. The public HTTPS check still stops at the expired certificate.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `1b10936` on `main`, with the new launch and delivery checks below.
-**Next action:** Review the earlier reveal candidate for staging and recheck public collection after HTTPS is restored. Finish physical-device checks and verify the live boss report after activation.
-**Needs Michael:** Confirm the staging Estimate test reached the already-configured notification inbox, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+**Reviewed at commit:** `8fa3304` on `main`, before this batch.
+**Next action:** Run the public smoke check after cutover. Keep live maps for the later analytics-consent release. Finish physical-device checks and verify the live boss report after activation.
+**Needs Michael:** Select the Sunday build and arrange the custom-domain cutover, provide access to the physical phones and iPad Air 2, and configure the scoped reader and press Switch on in boss. Public maps still need rollout approval, capacity figures and privacy review.
+
+## 25 December 2026 - Verified the staging publish and finished the local maps candidate
+
+- **Sunday launch:** All 45 staged sitemap URLs returned 200. Both form confirmation pages now return 200 with `noindex` and are outside the sitemap. The three new Azure aliases and both slash redirects returned 301 to the intended destinations. The normal public HTTPS audit still failed on the expired certificate. [Release evidence](docs/sunday-launch-check.md#verified-after-the-25-december-staging-publish)
+- **Forms (R-017):** Michael confirmed receipt of the notification from the same staging Estimate enquiry measured in Webflow, D1 and the private report. The staging Estimate delivery check is accepted. The Home contact form's recipient and redirect are verified in Designer. A Home delivery test remains open. [Submission evidence](QA.md#authorised-staging-estimate-submission) · [Home settings](docs/sunday-launch-check.md#verified-after-the-25-december-staging-publish)
+- **Tracker (R-004):** The live candidate collected an approved Home click and an Estimate advance through the actual cookie pack, Worker and disposable database after analytics consent. Chrome verified the staging opt-in boundary again after the publish. Local SQL tests proved the indexed cleanup expires live totals at 365 UTC days and preserves staging totals. [Candidate and test commands](docs/r004-visitor-choice.md#live-candidate)
 
 ## 25 December 2026 - Verified the configured Estimate notification recipient
 

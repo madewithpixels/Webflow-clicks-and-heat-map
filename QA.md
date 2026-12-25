@@ -49,7 +49,7 @@ The staging-only release was verified with a held collector request on the real 
 
 ### Authorised staging Estimate submission
 
-On 25 December 2026 at 22:41:20 UTC, one labelled staging test form was accepted by Webflow as submission `6b2ef110189b7b85372b0147`. Chrome reached the published `/estimate-consultation-success` page. The staging D1 Desktop Estimate totals changed from zero to one for `estimate-attempt` and `estimate-sent`, and from three to four measured loads. The paired private report showed **1 attempted, 1 confirmed** and four measured loads. The report was locked after the check. Email notification and inbox receipt were not verified.
+On 25 December 2026 at 22:41:20 UTC, one labelled staging test form was accepted by Webflow as submission `6b2ef110189b7b85372b0147`. Chrome reached the published `/estimate-consultation-success` page. The staging D1 Desktop Estimate totals changed from zero to one for `estimate-attempt` and `estimate-sent`, and from three to four measured loads. The paired private report showed **1 attempted, 1 confirmed** and four measured loads. The report was locked after the check. Webflow Designer showed the configured recipient, and Michael confirmed inbox receipt in chat. No further enquiry was sent for this check.
 
 ## Published and hosted evidence from 3 December
 
@@ -84,7 +84,7 @@ The fixtures run at [QA site A](https://mwp-interaction-maps-qa.madewithpixels.w
 
 - Finish matching-width layout and repeatable scroll comparisons on the [madewithpixels staging report](https://madewithpixels-dev.webflow.io/?mwp-maps). The 25 December check already matched the desktop Home and Estimate totals to D1. The hosted QA fixture has its own credentials.
 - Check actual touch, mobile map placement and slow versus fast swipes on the physical phones. Compare the iPad Air 2 frame probe with tracking off and on using the [device steps](README.md#check-pacing-on-physical-devices).
-- Estimate failure and confirmation were verified against the isolated fixture. A check of the published site's actual enquiry delivery needs an agreed test recipient.
+- Michael confirmed the staged Estimate delivery. Verify the Home contact delivery and any public Estimate delivery on the selected launch build. [Release gate](docs/sunday-launch-check.md#release-gate-and-cutover-smoke-check)
 
 ## Re-run the isolated fixture
 

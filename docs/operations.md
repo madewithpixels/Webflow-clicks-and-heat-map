@@ -62,9 +62,15 @@ The output gives totals and eligible row counts for two existing expiry rules an
 
 - Batch receipts. The scheduled Worker already expires them after nine days. Keep the cleanup window longer than the accepted late-upload period so a retry cannot be accepted twice.
 - Paired reader devices. The scheduled Worker already removes expired rows. Check expiry counts and PIN failures together before changing how long a device stays paired.
-- Daily totals. No expiry is implemented. Compare 90, 180 and 365 days against reporting needs and actual storage growth. Shorter windows reduce storage and history. Michael owns the retention decision.
+- Daily totals. The deployed Worker has no totals expiry. The local candidate adds indexed 365-day expiry for public-site totals. The comparison query continues to show possible windows across existing data.
 
 On 25 December 2026, the staging preview returned 520 daily aggregate rows, 65 receipts and one reader device. It scanned 3,193 rows and wrote zero. The disposable QA database returned 44 aggregate rows, five expired receipts and one reader device. It scanned 281 rows and wrote zero. Treat these as dated growth checks, not report-read billing estimates.
+
+## Live totals retention
+
+Migration `0003_live_totals_retention.sql` adds a partial index on the day for `mwp-live`. The migration and Wrangler deploy dry run passed. `EXPLAIN QUERY PLAN` on disposable local D1 returned `SEARCH totals USING INDEX totals_mwp_live_day (day<?)`. The scheduled expiry test includes the oldest retained day, the exact expiry day, older live totals, a second run and an old staging row that stays in place. The 03:17 UTC scheduled job runs separately from the flag allowing new public writes. Apply the migration before releasing the Worker, then verify the plan and measure the cleanup on hosted D1. [Cloudflare partial indexes and query plans](https://developers.cloudflare.com/d1/best-practices/use-indexes/)
+
+Budget for index writes on new live buckets and on expiry. An upper bound adds one index write per aggregate row in the staging model. At 23 aggregate rows for Home and 58 for Estimate, an 80/20 mix increases the estimate from about 34 to about 64 writes per opted-in load before cleanup. Use public traffic and D1 usage to revise that estimate before activation. [Cloudflare D1 billing](https://developers.cloudflare.com/d1/platform/pricing/#billing-metrics)
 
 ## Release and verify
 

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { webcrypto } from 'node:crypto';
 import test from 'node:test';
 import { createReaderPins } from '../reader-pins.mjs';
-import worker from '../worker.mjs';
+import worker, { EXPIRE_LIVE_TOTALS_SQL } from '../worker.mjs';
 import { sqliteD1 } from '../qa/sqlite-d1.mjs';
 import { runInNewContext } from 'node:vm';
 
@@ -15,7 +15,7 @@ runInNewContext(readFileSync(new URL('../public/pace.js', import.meta.url), 'utf
 const origin = 'https://madewithpixels-dev.webflow.io';
 const endpoint = 'https://maps.example.org';
 const token = 'test-private-reader-token';
-const schema = ['0001_interaction_maps.sql', '0002_reader_devices.sql']
+const schema = ['0001_interaction_maps.sql', '0002_reader_devices.sql', '0003_live_totals_retention.sql']
   .map(name => readFileSync(new URL('../migrations/' + name, import.meta.url), 'utf8')).join('\n');
 
 function browserCollector(path, perf, env, lite = false) {
@@ -165,6 +165,75 @@ test('Worker D1 writes and deduplicates a full batch, then expires receipts with
   await worker.scheduled({ scheduledTime: Date.now() }, env());
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM batch_receipts').get().count, 1);
   assert.deepEqual((await (await report(token)).json()).rows, totals);
+});
+
+test('live collection needs the exact enable flag, a distinct reader and the approved origin and page', async t => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(schema);
+  const livePasscode = 'test-only-live-reader-passcode';
+  const stagingPasscode = 'test-only-staging-reader-passcode';
+  const liveHosts = ['https://madewithpixels.co.uk', 'https://www.madewithpixels.co.uk'];
+  const env = {
+    DB: sqliteD1(db), MAPS_READ_TOKEN: token, MAPS_LIVE_READ_TOKEN: livePasscode,
+    MAPS_SITE_READERS: JSON.stringify({ 'mwp-staging': stagingPasscode })
+  };
+  const day = new Date().toISOString().slice(0, 10);
+  const active = { ...env, MAPS_ENABLE_MWP_LIVE: 'true' };
+  const collect = (host, site, page, settings) => worker.fetch(new Request(endpoint + '/v1/collect', {
+    method: 'POST', headers: { origin: host },
+    body: JSON.stringify({ site, page, bp: 'desktop', day, batch: 'a'.repeat(32), rows: [['sample', '', -1, 1]] })
+  }), settings);
+
+  assert.equal((await collect(liveHosts[0], 'mwp-live', '/', env)).status, 403);
+  for (const invalid of [undefined, 'short', token, stagingPasscode]) {
+    const settings = { ...active, MAPS_LIVE_READ_TOKEN: invalid };
+    assert.equal((await collect(liveHosts[0], 'mwp-live', '/', settings)).status, 403);
+    assert.equal((await collect(origin, 'mwp-staging', '/', settings)).status, 204);
+  }
+  assert.equal((await collect('https://other.example', 'mwp-live', '/', active)).status, 403);
+  assert.equal((await collect(origin, 'mwp-live', '/', active)).status, 403);
+  assert.equal((await collect(liveHosts[0], 'mwp-staging', '/', active)).status, 403);
+  assert.equal((await collect(liveHosts[0], 'mwp-live', '/portfolio/ohm', active)).status, 400);
+  for (const host of liveHosts) {
+    const response = await collect(host, 'mwp-live', '/', active);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), host);
+  }
+  const query = new URLSearchParams({ site: 'mwp-live', page: '/', bp: 'desktop', from: day, to: day });
+  const report = (passcode, filters = query) => worker.fetch(new Request(endpoint + '/v1/report?' + filters, {
+    headers: { origin: liveHosts[0], authorization: `Bearer ${passcode}` }
+  }), active);
+  const read = await report(livePasscode);
+  assert.equal(read.status, 200);
+  assert.deepEqual((await read.json()).rows, [{ kind: 'sample', label: '', cell: -1, count: 1 }]);
+  assert.equal((await report(stagingPasscode)).status, 401);
+  query.set('site', 'mwp-staging');
+  assert.equal((await report(livePasscode)).status, 401);
+});
+
+test('scheduled maintenance expires live UTC totals at 365 days with an indexed lookup', async t => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(schema);
+  const insert = db.prepare(`INSERT INTO totals (site, page, bp, day, kind, label, cell, count)
+    VALUES (?, ?, ?, ?, 'sample', '', -1, 1)`);
+  insert.run('mwp-live', '/', 'desktop', '2025-12-24');
+  insert.run('mwp-live', '/estimate', 'mobile', '2025-12-25');
+  insert.run('mwp-live', '/', 'tablet', '2025-12-26');
+  insert.run('mwp-live', '/estimate', 'mobile-landscape', '2026-12-25');
+  insert.run('mwp-staging', '/', 'desktop', '2025-12-24');
+  const plan = db.prepare('EXPLAIN QUERY PLAN ' + EXPIRE_LIVE_TOTALS_SQL).all('2025-12-25');
+  assert.match(plan[0].detail, /SEARCH .* USING INDEX totals_mwp_live_day \(day</);
+
+  const controller = { scheduledTime: Date.parse('2026-12-25T03:17:00Z') };
+  const env = { DB: sqliteD1(db) };
+  await worker.scheduled(controller, env);
+  await worker.scheduled(controller, env);
+  const kept = db.prepare('SELECT site, day FROM totals ORDER BY site, day').all();
+  assert.deepEqual(kept.map(row => [row.site, row.day]), [
+    ['mwp-live', '2025-12-26'], ['mwp-live', '2026-12-25'], ['mwp-staging', '2025-12-24']
+  ]);
 });
 
 test('Worker server reader can only read its approved site without browser origin access', async t => {

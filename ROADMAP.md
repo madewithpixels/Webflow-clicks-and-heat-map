@@ -4,14 +4,14 @@
 
 ## What remains
 
-The boss report is built and needs activation. The local visitor-choice prototype passed its browser checks. A public collection rollout needs a decision and its own integration. Work state, verification and Michael's acceptance are tracked below.
+The boss report is built and needs activation. The live collection candidate follows the cookie banner's analytics choice, with a separate site key and 365-day totals retention. Sunday website launch checks and maps rollout have separate release gates. Work state, verification and Michael's acceptance are tracked below.
 
 We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how much scroll distance each scroll-tied animation gets and how strongly the desktop scroll catchers intervene on madewithpixels.
 
 ### Remaining builds
 
 - **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
-- **Live-site collection controls (R-004):** the local prototype and measured staging workload are ready for review. Agree visitor choice and privacy wording, verify peak traffic and Cloudflare headroom, then connect the approved choice and exact pages if rollout proceeds. [Capacity estimate](docs/operations.md#staging-workload-for-a-live-rollout-decision).
+- **Live-site collection controls (R-004):** the local candidate is built for Home and Estimate. Confirm Cloudflare capacity and privacy wording, then verify the authorised maps rollout after the domain cutover. [Rollout checklist](docs/r004-visitor-choice.md#rollout-checklist).
 - **Public collection check (R-004):** the six staging boundary cases passed. The public check is blocked by the expired certificate on the legacy Azure site. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
 ### Release and verification
@@ -20,7 +20,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 - **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and Estimate advance, Home desktop pacing, and Mobile portrait touch counts matched D1. Chrome downloaded the desktop Home comparison export. Acceptance remains pending. Physical-device coverage is tracked in R-015 and R-016.
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
-- **Published Estimate delivery (R-017, supporting R-007):** one authorised staging enquiry reached Webflow and matched the private report's confirmation count. The notification inbox still needs verification.
+- **Published Estimate delivery (R-017, supporting R-007):** one authorised staging enquiry reached Webflow and matched the private report's confirmation count. Michael confirmed receipt of the email. [Submission evidence](QA.md#authorised-staging-estimate-submission).
 
 ### Optional research
 
@@ -30,7 +30,7 @@ Cross-page journey research (R-012) is complete. Recommendation: narrow any futu
 
 1. Finish the physical-device checks.
 2. Configure the scoped reader, use Switch on and verify the private boss report with staging counts.
-3. Settle the live collection decision, implement the agreed visitor controls and verify them before enabling the public domain.
+3. Finish the maps rollout checks before enabling public collection, including Cloudflare capacity and privacy wording.
 
 This is a recommended sequence, not deployment approval, a queued brief or acceptance.
 
@@ -73,7 +73,7 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 **Depends on:** R-003  
 **Exit criteria:** Use the staging results to decide whether to enable collection on the live domain. If approved, agree where it runs, connect the visitor choice, and check traffic and database write costs before enabling it.
 
-**Progress:** An isolated synthetic demo now connects saved allow/refuse choice to the existing collection switch. It fails closed when preference storage is unavailable, synchronises same-origin tabs, and relies on the collector to discard queued activity on withdrawal. The private report's per-tab pause remains in force. The [data inventory, draft wording and rollout checklist](docs/r004-visitor-choice.md) identify unsettled retention and wording decisions. No public site configuration or collection was enabled.
+**Progress:** Michael chose to tie future live maps to analytics consent and keep daily totals for 365 days. The local candidate has a separate `mwp-live` key, limited to Home and Estimate on the apex and `www`, a consent-loaded adapter and independent indexed expiry. The deployed allowlist and banner installation are pending. [Candidate and rollout checklist](docs/r004-visitor-choice.md#live-candidate).
 **Try:** On the local synthetic demo, use Allow collection, Refuse collection and Withdraw permission. Reload and open a second tab to check that the saved choice is followed. The [isolated Chrome check](docs/r004-visitor-choice.md#browser-verification) verified that both tabs discard pending activity on withdrawal and a tab with failed storage stays off.
 
 ## Next reports for the MWP site
@@ -138,7 +138,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
 
-**Staging and isolated hosted QA:** Chrome verified all six steps, one advance per completed step after a backtrack, and blank enquiry validation on Webflow staging. The separate hosted form verified a failed response and a confirmed retry. R-017 tracks the notification inbox check. [QA evidence](QA.md).
+**Staging and isolated hosted QA:** Chrome verified all six steps, one advance per completed step after a backtrack, and blank enquiry validation on Webflow staging. The separate hosted form verified a failed response and a confirmed retry. Michael confirmed the notification from the authorised staging enquiry in R-017. [QA evidence](QA.md).
 
 ## Further interaction reports
 
@@ -252,13 +252,13 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-017 · Agree a safe recipient for one staging Estimate enquiry
 
-**State:** in progress · **Evidence:** verified (live) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) on staging · **Acceptance:** accepted by Michael on 25 December 2026
 
 **Owner:** Michael · **Supports:** R-007
 
-**For Michael:** Confirm whether the notification for the staging test sent at 22:41 UTC on 25 December reached the intended inbox. The enquiry and its success count are verified. [Submission evidence](QA.md#authorised-staging-estimate-submission).
+**Acceptance evidence:** Michael confirmed in chat, “Email submission received”. The single staging enquiry at 22:41 UTC was recorded in Webflow and counted once in the private report. [Submission evidence](QA.md#authorised-staging-estimate-submission).
 
-**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The form-specific Email Notifications picker already showed Michael Auty at `michael@madewithpixels.co.uk`, the address Michael specified. Inbox receipt for the staged enquiry remains unverified.
+**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The form-specific Email Notifications picker showed Michael Auty at `michael@madewithpixels.co.uk`.
 
 **Exit criteria:** Record the agreed test recipient and verify one confirmed staging enquiry against the delivery and report count.
 

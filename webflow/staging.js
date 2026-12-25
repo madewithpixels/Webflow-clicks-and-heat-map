@@ -1,15 +1,25 @@
 (() => {
   'use strict';
 
-  if (location.origin !== 'https://madewithpixels-dev.webflow.io' || !window.MWPMaps) return;
-  if (window.__mwpStagingAdapterInstalled) return;
-  window.__mwpStagingAdapterInstalled = true;
   const maps = window.MWPMaps;
+  if (!maps) return;
+  const script = document.currentScript;
+  // The asset build serves this adapter at both paths. The live entry waits for the analytics tag.
+  const live = script?.src && new URL(script.src, location.href).pathname === '/webflow/live.js';
+  if (live) {
+    const liveOrigins = ['https://madewithpixels.co.uk', 'https://www.madewithpixels.co.uk'];
+    if (!liveOrigins.includes(location.origin) || maps.site !== 'mwp-live' ||
+        !['/', '/estimate'].includes(location.pathname) || window.__mwpLiveAdapterInstalled) return;
+    window.__mwpLiveAdapterInstalled = true;
+  } else {
+    if (location.origin !== 'https://madewithpixels-dev.webflow.io' || window.__mwpStagingAdapterInstalled) return;
+    window.__mwpStagingAdapterInstalled = true;
+  }
   if (['/', '/estimate'].includes(location.pathname)) maps.enablePerformanceReport?.();
 
   // Hooks may run before this adapter. Drain only the small, allowlisted records
   // captured during this opted-in page load, then listen for any later records.
-  const startupQueue = window.__mwpStartupQueue;
+  const startupQueue = live ? undefined : window.__mwpStartupQueue;
   const replayStartup = record => {
     if (!record || !maps) return;
     if (record.type === 'navigation-jump' && location.pathname === '/') {
@@ -25,7 +35,7 @@
       if (el) maps.preview?.(record.label, el, { x: record.x, y: record.y });
     }
   };
-  window.addEventListener?.('mwp:startup-event', event => replayStartup(event.detail));
+  if (!live) window.addEventListener?.('mwp:startup-event', event => replayStartup(event.detail));
 
   if (['/', '/estimate'].includes(location.pathname)) {
     const menu = document.querySelector('summary.mwp-css-nav_summary[aria-controls]');
@@ -136,13 +146,15 @@
     if (startupQueue?.handlesLegacyMotion) return;
     window.addEventListener('mwp:scroll-motion', event => {
       const { kind, position, durationMs, from, incomingPxPerSecond } = event.detail || {};
-      if (!window.__mwpStartupQueue?.emit?.('scroll-motion', { kind, position, durationMs, from, incomingPxPerSecond })) {
+      if (live || !window.__mwpStartupQueue?.emit?.('scroll-motion', { kind, position, durationMs, from, incomingPxPerSecond })) {
         maps.paceMotion(kind, position, durationMs, { from, incomingPxPerSecond });
       }
     });
     window.addEventListener('mwp:navigation-jump', event => {
       const { position, from } = event.detail || {};
-      if (!window.__mwpStartupQueue?.emit?.('navigation-jump', { position, from })) maps.paceMotion('jump', position, 0, { from });
+      if (live || !window.__mwpStartupQueue?.emit?.('navigation-jump', { position, from })) {
+        maps.paceMotion('jump', position, 0, { from });
+      }
     });
   }
 

@@ -71,8 +71,9 @@ class Page(HTMLParser):
         return any(re.search(r'\b(?:noindex|none)\b', value, re.I) for value in self.robots)
 
 
-def audit(target, require_estimate, redirects):
+def audit(target, require_estimate, redirects, require_confirmation_seo=False):
     live = target == 'live'
+    check_confirmation_seo = live or require_confirmation_seo
     base = LIVE if live else STAGING
     origins = {LIVE, APEX} if live else {STAGING}
     problems = []
@@ -112,7 +113,7 @@ def audit(target, require_estimate, redirects):
         problems.append(f'Required page missing from sitemap: {path}')
     for path in sorted(UTILITY & listed):
         message = f'Utility URL in sitemap: {path}'
-        (problems if live and path != '/style-guide' else notes).append(message)
+        (problems if check_confirmation_seo and path != '/style-guide' else notes).append(message)
 
     def check_page(path):
         status, url, headers, html = read(base + path)
@@ -136,12 +137,20 @@ def audit(target, require_estimate, redirects):
                     problems.append(f'Public page {path} links to staging: {urlsplit(link).path}')
                 elif origin(link) == base:
                     destinations.add(urlsplit(link).path or '/')
-        missing = sorted(destinations - known)
+        confirmations = set()
+        if check_confirmation_seo:
+            confirmations.add('/contact-success')
+            if require_estimate or '/estimate' in listed:
+                confirmations.add('/estimate-consultation-success')
+        missing = sorted((destinations - known) | confirmations)
         for path, status, _, page in pool.map(check_page, missing):
             if status != 200:
                 problems.append(f'Internal link/form destination {path}: {status}')
-            elif live and path in (UTILITY - {'/style-guide'}) and not page.noindex:
-                problems.append(f'Form confirmation page is missing noindex: {path}')
+            elif check_confirmation_seo and path in (UTILITY - {'/style-guide'}):
+                if urlsplit(page.url).path != path or not page.noindex:
+                    problems.append(f'Form confirmation page must return 200 at {path} with noindex')
+                elif path not in listed:
+                    notes.append(f'Form confirmation {path} returns 200 with noindex and is outside the sitemap')
     if n_localdev:
         (problems if live else notes).append(f'LocalDev script present on {n_localdev} reviewed pages')
     notes.append(f'{len(listed)} sitemap URLs, {len(known)} pages returned 200, {len(destinations)} distinct internal destinations')
@@ -164,6 +173,8 @@ def audit(target, require_estimate, redirects):
             continue
         if code not in (301, 308) or urljoin(base, location) != base + new:
             problems.append(f'Legacy path {old}: expected permanent redirect to {new}, got {code} {location}')
+        else:
+            notes.append(f'Legacy path {old} returns {code} to {new}')
     return sorted(set(problems)), notes
 
 
@@ -171,12 +182,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target', choices=['staging', 'live'])
     parser.add_argument('--require-estimate', action='store_true')
+    parser.add_argument('--require-confirmation-seo', action='store_true',
+                        help='Check that the form confirmation pages are reachable, noindex and outside the sitemap on staging too.')
     parser.add_argument('--redirects', type=Path, help='JSON object of approved old paths and their expected new paths.')
     args = parser.parse_args()
     redirects = json.loads(args.redirects.read_text()) if args.redirects else {}
     if not isinstance(redirects, dict) or any(not isinstance(p, str) or not p.startswith('/') or p.startswith('//')
                                              for pair in redirects.items() for p in pair):
         parser.error('Redirect entries must contain paths beginning with a single slash.')
-    problems, notes = audit(args.target, args.require_estimate, redirects)
+    problems, notes = audit(args.target, args.require_estimate, redirects, args.require_confirmation_seo)
     print(json.dumps({'target': args.target, 'problems': problems, 'notes': notes}, indent=2))
     raise SystemExit(bool(problems))

@@ -30,7 +30,7 @@ On 25 December 2026, `node qa/visitor-browser.mjs` ran the demo against its disp
 | Private-report pause | Existing per-tab session storage flag; opening the overlay pauses collection in that tab. | No new visitor data is added by this flag. |
 | Page and site configuration | Synthetic `demo` site key and local endpoint for this demonstration. No public MWP origin or production key is used. | Live origins, pages and backend policy need explicit rollout review. |
 
-The current aggregate payload contains date, site key, path without query or fragment, breakpoint, approved event kind and label, cell and count. It does not contain form values, typed text, full URLs, cursor trails or visitor IDs. Existing request receipts are short-lived and removed by the backend's scheduled cleanup; the retention period for aggregate daily counts remains unsettled.
+The current aggregate payload contains date, site key, path without query or fragment, breakpoint, approved event kind and label, cell and count. It omits form values, typed text, full URLs, cursor trails and visitor IDs. Existing request receipts are short-lived and removed by the backend's scheduled cleanup. Michael set a 365-day window for public aggregate totals on 25 December 2026. [Cookie banner rollout decisions](../../MWP-Cookie-Consent-Banner/DECISIONS.md#d-047--madewithpixels-launches-in-stages)
 
 ## Proposed visitor-facing wording (for review)
 
@@ -51,14 +51,30 @@ node qa/collection-boundary.mjs
 
 The second command also checks the two public pages after the staging checks. It stops on a certificate error using Chrome's normal verification.
 
+## Live candidate
+
+Michael chose to gate maps on the cookie banner's analytics choice and release the banner in stages. The local build now supports `mwp-live` at `https://madewithpixels.co.uk` and `https://www.madewithpixels.co.uk` for `/` and `/estimate`. The Worker requires `MAPS_ENABLE_MWP_LIVE=true` and a distinct `MAPS_LIVE_READ_TOKEN` secret to accept that site's batches. The versioned cookie pack would use `interactionMaps.site` set to `mwp-live` and `interactionMaps.adapter` set to `https://mwp-interaction-maps.madewithpixels.workers.dev/webflow/live.js`. The live adapter skips the staging startup queue, so it starts on the already-rendered page and ignores buffered activity from before consent. The existing website's staging-specific preview and pacing motion hooks need a separate public review if those measures are required. [Cookie banner decision](../../MWP-Cookie-Consent-Banner/DECISIONS.md#d-044--interaction-maps-follow-the-analytics-choice)
+
+The daily UTC job uses the scheduled timestamp and expires `mwp-live` totals on and before the date 365 days earlier. The current day counts towards the 365-day window. The partial index only covers live totals and lets expiry continue even if collection is later disabled. Apply migration `0003_live_totals_retention.sql` before deploying this Worker. [Retention and capacity](operations.md#live-totals-retention)
+
+The 25 December local Chrome check used the actual sibling cookie pack and the built tracker assets with all requests routed to fixtures. It verified zero tracker requests before consent, one stored Home click after consent, no queued click after withdrawal, and one stored Estimate advance and second-step reach after consent. On a project page and the staging hostname the pack started no tracker. The isolated browser suite also passed the existing staging loader, report and retry checks. After Michael's publish, the six opt-in and report cases passed on published staging with uploads intercepted. Public deployment, D1 maintenance and on-site consent remain unverified.
+
+```sh
+npm test
+npm run qa:browser
+node webflow/build-worker-assets.mjs
+node qa/live-consent.mjs ../MWP-Cookie-Consent-Banner
+node qa/collection-boundary.mjs --staging-only
+```
+
 ## Rollout checklist
 
 - [ ] Michael reviews and approves the purpose, measures and visitor-facing wording.
-- [ ] Agree preference lifetime, policy-version reset behaviour and aggregate retention.
-- [ ] Confirm the site's consent requirements and whether any other analytics must follow the same choice.
+- [x] Record the analytics choice and 365-day live aggregate retention from Michael's cookie banner decision.
+- [ ] Confirm the published preference lifetime, policy-version reset behaviour and consent wording.
 - [ ] Approve exact production pages, origins, sampling and backend write limits.
 - [ ] Keep production collection off and the public MWP domain out of the deployed allowlist until those decisions are recorded.
-- [ ] Add and review the production preference adapter without changing staging test opt-in.
+- [x] Build the live adapter and verify it with the real analytics-consent pack against an isolated Worker and SQLite.
 - [x] Verify refusal, delayed grant, reload, withdrawal, two tabs, unavailable storage, queued activity discard and private-report pause in the local demo. The production adapter will need its own acceptance check.
 - [ ] Review the data inventory and privacy notice with the appropriate adviser before any public rollout.
 - [x] Measure representative staging request volumes and model D1 write costs. [Staging workload](operations.md#staging-workload-for-a-live-rollout-decision).

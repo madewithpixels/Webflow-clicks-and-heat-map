@@ -3,6 +3,10 @@ import { createReaderPins } from './reader-pins.mjs';
 import sites from './webflow/sites.example.json' with { type: 'json' };
 
 const RECEIPT_RETENTION_MS = 9 * 24 * 60 * 60 * 1000;
+const LIVE_TOTAL_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
+export const EXPIRE_LIVE_TOTALS_SQL = `
+  DELETE FROM totals INDEXED BY totals_mwp_live_day WHERE site = 'mwp-live' AND day <= ?
+`;
 
 function d1Store(db) {
   return {
@@ -44,9 +48,25 @@ export default {
       });
     }
     try {
+      const readerPasscodes = JSON.parse(env.MAPS_SITE_READERS || '{}');
+      const serverReaders = JSON.parse(env.MAPS_SERVER_READERS || '{}');
+      const livePasscode = env.MAPS_LIVE_READ_TOKEN;
+      const liveEnabled = env.MAPS_ENABLE_MWP_LIVE === 'true' && sites['mwp-staging'] &&
+        readerPasscodes && typeof readerPasscodes === 'object' && !Array.isArray(readerPasscodes) &&
+        typeof livePasscode === 'string' &&
+        livePasscode.length >= 16 && livePasscode !== env.MAPS_READ_TOKEN &&
+        !Object.values(readerPasscodes).includes(livePasscode) && !Object.hasOwn(serverReaders, livePasscode);
+      const activeSites = { ...sites };
+      if (liveEnabled) {
+        const { pages } = sites['mwp-staging'];
+        activeSites['mwp-live'] = {
+          origins: ['https://madewithpixels.co.uk', 'https://www.madewithpixels.co.uk'],
+          pages: { '/': pages['/'], '/estimate': pages['/estimate'] }
+        };
+        readerPasscodes['mwp-live'] = livePasscode;
+      }
       return createMapsHandler({
-        sites, token: env.MAPS_READ_TOKEN, readerPasscodes: JSON.parse(env.MAPS_SITE_READERS || '{}'),
-        serverReaders: JSON.parse(env.MAPS_SERVER_READERS || '{}'),
+        sites: activeSites, token: env.MAPS_READ_TOKEN, readerPasscodes, serverReaders,
         store: d1Store(env.DB), pins: createReaderPins(env.DB, env.MAPS_READ_TOKEN)
       })(request);
     } catch {
@@ -57,10 +77,12 @@ export default {
     }
   },
   async scheduled(controller, env) {
+    const cutoff = new Date(controller.scheduledTime - LIVE_TOTAL_RETENTION_MS).toISOString().slice(0, 10);
     await Promise.all([
       env.DB.prepare('DELETE FROM batch_receipts WHERE received_at <= ?')
         .bind(controller.scheduledTime - RECEIPT_RETENTION_MS).run(),
-      env.DB.prepare('DELETE FROM reader_devices WHERE expires_at <= ?').bind(controller.scheduledTime).run()
+      env.DB.prepare('DELETE FROM reader_devices WHERE expires_at <= ?').bind(controller.scheduledTime).run(),
+      env.DB.prepare(EXPIRE_LIVE_TOTALS_SQL).bind(cutoff).run()
     ]);
   }
 };
