@@ -3,9 +3,15 @@
 **Stage:** Early Home tracking is published and verified on the Webflow staging subdomain. The private reports match D1 for the controlled navigation and Estimate checks. Configuration validation, browser QA and recovery tools are available locally.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `9f0cf23` on `main`, with the intro selector patch and the local startup, benchmark, QA, validation and operations changes described below.
-**Next action:** Repeat pacing passes at controlled speeds for the design baseline, and verify physical touch and frame timing.
-**Needs Michael:** Name the inbox for exactly one staging Estimate enquiry. The physical phone and iPad Air 2 checks need access to those devices.
+**Reviewed at commit:** `fcc48ae` on `main`, with the new staging pacing harness and the report work recorded below.
+**Next action:** Run calibrated wheel and catcher comparisons before tuning animations. Switch on the private boss report after configuring the scoped reader, and verify physical touch and frame timing.
+**Needs Michael:** Name the inbox for exactly one staging Estimate enquiry. The physical phone and iPad Air 2 checks need access to those devices. The boss report needs its scoped reader configured before Switch on.
+
+## 25 December 2026 - Checked pacing settings and built the private boss report (R-006, R-018, R-019)
+
+- **Repeatable staging pass:** The 1440 × 900 Chrome staging run repeated three steady and three fast passes across Folio, intro and marquee. All three beats completed in each pass. Fast Folio exposure was below 300 ms in three of three visits. The entry-speed bands overlapped or reversed between the requested rates. They are insufficient to tune the animation or compare catcher strength. A quick reverse added one return each for intro and marquee. [Measurements and command](docs/staging-pacing-baseline.md).
+- **Performance settings:** Two reduced-motion checks wrote a separate High / Reduced motion on group. Two High-to-Mid changes in flight wrote a High interruption per beat and no completed Folio pass. The accepted batches and staging D1 agreed. Both test rounds accounted for 16 additional controlled desktop loads.
+- **Private boss report:** Built Reports → Website behaviour and a project link in the boss repository. It shows settings, pace, reach, clicks and Estimate outcomes with page, layout and date filters. Its server function checks staff and approved site access and keeps the scoped credential off the browser. Four focused tests, the production frontend build and a synthetic Chrome report check passed. The real reader and Switch on are pending. [Boss setup](../boss/docs/website-behaviour.md).
 
 ## 25 December 2026 - Published and verified early Home tracking (#627, #642)
 

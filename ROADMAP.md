@@ -10,12 +10,12 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 
 ### Remaining builds
 
-- **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The integration is proposed; implementation is not yet authorised.
+- **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
 - **Live-site collection controls (R-004):** agree visitor choice and privacy wording, connect that choice to collection, configure the approved live pages and check expected traffic and database costs before enabling the public domain. Staging opt-in is already built and does not settle the live rollout decision.
 
 ### Release and verification
 
-- **Performance settings (R-018):** released to the staging Worker. Controlled High and Mid visits recorded Folio and marquee passes. Lite recorded its settings without pinned passes. A separate High visit verified the restored intro catch pass. Repeatable design measurements, interruption and reduced-motion variants remain open. [Exact checks](README.md#check-the-performance-update-on-staging).
+- **Performance settings (R-018):** released to the staging Worker. Controlled High and Mid visits recorded Folio and marquee passes. Lite recorded its settings without pinned passes. A separate High visit verified the restored intro catch pass. Reduced-motion and mid-pass interruption checks matched staging D1. A calibrated design comparison and physical-device checks remain open. [Exact checks](README.md#check-the-performance-update-on-staging).
 - **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and the controlled Estimate rows and Home settings counts matched D1. Finish the scroll-pacing comparison and physical-device coverage.
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
@@ -28,7 +28,7 @@ Cross-page journey research (R-012) is complete. Recommendation: narrow any futu
 ### Recommended order
 
 1. Finish the published pacing comparison and physical-device checks.
-2. Build the Boss reporting view once Michael requests implementation.
+2. Configure the scoped reader, use Switch on and verify the private boss report with staging counts.
 3. Settle the live collection decision, implement the agreed visitor controls and verify them before enabling the public domain.
 
 This is a recommended sequence, not deployment approval, a queued brief or acceptance.
@@ -104,7 +104,7 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** Known slow and fast passes, a return and a desktop magnet catch produce the expected counts in the staging report. Compare frame timing with collection on and off on the iPad Air 2. Check touch measurements on the iPhone 15 and a basic Android phone. Ordinary staging visits leave collection off.
 
-**25 December staging check:** High and Mid each recorded one normal Folio exit and logo marquee pass, and the repaired intro selector recorded a High catch pass. Lite recorded settings and no pinned pass. The samples establish that the tracker writes those groups. More controlled passes at fixed dimensions are needed before tuning scroll depth or catcher strength. [Report and D1 evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
+**25 December staging check:** High and Mid each recorded one normal Folio exit and logo marquee pass, and the repaired intro selector recorded a High catch pass. Lite recorded settings and no pinned pass. The samples establish that the tracker writes those groups. The fixed-size repeat showed shorter exposures on the fast runs, but recorded entry-speed bands overlapped or reversed. A calibrated wheel and catcher comparison is still needed before tuning. [Baseline](docs/staging-pacing-baseline.md). [Report and D1 evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
 
 **Progress:** The staging adapter now derives the three default beats from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The magnet hook is documented for the site footer. The intro's visual reveal still needs a manual check. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
 
@@ -262,17 +262,17 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Depends on:** R-006
 **Exit criteria:** Count selected tier, configured frame cap, full/Lite mode, reduced-motion preference and broad selection source. Group new pacing passes by those settings, keep historical rows readable, honour collection-off and keep raw hardware details out of uploads.
 **Progress:** Built the collector, bounded backend validation and private overlay table for Home and Estimate. A mid-pass settings change interrupts that pass. No new frame sampler or database migration. No Webflow code changed.
-**Evidence links:** [Collector tests](test/collector.test.mjs), [pacing tests](test/pace.test.mjs), [API tests](test/server.test.mjs), [overlay tests](test/overlay.test.mjs), [contract and staging check](README.md#performance-settings-alongside-scroll-pacing). On 25 December, the report and D1 showed a completed Folio and marquee pass in each of High and Mid and no pinned pass in Lite. A High catch pass verified the corrected intro selector. Changed settings during a pass, reduced-motion variants and physical-device checks remain open. [Staging pacing evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
+**Evidence links:** [Collector tests](test/collector.test.mjs), [pacing tests](test/pace.test.mjs), [API tests](test/server.test.mjs), [overlay tests](test/overlay.test.mjs), [contract and staging check](README.md#performance-settings-alongside-scroll-pacing). On 25 December, the report and D1 showed a completed Folio and marquee pass in each of High and Mid and no pinned pass in Lite. A High catch pass verified the corrected intro selector. The staging trials verified reduced motion separately and High-to-Mid interruptions without a completed mixed-settings pass. Physical-device checks remain open. [Staging pacing evidence](STATUS.md#25-december-2026---verified-pacing-by-mode-and-restored-intro-tracking-r-006-r-018).
 
 ### R-019 · Bring website behaviour reports into Boss
 
-**State:** in progress · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
 
 **From:** Michael, 9 December 2026: Boss is a good place to collect and display the data. Follow-up: “Add tracking and propose the Boss integration”.
 **Exit criteria:** A private Boss report reads the existing collected counts and shows performance settings alongside scroll, reach, click and Estimate results with date/page/layout filters. A signed-in server endpoint protects the reader credential and checks access to the requested site. Verify matching totals, denied access, empty states and failed reads.
-**Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view is handled as separate work.
+**Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view and server access check are built locally. In Chrome with synthetic data I verified the Reports link, filters, settings, historical pacing, Estimate totals, empty and failed views.
 
-**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The integration secret, signed-in site access checks, Boss view and end-to-end integration remain open.
+**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The integration secret and production Switch on are pending. Real-count and live access checks remain open.
 
 ### R-020 · Compare two reporting periods
 
