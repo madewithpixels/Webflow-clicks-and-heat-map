@@ -121,3 +121,21 @@ node qa/review-intro.mjs /tmp/mwp-intro-review
 ```
 
 The command saves before-and-after viewport captures for entry, the pinned reading position, and release. It blocks tracker uploads and applies the candidate only inside the browser.
+
+### Earlier desktop text reveal
+
+Two matched Chrome passes per requested pace compared the published word reveal with two browser-only timing changes. Both shortened the word animation's scroll range by 40%, from 1,350 to 810 px at 1440 × 900 and from 1,152 to 692 px at 1024 × 768. The second also reduced the animation's catch-up delay from 1 s to 0.25 s. The intro pin stayed at 2,250 and 1,920 px respectively. The temporary change targeted only the verified intro-word trigger. [How ScrollTrigger defines scrub](https://gsap.com/docs/v3/Plugins/ScrollTrigger/#scrub).
+
+| Viewport and requested input | Published | Earlier reveal, 1 s catch-up | Earlier reveal, 0.25 s catch-up |
+| --- | ---: | ---: | ---: |
+| 1440 × 900 at 800 px/s | 2,083 ms | 2,683–2,700 ms | 2,967 ms |
+| 1440 × 900 at 3,600 px/s | 100 ms | 217 ms | 600 ms |
+| 1024 × 768 at 800 px/s | 1,683 ms | 2,183 ms | 2,483 ms |
+| 1024 × 768 at 3,600 px/s | 0 ms | 83 ms | 467 ms |
+
+The figures count complete-heading time under the same text-color and viewport rule as the longer-pin review. With the shorter catch-up, the bold closing sentence was fully painted at the 1024 px mid-pin screenshot. The published version was just starting that sentence at the same scroll position. The faster variant is the better candidate for a staging visual review. The fast pass still gave less than a second of complete-heading time, so the test doesn't establish that someone can read the whole paragraph at that pace. A separate check showed the published reduced-motion desktop heading unanimated and fully painted. The published 390 px portrait heading remained in normal document flow and painted fully. The candidate stayed in isolated Chrome.
+
+```sh
+MAPS_INTRO_REVIEW_LAPS=2 node qa/review-intro.mjs /tmp/mwp-earlier-reveal --earlier
+MAPS_INTRO_REVIEW_LAPS=2 node qa/review-intro.mjs /tmp/mwp-earlier-quicker --earlier --quicker-scrub
+```

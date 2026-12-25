@@ -42,6 +42,11 @@ The staging-only release was verified with a held collector request on the real 
 - `node qa/review-intro.mjs /tmp/mwp-intro-review` captures the published and longer-pin Home at two desktop widths. It also measures when the full heading fits within the viewport and its final word has finished fading in. The 25 December runs showed additional hold time, with a short fast-pass reading window even on the candidate. [Visual review](docs/staging-pacing-baseline.md#visual-review-of-the-longer-pin).
 - `node qa/boss-report.mjs` checks the actual tracker and boss reporting code using a disposable database and fixture staff access. Both report paths read the same aggregates for approved Home and Estimate filters. A server reader could only read the approved tracker site. The live boss report still awaits activation. [Integration rehearsal](docs/boss-reporting-read-credential.md#local-integration-rehearsal).
 
+### Earlier reveal and collection boundaries
+
+- The desktop word-only candidate with the shorter reveal and 250 ms catch-up increased fast-pass complete-heading time at both tested widths. The tests kept the published pin and compared two passes at each speed per variant. [Intro review](docs/staging-pacing-baseline.md#earlier-desktop-text-reveal).
+- The staging collection-boundary harness passed both pages in ordinary, opted-in and report modes. Every attempted upload was intercepted. The public-host check is blocked by TLS verification on the legacy Azure site. [Results and retest commands](docs/r004-visitor-choice.md#staging-switch-and-public-https).
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

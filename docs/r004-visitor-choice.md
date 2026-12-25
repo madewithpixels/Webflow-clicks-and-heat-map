@@ -38,6 +38,19 @@ The current aggregate payload contains date, site key, path without query or fra
 
 This is draft wording for discussion, not legal approval. Confirm the exact measures, whether “anonymous” is appropriate, how to reach the choice later, and the effect on any related analytics before using it publicly. The prototype exposes allow, refuse and withdraw controls but does not settle that wording.
 
+## Staging switch and public HTTPS
+
+On 25 December 2026, the browser check covered Home and Estimate on staging. An ordinary visit and a visit combining `?mwp-maps-test&mwp-maps` each attempted zero uploads. The combined query opened the private report. A visit with only `?mwp-maps-test` attempted one batch with one load count per page. The browser intercepted all uploads.
+
+The public-host check stopped at TLS verification. Chrome blocked the apex visit and curl rejected both public hostnames. The certificate they presented covered both names and expired at 23:59:59 UTC on 23 December 2026. The apex still resolved to `13.69.68.16`. The `www` CNAME reached `madewithpixels-website.azurewebsites.net`, which also resolved to that address. The Webflow staging hostname loaded separately and the Webflow site record listed zero custom domains. The website roadmap already tracks the eventual domain move and redirects as R-059. Restoring HTTPS on the current host is a separate production operation from that move. [Azure App Service certificate and binding guidance](https://learn.microsoft.com/en-us/azure/app-service/configure-ssl-certificate).
+
+```sh
+node qa/collection-boundary.mjs --staging-only
+node qa/collection-boundary.mjs
+```
+
+The second command also checks the two public pages after the staging checks. It stops on a certificate error using Chrome's normal verification.
+
 ## Rollout checklist
 
 - [ ] Michael reviews and approves the purpose, measures and visitor-facing wording.
@@ -50,4 +63,5 @@ This is draft wording for discussion, not legal approval. Confirm the exact meas
 - [ ] Review the data inventory and privacy notice with the appropriate adviser before any public rollout.
 - [x] Measure representative staging request volumes and model D1 write costs. [Staging workload](operations.md#staging-workload-for-a-live-rollout-decision).
 - [ ] Confirm peak public traffic, the Cloudflare plan and combined account headroom before enabling production collection.
+- [ ] Confirm public HTTPS and re-run the browser test that the staging switch leaves public collection off.
 - [ ] Record the authorised release, exact configuration and post-release checks separately; this prototype does not authorise publishing or collection.

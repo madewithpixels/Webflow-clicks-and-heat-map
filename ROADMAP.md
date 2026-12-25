@@ -12,6 +12,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 
 - **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
 - **Live-site collection controls (R-004):** the local prototype and measured staging workload are ready for review. Agree visitor choice and privacy wording, verify peak traffic and Cloudflare headroom, then connect the approved choice and exact pages if rollout proceeds. [Capacity estimate](docs/operations.md#staging-workload-for-a-live-rollout-decision).
+- **Public collection check (R-004):** the six staging boundary cases passed. The public check is blocked by the expired certificate on the legacy Azure site. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
 ### Release and verification
 
@@ -108,6 +109,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **25 December staging check:** The corrected staging collector produced separate steady and fast entry bands with scripted scroll. Eight subsequent High and Mid trials using Chrome wheel events completed caught passes on Folio exit, intro text and logo marquee. D1 matched all expected load and pacing bucket changes. A browser-only 500 ms minimum-glide candidate held the same exposure buckets at comparable catch speeds. The published catcher setting stayed in place. [Baseline and wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
 
 **Desktop intro review:** The longer pin kept the text and logos on screen longer. At fast input the fully painted heading fit on screen for only 250 ms at 1440 px and 133 ms at 1024 px in the candidate passes. Keep the published setting for now and test completing the text reveal earlier. The physical checks remain open. [Candidate and visual evidence](docs/staging-pacing-baseline.md#visual-review-of-the-longer-pin).
+
+**Earlier reveal experiment:** Shortening the word animation range by 40% and its catch-up time to 250 ms increased fast-pass complete-heading time from 100 to 600 ms at 1440 px and from 0 to 467 ms at 1024 px. The browser-only experiment kept the published intro pin length. The combined candidate is ready for a staging visual review. [Repeats and screenshots recipe](docs/staging-pacing-baseline.md#earlier-desktop-text-reveal).
 
 **Progress:** The staging adapter derives beat boundaries from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The visual review measured the complete heading as a separate check from geometric exposure. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
 

@@ -6,6 +6,11 @@ import { useLongerIntro } from './intro-variant.mjs';
 
 const output = process.argv[2];
 assert.ok(output, 'Pass a directory for the screenshot evidence.');
+const earlier = process.argv.includes('--earlier');
+const quickerScrub = process.argv.includes('--quicker-scrub');
+assert.ok(!quickerScrub || earlier, 'Quicker scrub is a second candidate for the earlier reveal.');
+const laps = Number(process.env.MAPS_INTRO_REVIEW_LAPS ?? 1);
+assert.ok(Number.isInteger(laps) && laps >= 1 && laps <= 3);
 await mkdir(resolve(output), { recursive: true });
 const entryUrl = 'https://madewithpixels-dev.webflow.io/?perf=high';
 const browser = await chromium.launch({
@@ -19,21 +24,42 @@ try {
       const page = await browser.newPage({ viewport, serviceWorkers: 'block', reducedMotion: 'no-preference' });
       try {
         await page.route('**/v1/collect', route => route.abort());
-        if (longer) await useLongerIntro(page, entryUrl);
+        if (longer && !earlier) await useLongerIntro(page, entryUrl);
         await page.goto(entryUrl);
-        await page.waitForFunction(() => window.lenis && window.MWPPerf?.tier === 'high');
-        const geometry = await page.evaluate(async () => {
+        await page.waitForFunction(() => window.lenis && window.MWPPerf?.tier === 'high' &&
+          window.ScrollTrigger && document.querySelector('#about .gsap_split_word'));
+        const geometry = await page.evaluate(async ({ changeReveal, quicker }) => {
           await document.fonts.ready;
           const section = document.querySelector('#about.intro');
           const stage = section.querySelector('.intro_sticky');
+          const heading = section.querySelector('.is-twocol.top > h3, h3.heading-16');
+          const reveals = window.ScrollTrigger.getAll().filter(trigger => {
+            const animation = trigger.animation;
+            const targets = [...(animation?.targets?.() ?? []),
+              ...(animation?.getChildren?.().flatMap(child => child.targets?.() ?? []) ?? [])];
+            return targets.length && targets.every(target => target instanceof Element &&
+              heading.contains(target) && target.classList.contains('gsap_split_word'));
+          });
+          if (reveals.length !== 1) throw new Error('Expected one scroll trigger targeting only the intro words.');
+          const [reveal] = reveals;
+          const originalRange = reveal.end - reveal.start;
+          if (changeReveal) {
+            // A refresh from the site can reset setPositions(). Keep the candidate in the trigger's configuration.
+            reveal.vars.end = `+=${originalRange * 0.6}`;
+            reveal.refresh();
+            if (quicker) reveal.scrubDuration(0.25);
+          }
+          window.introReviewReveal = reveal;
           return { start: section.getBoundingClientRect().top + scrollY,
-            pin: section.offsetHeight - stage.offsetHeight, position: getComputedStyle(stage).position };
-        });
+            pin: section.offsetHeight - stage.offsetHeight, position: getComputedStyle(stage).position,
+            originalRange, revealRange: reveal.end - reveal.start };
+        }, { changeReveal: longer && earlier, quicker: longer && quickerScrub });
         assert.equal(geometry.position, 'sticky');
         if (!longer) originalPin = geometry.pin;
-        else assert.ok(Math.abs(geometry.pin - originalPin - viewport.height * 0.6) < 2);
-        const prefix = `${viewport.width}-${longer ? 'longer' : 'published'}`;
-        const reveals = await page.evaluate(async ({ start, pin }) => {
+        else assert.ok(Math.abs(geometry.pin - originalPin - (earlier ? 0 : viewport.height * 0.6)) < 2);
+        const name = earlier ? (quickerScrub ? 'earlier-quicker' : 'earlier') : 'longer';
+        const prefix = `${viewport.width}-${longer ? name : 'published'}`;
+        const reveals = await page.evaluate(async ({ start, pin, laps }) => {
           const frame = () => new Promise(requestAnimationFrame);
           const setPosition = y => window.lenis.scrollTo(y, { immediate: true, force: true });
           const text = document.querySelector('#about.intro .is-twocol.top > h3, #about.intro h3.heading-16');
@@ -42,7 +68,7 @@ try {
           const first = start - innerHeight / 2;
           const end = start + pin + innerHeight;
           const results = [];
-          for (const speed of [800, 3600]) {
+          for (const speed of Array.from({ length: laps }, () => [800, 3600]).flat()) {
             setPosition(first);
             for (let i = 0; i < 24; i += 1) await frame();
             let y = first;
@@ -65,10 +91,18 @@ try {
             results.push({ speed, firstFullOffset: fullSince ?? null, fullyOnScreenMs: Math.round(fullyOnScreenMs) });
           }
           return results;
-        }, geometry);
-        console.log(JSON.stringify({ prefix, reveals }));
+        }, { ...geometry, laps });
+        const checked = await page.evaluate(() => ({
+          revealRange: window.introReviewReveal.end - window.introReviewReveal.start,
+          scrubSeconds: window.introReviewReveal.getTween()?.duration() ?? 0
+        }));
+        if (longer && earlier) assert.ok(Math.abs(checked.revealRange - geometry.originalRange * 0.6) < 2,
+          `Expected a shortened reveal after scrolling. Observed ${checked.revealRange}, originally ${geometry.originalRange}.`);
+        if (longer && quickerScrub) assert.equal(checked.scrubSeconds, 0.25);
+        console.log(JSON.stringify({ prefix, pin: geometry.pin, ...checked, reveals }));
         const checkpoints = [
           ['entry', -Math.round(viewport.height * 0.35)], ['reading', Math.round(viewport.height * 0.7)],
+          ['mid-pinned', Math.round(originalPin * 0.55)],
           ['after-published-release', originalPin + Math.round(viewport.height * 0.32)],
           ['after-own-release', geometry.pin + Math.round(viewport.height * 0.65)]
         ];

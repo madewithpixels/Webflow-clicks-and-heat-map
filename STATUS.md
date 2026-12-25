@@ -1,11 +1,17 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** The desktop intro review, published-page Chrome timing and local boss reporting integration are complete. The responsive staging verification is ready for acceptance. Physical-device checks, real Estimate delivery and boss activation remain open.
+**Stage:** The earlier desktop reveal passed the browser timing experiment. Staging collection boundaries are verified. The public collection check is blocked by an expired certificate on the legacy Azure site.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `85ae21c` on `main`, with the new checks below.
-**Next action:** Finish the physical-device checks and verify staff access and matching Home and Estimate totals after boss activation.
+**Reviewed at commit:** `6539999` on `main`, with the new checks below.
+**Next action:** Review the earlier reveal candidate for staging and recheck public collection after HTTPS is restored. Finish physical-device checks and verify the live boss report after activation.
 **Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Tested an earlier reveal and verified staging collection boundaries
+
+- **Intro candidate (R-006, R-018):** Tested a 40% shorter reveal range with 1 s and 250 ms catch-up in two passes per input speed and viewport. The 250 ms candidate kept the full heading visible for 600 ms at 1440 px and 467 ms at 1024 px in the fast passes, up from 100 and 0 ms. It kept the pin length and showed the closing sentence sooner in matching frames. Published reduced-motion and portrait layouts were checked separately. The candidate stayed in Chrome. [Visual and timing evidence](docs/staging-pacing-baseline.md#earlier-desktop-text-reveal).
+- **Opt-in boundary (R-003, R-004):** All six published staging Home and Estimate cases passed. The plain test flag gave one intercepted test-load batch per page. Ordinary visits and report visits with both flags attempted zero uploads. [Collection checks](docs/r004-visitor-choice.md#staging-switch-and-public-https).
+- **Public HTTPS:** Chrome blocked the public visit and curl confirmed the same expiry error on both hostnames. Both presented the Sectigo certificate that expired on 23 December 2026. The public DNS route leads to the legacy Azure site, and Webflow listed zero custom domains. The public-side browser check remains pending until HTTPS is restored. [Evidence and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
 ## 25 December 2026 - Reviewed the intro and rehearsed the boss report
 
