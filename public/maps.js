@@ -711,7 +711,7 @@
           <section class="comparison" hidden aria-label="Date range comparison">
             <h3>Date range comparison</h3>
             <p class="compare-note"></p>
-            <div class="compare-rates"><table><thead><tr><th scope="col">Measure</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th><th scope="col">Difference</th></tr></thead><tbody class="compare-rate-rows"></tbody></table></div>
+            <div class="compare-rates"><table><thead><tr><th scope="col">Measure</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th><th scope="col">Compared minus selected</th></tr></thead><tbody class="compare-rate-rows"></tbody></table></div>
             <h4>Scroll pacing buckets</h4>
             <p>Counts stay in their recorded buckets. Navigation jumps are separate from manual pacing; no exact percentiles are inferred.</p>
             <table><thead><tr><th scope="col">Beat and measure</th><th scope="col">Selected dates</th><th scope="col">Compared dates</th></tr></thead><tbody class="compare-pace-rows"></tbody></table>
@@ -1076,10 +1076,10 @@
       const settingRows = get('.compare-settings-rows');
       rates.replaceChildren(); paceRows.replaceChildren(); settingRows.replaceChildren();
       const versions = compareData.beatVersions;
-      note.textContent = (versions.unmatched.length
-        ? 'Pacing labels differ between these periods. Only matching labels are compared; unmatched labels are included in the export as period totals.'
-        : 'Pacing beat labels match across these periods.') + ' Selected: ' + compareData.ranges[0].from + ' to ' + compareData.ranges[0].to +
-        '. Compared: ' + compareData.ranges[1].from + ' to ' + compareData.ranges[1].to + '.';
+      const rangeText = ({ from, to }) => from === to ? from : from + ' to ' + to;
+      const [selected, compared] = compareData.ranges;
+      note.textContent = 'Selected dates ' + rangeText(selected) + '. Compared dates ' + rangeText(compared) + '.';
+      if (versions.unmatched.length) note.textContent += ' The download includes the period totals for unmatched pacing beats.';
       for (const metric of compareData.metrics) {
         const tr = rates.insertRow();
         const values = [metric.name,
@@ -1109,7 +1109,10 @@
         const tr = rates.insertRow(); tr.insertCell().textContent = 'No comparable rate measures in these periods.';
       }
       if (!compareData.pacingComparison.length) {
-        const tr = paceRows.insertRow(); tr.insertCell().textContent = 'No pacing rows in these periods.';
+        const tr = paceRows.insertRow();
+        tr.insertCell().textContent = versions.unmatched.length
+          ? 'No matching pacing beats to compare.'
+          : 'No pacing was recorded in either period.';
       }
       if (!settingsA.size && !settingsB.size) {
         const tr = settingRows.insertRow(); tr.insertCell().textContent = 'No performance settings were recorded in these periods.';

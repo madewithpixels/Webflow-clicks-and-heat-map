@@ -1,11 +1,18 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** The staging Worker records Estimate success redirects. Desktop and emulated touch counts match the private report. The visitor-choice prototype and rollout capacity estimate are ready for review. Private boss reporting is built and awaiting activation.
+**Stage:** The published Estimate funnel and its private reports passed checks at all four layouts. The responsive staging verification is ready for acceptance. The visitor-choice prototype and rollout capacity estimate are ready for review. Private boss reporting awaits activation.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `de26e03` on `main`, with the staging release and follow-up evidence below.
+**Reviewed at commit:** `21e3dfd` on `main`, with the follow-up release and evidence below.
 **Next action:** Finish the physical-device checks and verify staff access and matching Home and Estimate totals after boss activation.
 **Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Completed four-layout Estimate verification and clarified comparisons
+
+- **Published funnel (R-003, R-007, R-008):** Desktop keyboard and emulated touch at Tablet, Mobile landscape and Mobile portrait reached all six questions and advanced the first five once apiece after backtracking. Each visit recorded a blocked first-step Next and separate Next and Back state counts. The four accepted visits matched 76 exact D1 bucket changes. The unlocked report showed the new three-load Desktop total, plus one load and a Features reach in each narrow layout. Each form stayed blank. [QA evidence](QA.md#full-estimate-steps-and-populated-date-comparison).
+- **Populated date comparison (R-020):** Desktop Estimate on 25 and 3 December showed Project type advances of 3/3 and 1/2, matching D1. The report and downloaded JSON now say the difference subtracts the selected rate from the compared rate. The report explains empty pacing and unmatched beats separately. Worker `d142fc0d-4f04-4b6e-ab61-4105c3c8834f` replaced `ec05d0a9-411e-4120-9525-2fcc37201b5b`. Both served assets matched the build. Unauthenticated reports returned 401 and all eight ordinary layout visits attempted zero uploads.
+- **Intro pacing (R-006, R-018):** The browser-only desktop variant added 540 CSS px to the intro pin. Both text and marquee moved from 2–4 s to 4–8 s at equivalent steady entry bands. The matched fast pair moved from 750–1,000 ms to 1–2 s. The published design stayed in place. [Timing evidence](docs/staging-pacing-baseline.md#longer-desktop-intro-pin).
+- **Delivery and rollout prep (R-004, R-017):** Webflow's saved Estimate settings confirm the GET success redirect and that submitter email confirmation is off. The site's default notification recipient field was blank, and a form-specific recipient remains unverified. Webflow Analyze refused the 25 November to 24 December traffic query because the workspace lacks its Analyze entitlement. The staging workload estimate now includes the highest measured rehearsal. [Capacity evidence](docs/operations.md#staging-workload-for-a-live-rollout-decision).
 
 ## 25 December 2026 - Released Estimate redirect tracking and verified touch counts
 

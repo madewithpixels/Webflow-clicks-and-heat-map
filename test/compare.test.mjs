@@ -61,6 +61,7 @@ test('JSON and CSV exports contain only selected filters and aggregate measureme
   assert.match(json, /"generatedAt":"2026-12-19T01:02:03.000Z"/);
   assert.match(json, /"site":"mwp-staging"/);
   assert.match(json, /named activations \/ measured page loads/);
+  assert.match(json, /compared \(second\) rate minus selected \(first\) rate/);
   assert.doesNotMatch(json + csv, /private-id|secret answer|Authorization|Bearer|token/i);
   assert.match(csv, /estimate-next/);
   assert.match(csv, /section,period,metric,count,denominator,rate,difference/);

@@ -31,6 +31,12 @@ The staging-only release was verified with a held collector request on the real 
 - `node qa/staging-touch.mjs --diagnose` intercepts collection. The explicit `--write-staging-counts` mode added two staged Home visits with iPhone 15 and Pixel 7 viewport and touch emulation in Chrome. Both completed the Folio, intro and marquee touch pacing passes. Each Shepherd Machinery tap stored one named click and one map count in cell 25. D1 reported four mobile loads and the unlocked Mobile portrait report agreed, including two touch passes for each beat. These visits establish the browser and storage path. Physical phones and Safari timing remain separate.
 - `npm run qa:diagnose-staging` passed Home and Estimate at Desktop, Tablet, Mobile landscape and Mobile portrait, with zero ordinary-visit uploads.
 
+### Full Estimate steps and populated date comparison
+
+- `node qa/staging-estimate-layouts.mjs --diagnose` rehearses the published six-question flow with isolated collection. Use `--write-staging-counts` for an opted-in staging count check. The tested paths used desktop keyboard activation and emulated touch at Tablet, Mobile landscape and Mobile portrait. Every visit reached all six questions, counted each of the first five advances once after backtracking, and recorded one blocked first-step Next. Named Next and Back clicks retained their separate state labels. Each visit reached the contact form and left its fields empty. The browser blocked form traffic and observed no enquiry attempt.
+- Accepted batches and staging D1 matched all 76 changes in load, reach, advance, validation and named state-click buckets. Desktop Estimate had three measured loads on 25 December. Tablet, Mobile landscape and Mobile portrait had one each.
+- The private Desktop Estimate comparison used 25 December and 3 December, both populated. D1, the report and its downloaded JSON agreed that Project type advanced on 3 of 3 reaches on the selected date and 1 of 2 on the compared date. The comparison uses compared minus selected, so it shows −50.0 percentage points for that row. The report distinguishes an empty pacing result from pacing with unmatched beat labels.
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

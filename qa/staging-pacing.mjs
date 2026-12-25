@@ -7,12 +7,15 @@ const diagnostic = process.argv.includes('--diagnose');
 assert.ok(diagnostic !== process.argv.includes('--write-staging-counts'), 'Choose --diagnose or --write-staging-counts.');
 const candidate = process.argv.includes('--candidate');
 assert.ok(!candidate || diagnostic, 'The local candidate may only be used with --diagnose.');
+const longerIntro = process.argv.includes('--longer-intro');
+assert.ok(!longerIntro || diagnostic, 'The intro tuning candidate may only be used with --diagnose.');
 const candidateSource = candidate
   ? (await Promise.all(['pace.js', 'compare.js', 'maps.js'].map(file =>
       readFile(new URL('../public/' + file, import.meta.url), 'utf8')))).join('\n')
   : undefined;
 const countsUrl = 'https://mwp-interaction-maps.madewithpixels.workers.dev';
 const site = 'https://madewithpixels-dev.webflow.io';
+const entryUrl = site + '/?mwp-maps-test&perf=high';
 const collect = 'https://mwp-interaction-maps.madewithpixels.workers.dev/v1/collect';
 const trials = Number(process.env.MAPS_STAGING_TRIALS ?? 3);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 5);
@@ -50,7 +53,16 @@ try {
             '    (window.__pacingTrace ??= []).push([window.scrollY, now, performance.now()]);\n' + mark) });
         });
       }
-      await page.goto(site + '/?mwp-maps-test&perf=high', { waitUntil: 'domcontentloaded' });
+      if (longerIntro) {
+        await page.route(entryUrl, async route => {
+          const current = await route.fetch();
+          const html = await current.text();
+          assert.ok(html.includes('<head>'));
+          await route.fulfill({ response: current, body: html.replace('<head>',
+            '<head><style>@media (min-width: 992px) { #about.intro { min-height: 410svh !important; } }</style>') });
+        });
+      }
+      await page.goto(entryUrl, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__mwpStagingAdapterInstalled && window.MWPPerf?.tier === 'high');
       const result = await page.evaluate(async ({ speed, returned, change }) => {
         if (!speed && !change) return { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -110,7 +122,7 @@ try {
           setScroll(end - 450);
           for (let i = 0; i < 5; i += 1) await frame();
         }
-        return { beats, begin, landed, changedTo: change ? window.MWPPerf.tier : undefined };
+        return { beats, introPin: intro.pin, begin, landed, changedTo: change ? window.MWPPerf.tier : undefined };
       }, scenario);
       await page.evaluate(() => window.MWPMaps.flush());
       assert.ok(batches.length && batches.every(batch => batch.status === 204), JSON.stringify({ scenario, batches }));
@@ -135,7 +147,7 @@ try {
         const index = steps.findIndex(([y], i) => i > 0 && steps[i - 1][0] <= start && y >= start && y > steps[i - 1][0]);
         return index >= 1 ? { start, samples: steps.slice(Math.max(0, index - 2), index + 3) } : { start };
       }), result.beats) : undefined;
-      console.log(JSON.stringify({ diagnostic, scenario, viewport, result, rows, entry }));
+      console.log(JSON.stringify({ diagnostic, longerIntro, scenario, viewport, result, rows, entry }));
     } finally {
       await context.close();
     }

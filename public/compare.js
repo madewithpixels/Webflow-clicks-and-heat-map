@@ -70,6 +70,7 @@
       ranges: metadata.ranges || [], measurementLabels: {
         sectionReach: 'sections seen / eligible page loads', engagement: 'engaged after reach / sections seen',
         namedInteractions: 'named activations / measured page loads', estimateProgress: 'advanced / reached at each step',
+        rateDifference: 'compared (second) rate minus selected (first) rate',
         pacing: 'coarse aggregate buckets; no exact percentiles; navigation jumps kept separate',
         performanceSettings: 'overlapping settings rows; counts are not unique visitors', historical: 'pacing rows without settings are marked historical settings unknown'
       }, beatVersions: { first: versionsA, second: versionsB, comparable: commonVersions, unmatched: unmatchedVersions },

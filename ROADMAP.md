@@ -52,13 +52,14 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 
 ### R-003 · Verify the Work and Estimate heatmaps on Webflow staging
 
-**State:** in progress · **Evidence:** verified (live) · **Acceptance:** pending  
+**State:** built · **Evidence:** verified (live) · **Acceptance:** pending
+
 **Task:** 43612572 in your boss list
 **Depends on:** R-002  
 **Covers:** R-001, R-002  
 **Exit criteria:** Publish the staging loader and preview hook to the Webflow subdomain. Verify Work click and preview counts, keyboard or touch activation, map placement on scroll and resize, and one reach and advance per valid Estimate transition. On the current Estimate, Features is the final step and displays the estimate and contact form. Verify ordinary staging visits leave collection off and the report opens with the reader passcode.  
 **Evidence links:** Michael's screenshots and the controlled Chrome checks in [STATUS.md](STATUS.md) cover the [Work overlay](https://madewithpixels-dev.webflow.io/?mwp-maps) and [Estimate overlay](https://madewithpixels-dev.webflow.io/estimate?mwp-maps). The [overlay test](test/overlay.test.mjs) checks resize alignment and report refresh.  
-**Progress:** On 25 December, a controlled Chrome Work visit added one Shepherd Machinery preview and one mouse click in D1. The Work map stayed aligned through scroll and desktop resize. The published Estimate step table now shows the controlled first-step reach and advance, matching D1. A 390 px Chrome visit added a Work click to the Mobile portrait map and its overlay matched the page zone. The eight published desktop and narrow-width install checks passed after a fix for Home menu fragment links. D1 stored one named Work menu click. Actual touch remains open. [Staging release and checks](STATUS.md#25-december-2026---released-and-checked-the-staging-reports-624-625).
+**Progress:** Chrome verified a Work preview and click, keyboard navigation, and map placement on scroll and resize. The published Estimate journey reached all six questions at Desktop, Tablet, Mobile landscape and Mobile portrait. Chrome used keyboard activation at Desktop and emulated touch at narrower widths. All valid reaches and advances matched D1. The unlocked report matched measured loads and the final-stage reach in each narrow layout. Ordinary staging visits attempted zero uploads. Physical phones remain tracked under R-015. [Published evidence](QA.md#full-estimate-steps-and-populated-date-comparison).
 
 **Startup readiness:** Local code now holds a bounded queue for opted-in early Home navigation, preview and scroll-motion activity until the tracker adapter loads, and clears it when collection stops or the report opens. Chrome verified the Head loader against a delayed collector and confirmed one stored early preview and one confirmed navigation jump. The current website emitter events remain compatible. The coordinated 25 December staging release then recorded one navigation jump per crossed beat and an early preview in Chrome and D1. A controlled Estimate advance also matched the private report. [Startup release preflight](docs/startup-release.md).
 
@@ -105,6 +106,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Exit criteria:** Known slow and fast passes, a return and a desktop magnet catch produce the expected counts in the staging report. Compare frame timing with collection on and off on the iPad Air 2. Check touch measurements on the iPhone 15 and a basic Android phone. Ordinary staging visits leave collection off.
 
 **25 December staging check:** The corrected staging collector produced separate steady and fast entry bands with scripted scroll. Eight subsequent High and Mid trials using Chrome wheel events completed caught passes on Folio exit, intro text and logo marquee. D1 matched all expected load and pacing bucket changes. A browser-only 500 ms minimum-glide candidate held the same exposure buckets at comparable catch speeds. The published catcher setting stayed in place. [Baseline and wheel evidence](docs/staging-pacing-baseline.md#published-wheel-and-catcher-comparison).
+
+**Desktop intro candidate:** An extra 540 CSS px of pin distance increased the reported intro text and marquee exposure at comparable speeds in Chrome. The control and candidate used the same beat selectors and intercepted uploads. The visual review and physical-device checks remain open. [Candidate evidence](docs/staging-pacing-baseline.md#longer-desktop-intro-pin).
 
 **Progress:** The staging adapter now derives the three default beats from the published Home layout. The Folio wall uses the last viewport height before its sticky stage releases. The intro tracks text geometry, and the logo marquee tracks the clipped logo mask. Chrome checks at 2044 px and 390 px confirmed that the Folio stayed sticky at both widths and the intro pinned only on desktop. Local checks verify stable boundaries while scrolling, explicit overrides, catches and jumps. The magnet hook is documented for the site footer. The intro's visual reveal still needs a manual check. [Staging adapter checks](test/staging.test.mjs), [pacing checks](test/pace.test.mjs), [configuration](README.md#configure-a-scroll-beat).
 
@@ -250,6 +253,8 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **For Michael:** Confirm which test inbox may receive one enquiry from the published staging form. The isolated QA form has already verified how the report counts a failed response and a successful retry. This check is for the published form's delivery route.
 
+**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The site's default **Send form submissions to** field was blank. A form-specific notification recipient remains unverified. The contact form was reached at all four layouts and left blank.
+
 **Exit criteria:** Record the agreed test recipient and verify one confirmed staging enquiry against the delivery and report count.
 
 
@@ -286,4 +291,6 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 **Exit criteria:** The private report compares two explicit date ranges for one site, page and layout. It shows source counts, denominators, rates and differences for section reach, named interactions and Estimate step progress where valid. Pacing buckets remain distinct from navigation jumps and are compared only for matching beat labels. Historical pacing without performance settings remains labelled separately; performance-setting rows are never treated as unique visitors. A downloadable aggregate JSON export contains the selected filters, measurement labels, beat labels and generation time, with no credentials, visitor identifiers or form data. Deterministic tests cover empty periods, zero denominators, mismatched beat labels and historical data.
 
 **Progress:** The comparison shipped in the 25 December Worker release. The downloaded JSON for Desktop Home contained the selected dates and matched the private report's 34 measured loads and one Work menu click at the time of download. It included all three unmatched pacing labels. Empty 24 December rates and differences were null.
+
+**Populated Estimate comparison:** On 25 December, Chrome verified the published report and JSON for 25 versus 3 December at Desktop. Project type showed 3/3 against 1/2, with −50.0 percentage points under **Compared minus selected**. The JSON records the same direction and both periods' measures. Both periods had no pacing data. [QA evidence](QA.md#full-estimate-steps-and-populated-date-comparison).
 **Evidence links:** [Published export check](STATUS.md#25-december-2026---verified-wheel-counts-visitor-choice-and-comparison-export), [comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commits `84bdfc0` and `0877d7d`.

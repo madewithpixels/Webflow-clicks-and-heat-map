@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
 import worker from '../worker.mjs';
 import { sqliteD1 } from './sqlite-d1.mjs';
+import { estimateStages, runEstimateJourney } from './estimate-journey.mjs';
 
 const origin = 'https://madewithpixels-dev.webflow.io';
 const entry = origin + '/estimate?mwp-maps-test';
@@ -66,29 +67,7 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.goto(entry);
-  const wizard = page.locator('#mwp-adv');
-  const active = wizard.locator('[data-stage][data-active="true"]');
-  const forward = wizard.locator('[data-track="estimate-next"]:visible').first();
-  await page.waitForFunction(() => document.querySelector('#mwp-adv')?.dataset.mwpMapsInitialised === 'true');
-  const stages = ['project_type', 'website_size', 'brand_state', 'content_state', 'visual_assets', 'features'];
-  const answers = ['new-site', 'small', 'established', 'everything', 'pro', 'blog'];
-  const at = stage => wizard.locator(`[data-stage="${stage}"][data-active="true"]`).waitFor();
-  await at(stages[0]);
-  await forward.click({ force: true }); // Exercise the published aria-disabled link as a real click.
-  await at(stages[0]);
-  for (let i = 0; i < stages.length; i += 1) {
-    await at(stages[i]);
-    await active.locator(`[data-answer-id="${answers[i]}"]`).click();
-    if (i === stages.length - 1) break;
-    await forward.click();
-    if (i === 0) {
-      await at(stages[1]);
-      await wizard.locator('[data-track="estimate-back"]:visible').first().click();
-      await at(stages[0]);
-      await active.locator(`[data-answer-id="${answers[0]}"]`).click();
-      await forward.click();
-    }
-  }
+  const wizard = await runEstimateJourney(page);
   const form = wizard.locator('form.mwp-book-form');
   const submit = form.locator('.instant-quote-btn');
   await submit.click();
@@ -102,8 +81,8 @@ try {
   assert.equal(total.get('estimate-failed', 'enquiry').n, 1);
   assert.equal(total.get('estimate-sent', 'enquiry').n, 0);
   await Promise.all([page.waitForURL(success), submit.click()]);
-  const reached = stages.map(stage => total.get('reach', stage).n);
-  const advanced = stages.map(stage => total.get('advance', stage).n);
+  const reached = estimateStages.map(stage => total.get('reach', stage).n);
+  const advanced = estimateStages.map(stage => total.get('advance', stage).n);
   const outcomes = Object.fromEntries(['attempt', 'invalid', 'failed', 'sent'].map(kind => [kind, total.get('estimate-' + kind, 'enquiry').n]));
   console.log(JSON.stringify({ candidate: Boolean(candidate), reached, advanced, outcomes, batches, formResponses, blocked }));
   assert.deepEqual(formResponses, [400, 200]);

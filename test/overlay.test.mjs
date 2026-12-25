@@ -240,9 +240,29 @@ test('comparison controls request both explicit ranges and show counts with perc
   assert.equal(new URL(requests[2]).searchParams.get('from'), get('.compare-from').value);
   assert.equal(get('.comparison').hidden, false);
   assert.match(client, />Download report data</);
+  assert.match(client, />Compared minus selected</);
+  assert.match(get('.compare-note').textContent, /Selected dates .* Compared dates /);
+  assert.equal(get('.compare-pace-rows').children[0].children[0].textContent, 'No pacing was recorded in either period.');
   assert.deepEqual(get('.compare-rate-rows').children[0].children.map(cell => cell.textContent), [
     'Section reach · folio', '2 / 4 (50%)', '3 / 4 (75%)', '+25.0 percentage points'
   ]);
+});
+
+test('the comparison explains unmatched beats separately from an empty pacing report', async () => {
+  const { get, open } = setupOverlay(async url => {
+    const selected = new URL(url).searchParams.get('from') === get('.from').value;
+    const rows = selected ? [{ kind: 'pace-dwell', label: 'folio-exit-v1', cell: 26, count: 2 }] : [];
+    return { ok: true, json: async () => ({ rows }) };
+  });
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  get('.compare-enabled').checked = true;
+  get('.compare-enabled').listeners.change();
+  await new Promise(setImmediate);
+  assert.match(get('.compare-note').textContent, /download includes the period totals for unmatched pacing beats/);
+  assert.equal(get('.compare-pace-rows').children[0].children[0].textContent, 'No matching pacing beats to compare.');
 });
 
 test('narrow report tables wrap long labels and group large counts', async () => {

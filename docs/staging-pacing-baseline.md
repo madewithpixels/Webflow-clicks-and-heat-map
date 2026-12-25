@@ -84,3 +84,19 @@ I repeated the eight browser inputs using a 500 ms minimum glide set through the
 ```sh
 node qa/staging-wheel.mjs --diagnose --longer-glide
 ```
+
+### Longer desktop intro pin
+
+Chrome tested a browser-only change to the published desktop intro minimum height from `350svh` to `410svh`. At 1440 × 900, the pin went from 2,250 to 2,790 CSS px. The added 540 px extended both intro text and marquee beat intervals by 540 px. The Folio exit interval stayed at 900 px.
+
+| Input | Published intro and marquee exposure | Longer pin exposure | Entry-speed evidence |
+| --- | --- | --- | --- |
+| Steady, 800 px/s requested | 2–4 s in both visits | 4–8 s in both visits | All four runs were in 0.5–1 screens/s. |
+| Fast, 3,600 px/s requested | 750–1,000 ms in both visits | 1–2 s in both visits | One control and both candidates were in 3–5 screens/s. The other control was faster, at 8–12 screens/s. |
+
+All passes were measured with the same beat selectors in isolated Chrome contexts. Reduced motion and mid-pass tier changes passed in each run. The results measure time in the tracker’s visible bands. Reading comfort and physical-device behaviour still need review. The candidate was kept out of the published stylesheet and D1.
+
+```sh
+MAPS_STAGING_TRIALS=2 node qa/staging-pacing.mjs --diagnose
+MAPS_STAGING_TRIALS=2 node qa/staging-pacing.mjs --diagnose --longer-intro
+```
