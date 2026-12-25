@@ -20,7 +20,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 - **Private reports and PIN pairing (R-014, supporting R-003/R-006):** both reports unlocked, and Estimate advance, Home desktop pacing, and Mobile portrait touch counts matched D1. Chrome downloaded the desktop Home comparison export. Acceptance remains pending. Physical-device coverage is tracked in R-015 and R-016.
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
-- **Published Estimate delivery (R-017, supporting R-007):** agree a safe test recipient, then verify one delivered enquiry and its confirmed count. The isolated test form has already exercised success and failure.
+- **Published Estimate delivery (R-017, supporting R-007):** one authorised staging enquiry reached Webflow and matched the private report's confirmation count. The notification inbox still needs verification.
 
 ### Optional research
 
@@ -132,13 +132,13 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Exit criteria:** The report shows starts, step reaches and advances, validation failures by approved label, and confirmed enquiry submissions. Count a submission only after the form reports success. Show the counts and drop-off at each step. Verify backtracking, repeated attempts and failed submissions on staging. Keep form values out of collection.
 
-**Progress:** The published Estimate runs table shows the verified first-step reach and advance alongside distinct state-click totals. The staging Worker now counts a confirmed Webflow response before the success redirect. A rehearsal of the published flow checked all six questions, backtracking, blank validation, a simulated failure and a simulated successful retry against disposable totals. Actual delivery awaits the approved inbox. [Release and evidence](STATUS.md#25-december-2026---released-estimate-redirect-tracking-and-verified-touch-counts).
+**Progress:** The published Estimate runs table shows the verified step counts alongside distinct state clicks. A rehearsal checked all six questions, backtracking, blank validation, a simulated failure and a simulated successful retry. One authorised real staging test then reached the success page and added exactly one enquiry attempt and one confirmation to D1 and the private report. Notification delivery remains open. [Submission and report evidence](QA.md#authorised-staging-estimate-submission).
 
 **Late markup:** The staging adapter waits up to ten seconds for the Estimate root, progress marker and stages, then attaches once or disconnects. Tests cover delayed markup, repeated startup, delayed tracker load and collection changes. The current installation passed the published audit at four layout widths. [Installation audit](INSTALLATION.md#audit-the-published-madewithpixels-install).
 
 **2 December staging check:** D1 confirmed one advance each from Steps 1 and 2 and one reach of Step 3. This test stopped before the enquiry form. [Deployment evidence](STATUS.md).
 
-**Staging and isolated hosted QA:** Chrome verified all six steps, one advance per completed step after a backtrack, and blank enquiry validation on Webflow staging. The separate hosted form verified a failed response and a confirmed retry. The published form delivery check awaits an agreed recipient (R-017). [QA evidence](QA.md).
+**Staging and isolated hosted QA:** Chrome verified all six steps, one advance per completed step after a backtrack, and blank enquiry validation on Webflow staging. The separate hosted form verified a failed response and a confirmed retry. R-017 tracks the notification inbox check. [QA evidence](QA.md).
 
 ## Further interaction reports
 
@@ -252,13 +252,13 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-017 · Agree a safe recipient for one staging Estimate enquiry
 
-**State:** planned · **Evidence:** none · **Acceptance:** pending
+**State:** in progress · **Evidence:** verified (live) · **Acceptance:** pending
 
 **Owner:** Michael · **Supports:** R-007
 
-**For Michael:** Confirm which test inbox may receive one enquiry from the published staging form. The isolated QA form has already verified how the report counts a failed response and a successful retry. This check is for the published form's delivery route.
+**For Michael:** Confirm whether the notification for the staging test sent at 22:41 UTC on 25 December reached the intended inbox. The enquiry and its success count are verified. [Submission evidence](QA.md#authorised-staging-estimate-submission).
 
-**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The site's default **Send form submissions to** field was blank. A form-specific notification recipient remains unverified. The contact form was reached at all four layouts and left blank.
+**Saved form:** Webflow identifies this as **Estimate Tool Form** on **Estimate**. Its success route is `/estimate-consultation-success` and email confirmation to the submitter is off. The site's default **Send form submissions to** field was blank when checked. The actual notification recipient and inbox receipt remain unverified.
 
 **Exit criteria:** Record the agreed test recipient and verify one confirmed staging enquiry against the delivery and report count.
 

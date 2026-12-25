@@ -47,6 +47,10 @@ The staging-only release was verified with a held collector request on the real 
 - The desktop word-only candidate with the shorter reveal and 250 ms catch-up increased fast-pass complete-heading time at both tested widths. The tests kept the published pin and compared two passes at each speed per variant. [Intro review](docs/staging-pacing-baseline.md#earlier-desktop-text-reveal).
 - The staging collection-boundary harness passed both pages in ordinary, opted-in and report modes. Every attempted upload was intercepted. The public-host check is blocked by TLS verification on the legacy Azure site. [Results and retest commands](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
+### Authorised staging Estimate submission
+
+On 25 December 2026 at 22:41:20 UTC, one labelled staging test form was accepted by Webflow as submission `6b2ef110189b7b85372b0147`. Chrome reached the published `/estimate-consultation-success` page. The staging D1 Desktop Estimate totals changed from zero to one for `estimate-attempt` and `estimate-sent`, and from three to four measured loads. The paired private report showed **1 attempted, 1 confirmed** and four measured loads. The report was locked after the check. Email notification and inbox receipt were not verified.
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

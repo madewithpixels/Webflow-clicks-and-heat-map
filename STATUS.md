@@ -1,11 +1,16 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** The earlier desktop reveal passed the browser timing experiment. Staging collection boundaries are verified. The public collection check is blocked by an expired certificate on the legacy Azure site.
+**Stage:** The staging Estimate enquiry reached Webflow and matched the private report. The launch audit and legacy redirect checks are ready for the selected Sunday build. Public HTTPS still blocks the production check.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `caed794` on `main`, with the Sunday launch checks below.
+**Reviewed at commit:** `1b10936` on `main`, with the new launch and delivery checks below.
 **Next action:** Review the earlier reveal candidate for staging and recheck public collection after HTTPS is restored. Finish physical-device checks and verify the live boss report after activation.
-**Needs Michael:** Name the inbox for exactly one staging Estimate enquiry, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+**Needs Michael:** Confirm the notification inbox received the staging Estimate test, provide access to the physical phones and iPad Air 2, configure the scoped reader and press Switch on in boss, and decide whether to proceed with public visitor choice and its rollout policy.
+
+## 25 December 2026 - Verified the real staging Estimate and prepared cutover checks
+
+- **Estimate (R-007, R-017):** With Michael's permission I sent one labelled staging enquiry at 22:41 UTC. Webflow saved submission `6b2ef110189b7b85372b0147` and redirected the browser to `/estimate-consultation-success`. D1 and the paired private report both showed one attempt and one confirmation, and the Desktop load total went from three to four. The notification inbox remains unverified. [Delivery evidence](QA.md#authorised-staging-estimate-submission).
+- **Sunday audit:** The staged sitemap had 47 working pages and all 45 distinct first-party destinations checked returned 200. Three archived aliases still return 404 on staging. The checked path list and staging/live audit are ready for the selected Sunday release. The public audit stopped at certificate verification, and Webflow Publishing shows a paid Site plan is needed to attach the launch domain. [Audit and legacy routes](docs/sunday-launch-check.md#repeatable-release-audit-and-legacy-routes).
 
 ## 25 December 2026 - Checked the published staging build for Sunday
 
