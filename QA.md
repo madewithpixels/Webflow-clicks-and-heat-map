@@ -51,6 +51,14 @@ The staging-only release was verified with a held collector request on the real 
 
 On 25 December 2026 at 22:41:20 UTC, one labelled staging test form was accepted by Webflow as submission `6b2ef110189b7b85372b0147`. Chrome reached the published `/estimate-consultation-success` page. The staging D1 Desktop Estimate totals changed from zero to one for `estimate-attempt` and `estimate-sent`, and from three to four measured loads. The paired private report showed **1 attempted, 1 confirmed** and four measured loads. The report was locked after the check. Webflow Designer showed the configured recipient, and Michael confirmed inbox receipt in chat. No further enquiry was sent for this check.
 
+### Authorised staging Home contact submission
+
+On 25 December 2026 at 23:14:13 UTC, Chrome verified that the native form blocks an empty enquiry and focuses Name. The valid labelled test used synthetic contact details and left the optional telephone blank. Webflow saved one matching **Email Form** submission `6b2ef8c56440b9bddb0db81c` with reference `MWP-SUN-HOME-01`. The browser reached `/contact-success` and displayed “Thanks”. Email notifications are configured for Michael. Inbox receipt for this Home test is pending. [Sunday launch checklist](docs/sunday-launch-check.md#chosen-build-and-home-contact-test)
+
+### Sunday release browser rehearsal
+
+`node qa/sunday-browser.mjs` checked the 23:00:55 UTC staging publish. With reduced motion enabled, Chrome covered Home Contact and Work navigation, Shepherd Machinery, all six Estimate questions and the empty enquiry form, Privacy Policy and both confirmation pages. The keyboard run used 1440 × 900 and the touch-emulated run used 390 × 844. A second desktop run and a 670 × 390 touch-emulated run used the same pages while substituting an empty response for the site-wide LocalDev script. All four passed with zero form or tracker writes and zero page JavaScript exceptions. Phone tests used emulation. [Test script](qa/sunday-browser.mjs)
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

@@ -15,6 +15,8 @@ STAGING = 'https://madewithpixels-dev.webflow.io'
 LIVE = 'https://www.madewithpixels.co.uk'
 APEX = 'https://madewithpixels.co.uk'
 UTILITY = {'/contact-success', '/estimate-consultation-success', '/style-guide'}
+ENQUIRY_FORMS = {'/': ('Email Form', '/contact-success'),
+                 '/estimate': ('Estimate Tool Form', '/estimate-consultation-success')}
 
 
 def origin(url):
@@ -50,6 +52,8 @@ class Page(HTMLParser):
         self.robots = [headers.get('X-Robots-Tag', '')]
         self.links = set()
         self.forms = set()
+        self.named_forms = {}
+        self.script_urls = set()
         self.localdev = False
         self.feed(html)
 
@@ -59,12 +63,19 @@ class Page(HTMLParser):
             self.canonicals.append(attrs.get('href', ''))
         if tag == 'meta' and attrs.get('name', '').lower() in ('robots', 'googlebot'):
             self.robots.append(attrs.get('content', ''))
-        if tag == 'script' and 'localdev-' in attrs.get('src', '').lower():
-            self.localdev = True
+        if tag == 'script' and attrs.get('src'):
+            script = urljoin(self.url, attrs['src'])
+            self.script_urls.add(script)
+            self.localdev |= 'localdev-' in urlsplit(script).path.lower()
         if tag == 'a' and attrs.get('href') and not attrs['href'].startswith('#'):
             self.links.add(urljoin(self.url, attrs['href']))
-        if tag == 'form' and attrs.get('data-redirect'):
-            self.forms.add(urljoin(self.url, attrs['data-redirect']))
+        if tag == 'form':
+            destination = attrs.get('data-redirect')
+            resolved = urljoin(self.url, destination) if destination else None
+            if resolved:
+                self.forms.add(resolved)
+            if attrs.get('data-name'):
+                self.named_forms.setdefault(attrs['data-name'], []).append(resolved)
 
     @property
     def noindex(self):
@@ -85,6 +96,22 @@ def audit(target, require_estimate, redirects, require_confirmation_seo=False):
         except (urllib.error.URLError, TimeoutError) as error:
             problems.append(f'{url}: {error}')
             return 0, url, {}, ''
+
+    def check_redirect(source, destination, label):
+        try:
+            status, _, headers, _ = fetch(source, set())
+        except (urllib.error.URLError, TimeoutError) as error:
+            problems.append(f'{label}: {error}')
+            return
+        location = headers.get('Location', '')
+        if status not in (301, 308) or urljoin(source, location) != destination:
+            problems.append(f'{label}: expected permanent redirect to {destination}, got {status} {location}')
+        else:
+            notes.append(f'{label} returns {status} to {destination}')
+
+    if live:
+        for path in ('/', '/privacy-policy?launch-check=1'):
+            check_redirect(APEX + path, LIVE + path, f'Apex {path}')
 
     robots_status, _, _, robots = read(base + '/robots.txt')
     sitemap_status, _, _, sitemap = read(base + '/sitemap.xml')
@@ -132,6 +159,14 @@ def audit(target, require_estimate, redirects, require_confirmation_seo=False):
             if live and path not in UTILITY and (page.noindex or not page.canonicals or
                     [value.rstrip('/') for value in page.canonicals] != [(base + path).rstrip('/')]):
                 problems.append(f'Indexing or canonical mismatch at {path}')
+            if live and any(origin(script) == STAGING for script in page.script_urls):
+                problems.append(f'Public page {path} loads a script from staging')
+            if check_confirmation_seo and path in ENQUIRY_FORMS:
+                name, destination = ENQUIRY_FORMS[path]
+                if page.named_forms.get(name) != [base + destination]:
+                    problems.append(f'Expected exactly one {name} at {path} redirecting to {destination}')
+                else:
+                    notes.append(f'{name} at {path} redirects to {destination}')
             for link in page.links | page.forms:
                 if live and origin(link) == STAGING:
                     problems.append(f'Public page {path} links to staging: {urlsplit(link).path}')
@@ -157,24 +192,8 @@ def audit(target, require_estimate, redirects, require_confirmation_seo=False):
     missing_status, _, _, _ = read(base + '/launch-audit-missing-5c3e11')
     if missing_status != 404:
         problems.append(f'Missing-page check returned {missing_status}')
-    if live:
-        status, landed, _, _ = read(APEX + '/')
-        if status != 200 or landed.rstrip('/') != LIVE:
-            problems.append(f'Apex did not land on the expected HTTPS www host: {landed}')
     for old, new in redirects.items():
-        client = urllib.request.build_opener(SiteRedirects(set()))
-        try:
-            with client.open(base + old, timeout=12) as response:
-                code, location = response.status, ''
-        except urllib.error.HTTPError as error:
-            code, location = error.code, error.headers.get('Location', '')
-        except (urllib.error.URLError, TimeoutError) as error:
-            problems.append(f'Legacy path {old}: {error}')
-            continue
-        if code not in (301, 308) or urljoin(base, location) != base + new:
-            problems.append(f'Legacy path {old}: expected permanent redirect to {new}, got {code} {location}')
-        else:
-            notes.append(f'Legacy path {old} returns {code} to {new}')
+        check_redirect(base + old, base + new, f'Legacy path {old}')
     return sorted(set(problems)), notes
 
 

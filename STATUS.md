@@ -1,11 +1,17 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Michael published the redirect and thank-you page changes to staging and confirmed receipt of the Estimate email. The staged SEO changes passed the release audit. The live tracker and 365-day cleanup passed local checks. The public HTTPS check still stops at the expired certificate.
+**Stage:** Michael selected the current staging build for Sunday. Webflow saved the Home contact test and Chrome reached its thank-you page. The staging release audit passed. The public HTTPS check still stops at the expired certificate.
 
 **Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `8fa3304` on `main`, before this batch.
-**Next action:** Run the public smoke check after cutover. Keep live maps for the later analytics-consent release. Finish physical-device checks and verify the live boss report after activation.
-**Needs Michael:** Select the Sunday build and arrange the custom-domain cutover, provide access to the physical phones and iPad Air 2, and configure the scoped reader and press Switch on in boss. Public maps still need rollout approval, capacity figures and privacy review.
+**Reviewed at commit:** `3cb7870` on `main`, before this batch.
+**Next action:** Complete the custom-domain cutover and run the public release checks. Keep live maps for the later analytics-consent release. Finish physical-device checks and verify the live boss report after activation.
+**Needs Michael:** Confirm receipt of Home test `MWP-SUN-HOME-01` and arrange the custom-domain cutover. The other tracker work still needs the physical phones and iPad Air 2, the scoped reader and Switch on in boss, and approval for the public maps rollout after capacity and privacy review.
+
+## 25 December 2026 - Verified Home contact on the chosen Sunday build
+
+- **Home form:** One labelled test passed native validation and was saved in Webflow at 23:14 UTC. Chrome reached `/contact-success` and displayed “Thanks”. The Home notification inbox check is pending. The earlier staging Estimate delivery was already confirmed. [Submission evidence](QA.md#authorised-staging-home-contact-submission)
+- **Release rehearsal:** Chrome passed Contact, Work, Shepherd Machinery, the six-question Estimate, Privacy Policy and both confirmation routes using desktop keyboard and phone-size touch emulation. The same checks passed in two runs with LocalDev disabled in the browser. The live staging build still serves the script. [Browser evidence](QA.md#sunday-release-browser-rehearsal)
+- **Cutover:** Recorded the existing Azure DNS targets and prepared a stricter release audit that checks the intended forms, staging script references and that the apex redirect preserves paths and queries. The published staging audit passed. On the public domain, both HTTPS checks still failed on the expired certificate. [Sunday checklist](docs/sunday-launch-check.md#release-gate-and-cutover-smoke-check)
 
 ## 25 December 2026 - Verified the staging publish and finished the local maps candidate
 

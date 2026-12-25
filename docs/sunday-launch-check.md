@@ -1,12 +1,18 @@
 # Sunday website launch check
 
-Michael confirmed a Sunday launch target on 25 December 2026. The exact version and cutover time are still open. This record covers the tracker boundary and checks on the published staging build. The website repository owns the domain move, redirects, form setup and release selection. [Website launch checklist](../../mwp-webflow/docs/launch-seo-checklist.md) · [Website roadmap](../../mwp-webflow/ROADMAP.md#r-059--redirect-the-old-sites-addresses-and-move-the-domain)
+Michael chose the current staging build for Sunday's launch. Webflow reports that it was published on 25 December 2026 at 23:00:55 UTC. The cutover time is open. The website repository owns the domain move, redirects and form setup. [Website launch checklist](../../mwp-webflow/docs/launch-seo-checklist.md) · [Website roadmap](../../mwp-webflow/ROADMAP.md#r-059--redirect-the-old-sites-addresses-and-move-the-domain)
+
+## Chosen build and Home contact test
+
+- Chrome checked the published Home **Email Form** with blank fields. The browser kept the visitor on Home and focused the Name field. One valid test with the optional telephone left blank reached `/contact-success` and displayed “Thanks”. Webflow saved submission `6b2ef8c56440b9bddb0db81c` at 23:14:13 UTC. Michael can look for `MWP-SUN-HOME-01` to verify inbox receipt. [Submission evidence](../QA.md#authorised-staging-home-contact-submission)
+- The read-only staging audit verified both named enquiry forms point to the intended confirmation routes, both confirmations return `200` with `noindex`, all 45 sitemap URLs return `200`, and all five archived aliases redirect permanently. The public probe still fails HTTPS on the apex and `www`.
+- In Chrome, keyboard at 1440 × 900 and emulated touch at 390 × 844 passed the Home Contact and Work navigation, Shepherd Machinery page, all six Estimate questions, Privacy Policy and both confirmation pages. The same checks passed at 1440 × 900 and 670 × 390 when Chrome substituted an empty response for `localdev-1.0.0.js`. This rehearsed the change before cutover. The published staging site still loads the script. These read-only runs produced no form or tracker writes and no page JavaScript exceptions. [Browser rehearsal](../QA.md#sunday-release-browser-rehearsal)
 
 ## Verified after the 25 December staging publish
 
 - Michael published staging at 23:00:55 UTC. All five archived paths in the audit returned HTTP 301 to their expected destinations. Three explicit rules were added in Webflow Publishing. Webflow already redirects the two trailing-slash variants. [Published redirect checks](#repeatable-release-audit-and-legacy-routes)
 - Sitemap indexing is off for `/contact-success` and `/estimate-consultation-success`. The audit found both routes return 200 and contain `noindex`, and neither is in the published sitemap. All 45 listed URLs returned 200. `/style-guide` remains listed. [Webflow indexing settings](https://help.webflow.com/hc/en-us/articles/33961368603539-Disable-search-engine-indexing)
-- The Home **Email Form** in Designer sends to Webflow, has Michael Auty at `michael@madewithpixels.co.uk` selected for notifications, and redirects to **Contact Success**. Its saved configuration and published confirmation route were verified. End-to-end Home submission and inbox delivery still need a test.
+- The Home **Email Form** in Designer sends to Webflow, has Michael Auty at `michael@madewithpixels.co.uk` selected for notifications, and redirects to **Contact Success**. The later real form test verified the saved submission and confirmation route.
 - Webflow confirmed backups `6b2ef4e55508ac785dfe3c52` before the redirect and indexing edits and `6b2ef5815508ac785dfe41c8` after. Both cover 61 pages in Designer.
 
 ## Earlier checks on 25 December
@@ -19,10 +25,14 @@ Michael confirmed a Sunday launch target on 25 December 2026. The exact version 
 
 ## Release gate and cutover smoke check
 
-1. Confirm the specific Sunday build and which enquiry routes it will expose. For each live form, verify the notification destination, send one agreed test, and confirm delivery and the expected success page.
-2. Carry the verified redirects and thank-you settings into the selected website build. Use the DNS values Webflow displays for the site's actual custom domains. Verify which hostname is the default and keep the current DNS values and redirect inventory available for recovery. Pointing DNS back to Azure only restores usable HTTPS once the legacy certificate is valid. [Webflow custom domains](https://help.webflow.com/hc/en-us/articles/33961334343827-How-do-I-connect-my-domain-to-Webflow) · [Webflow redirects](https://help.webflow.com/hc/en-us/articles/33961294898835-How-do-I-set-up-redirects-in-Webflow)
-3. After publication, check valid HTTPS on the apex and `www`, canonical-host redirection, Home, Estimate if included, one project, Privacy Policy and both configured form outcomes. Check representative legacy redirects, the real 404 behavior, the live `robots.txt` and sitemap, and canonical links on the production URLs. Keep staging separately blocked from indexing.
+1. Before publishing, check the chosen release still matches the tested staging build and take a Webflow backup if any settings or content have changed. Carry the verified redirects and thank-you settings into production. Detach the applied `LocalDev` script (`localdev` v1.0.0 in the site header) for the production publish. The registered script can be reapplied to the header if the staging `?local` workflow needs it. [Website performance item](../../mwp-webflow/ROADMAP.md#r-230--psi-re-run-after-the-jsdelivr-move-what-is-left-that-can-be-done)
+2. Attach the two production hostnames after the site has a paid plan. Use the DNS values Webflow displays for the actual site. Set `www` as the default domain and set the global canonical to `https://www.madewithpixels.co.uk` at launch. Keep the staging indexing block and verify the production crawl settings. [Webflow custom domains](https://help.webflow.com/hc/en-us/articles/33961334343827-How-do-I-connect-my-domain-to-Webflow) · [Webflow default domain](https://help.webflow.com/hc/en-us/articles/33961339571475-Set-a-default-domain) · [Webflow canonical tags](https://help.webflow.com/hc/en-us/articles/33961263684115-Set-canonical-tags-to-improve-SEO)
+3. After publication, check valid HTTPS on the apex and `www`, a permanent redirect that retains paths and queries, Home, Estimate, one project and Privacy Policy. Run the public audit for the legacy redirects, 404, `robots.txt`, sitemap, canonical tags, both thank-you pages and absence of LocalDev. Send an agreed test through each enabled form and verify Webflow receipt, the redirect and inbox delivery.
 4. Run `node qa/collection-boundary.mjs` from this repository after public HTTPS works. It checks that the staging switch still cannot enable tracking on the public host. Launching the website with public heatmaps off leaves visitor choice, physical-device tracker acceptance, and the private boss report on their own timelines. [Tracker rollout checklist](r004-visitor-choice.md#rollout-checklist)
+
+### DNS recovery baseline
+
+Public DNS on 25 December still returned an apex `A` of `13.69.68.16` and a `www` CNAME of `madewithpixels-website.azurewebsites.net`. No apex `AAAA` appeared in the query. The nameservers were `ns0.lcn.com`, `ns1.lcn.com` and `ns2.lcn.com`. Mail went to `mx0.lcn.com` and `mx1.lcn.com`, both priority 10. Use the actual Webflow instructions for web records and preserve mail and nameserver settings. Recheck the live DNS settings immediately before making changes. Pointing DNS back to Azure only restores usable HTTPS once the old certificate is valid.
 
 ## Repeatable release audit and legacy routes
 
@@ -30,6 +40,7 @@ After the staging publish, the audit returned 200 for all 45 sitemap pages and t
 
 ```sh
 python3 qa/launch-audit.py staging --require-estimate --require-confirmation-seo --redirects docs/sunday-legacy-redirects.json
+node qa/sunday-browser.mjs
 python3 qa/launch-audit.py live --require-estimate --redirects docs/sunday-legacy-redirects.json
 ```
 

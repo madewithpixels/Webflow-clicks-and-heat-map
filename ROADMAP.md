@@ -21,6 +21,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
 - **Published Estimate delivery (R-017, supporting R-007):** one authorised staging enquiry reached Webflow and matched the private report's confirmation count. Michael confirmed receipt of the email. [Submission evidence](QA.md#authorised-staging-estimate-submission).
+- **Sunday website release:** The chosen staging build passed the route, form and browser checks. The Home test reached Webflow and its confirmation page. The Home inbox check and the public custom-domain release remain open. [Cutover checklist](docs/sunday-launch-check.md).
 
 ### Optional research
 
