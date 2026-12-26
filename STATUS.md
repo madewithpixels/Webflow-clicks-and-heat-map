@@ -1,11 +1,21 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Michael selected the current staging build for Sunday. Webflow saved the Home contact test and Chrome reached its thank-you page. The staging release audit passed. The public HTTPS check still stops at the expired certificate.
+**Stage:** Staging now serves the Mednet 301. The Home contact test and the previous Chrome launch rehearsal are recorded. Webflow's Google tag field is empty and the consent bundle is awaiting install.
 
-**Last updated:** 25 December 2026 - Codex.
-**Reviewed at commit:** `3cb7870` on `main`, before this batch.
+**Last updated:** 26 December 2026 - Codex.
+**Reviewed at commit:** `5f4d025` on `main`, before this batch.
 **Next action:** Complete the custom-domain cutover and run the public release checks. Keep live maps for the later analytics-consent release. Finish physical-device checks and verify the live boss report after activation.
 **Needs Michael:** Confirm receipt of Home test `MWP-SUN-HOME-01` and arrange the custom-domain cutover. The other tracker work still needs the physical phones and iPad Air 2, the scoped reader and Switch on in boss, and approval for the public maps rollout after capacity and privacy review.
+
+## 26 December 2026 - Verified the new staging publish and Google tag settings
+
+- **Staging release:** The 10:39 UTC publish activated `/portfolio/mednet-consult` → `/portfolio/mednet`. The release audit passed all six redirects, 45 sitemap URLs and both thank-you routes. Chrome passed the desktop and narrow phone rehearsals. [Cutover record](docs/sunday-launch-check.md#mednet-and-portfolio-bookmark-follow-up)
+- **Analytics:** Webflow's built-in Google tag field is blank. The published Home and Estimate pages have no Google tag or consent bundle. The prepared GA4-only bundle contains the measurement ID and will load it after consent once installed. [Google Analytics status](docs/sunday-launch-check.md#google-analytics-status-on-26-december)
+
+## 25 December 2026 - Verified portfolio bookmark destinations and saved the Mednet redirect
+
+- **Portfolio and cutover:** Checked 40 archive cards and all 39 corresponding staged project paths. The old Mednet project URL returned 404. The 301 to the working Mednet page is saved for the next publish and included in the production audit. The current staging audit still passes. [Portfolio inventory](docs/sunday-portfolio-bookmarks.md) · [Redirect and backup evidence](docs/sunday-launch-check.md#mednet-and-portfolio-bookmark-follow-up)
+- **Accessibility:** Confirmed linked Home and Estimate enquiry labels. The spot check found contrast and landmark flags, and an isolated test confirmed a keyboard-focus improvement for two project scroll panels. [Accessibility evidence](QA.md#accessibility-spot-check-on-the-selected-release)
 
 ## 25 December 2026 - Verified Home contact on the chosen Sunday build
 

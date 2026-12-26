@@ -59,6 +59,20 @@ On 25 December 2026 at 23:14:13 UTC, Chrome verified that the native form blocks
 
 `node qa/sunday-browser.mjs` checked the 23:00:55 UTC staging publish. With reduced motion enabled, Chrome covered Home Contact and Work navigation, Shepherd Machinery, all six Estimate questions and the empty enquiry form, Privacy Policy and both confirmation pages. The keyboard run used 1440 × 900 and the touch-emulated run used 390 × 844. A second desktop run and a 670 × 390 touch-emulated run used the same pages while substituting an empty response for the site-wide LocalDev script. All four passed with zero form or tracker writes and zero page JavaScript exceptions. Phone tests used emulation. [Test script](qa/sunday-browser.mjs)
 
+The Firefox and WebKit desktop runs completed the main journey in at least one pass per engine. The runs also logged Webflow JavaScript chunk-load errors while visiting pages. Both implicated chunk URLs returned HTTP 200 when requested directly. Other attempts timed out during navigation in the test harness. Full Firefox and Safari sign-off is still open. The WebKit run used Playwright's WebKit build. [Test script](qa/sunday-browser.mjs)
+
+```sh
+node node_modules/playwright-core/cli.js install firefox webkit
+MAPS_QA_ENGINE=firefox node qa/sunday-browser.mjs
+MAPS_QA_ENGINE=webkit node qa/sunday-browser.mjs
+```
+
+### Accessibility spot check on the selected release
+
+On 25 December, axe scanned Home, Estimate entry, Shepherd Machinery, Privacy, both confirmation pages and the 404 page in Chrome at 1440 and 390 pixels wide. All four Home contact controls had linked native labels. The separately opened Estimate enquiry form also had labels for Name, Email Address and Comment. The scan flagged contrast on Home, Estimate, Privacy and the narrow project page, and repeated banner landmarks on all seven pages. Brand contrast is covered by the website's existing D-010 decision. [Brand contrast decision](../mwp-webflow/DECISIONS.md#d-010--the-brand-palette-doesnt-change-for-contrast-scores)
+
+On desktop, axe also flagged the project details and images as scroll areas without explicit keyboard focus. Both could receive programmatic focus in the tested Chrome and Firefox builds. Adding explicit focus and named regions in temporary browser tabs let Arrow Down scroll both panels, and a targeted Chrome axe recheck cleared that warning on Shepherd Machinery, Farmer Norton and Halstead Glass. This experiment left Webflow unchanged. Screen-reader testing and physical-device keyboard checks are still open.
+
 ## Published and hosted evidence from 3 December
 
 **Checked:** 3 December 2026, Chrome on the Mac Studio.

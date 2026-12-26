@@ -1,6 +1,6 @@
 # Sunday website launch check
 
-Michael chose the current staging build for Sunday's launch. Webflow reports that it was published on 25 December 2026 at 23:00:55 UTC. The cutover time is open. The website repository owns the domain move, redirects and form setup. [Website launch checklist](../../mwp-webflow/docs/launch-seo-checklist.md) · [Website roadmap](../../mwp-webflow/ROADMAP.md#r-059--redirect-the-old-sites-addresses-and-move-the-domain)
+Michael chose the staging build for Sunday's launch. The previous benchmarks and Home submission used the 25 December 2026 23:00:55 UTC release. Webflow records a newer staging publish at 10:39:22 UTC on 26 December. The cutover time is open. The website repository owns the domain move, redirects and form setup. [Website launch checklist](../../mwp-webflow/docs/launch-seo-checklist.md) · [Website roadmap](../../mwp-webflow/ROADMAP.md#r-059--redirect-the-old-sites-addresses-and-move-the-domain)
 
 ## Chosen build and Home contact test
 
@@ -14,6 +14,15 @@ Michael chose the current staging build for Sunday's launch. Webflow reports tha
 - Sitemap indexing is off for `/contact-success` and `/estimate-consultation-success`. The audit found both routes return 200 and contain `noindex`, and neither is in the published sitemap. All 45 listed URLs returned 200. `/style-guide` remains listed. [Webflow indexing settings](https://help.webflow.com/hc/en-us/articles/33961368603539-Disable-search-engine-indexing)
 - The Home **Email Form** in Designer sends to Webflow, has Michael Auty at `michael@madewithpixels.co.uk` selected for notifications, and redirects to **Contact Success**. The later real form test verified the saved submission and confirmation route.
 - Webflow confirmed backups `6b2ef4e55508ac785dfe3c52` before the redirect and indexing edits and `6b2ef5815508ac785dfe41c8` after. Both cover 61 pages in Designer.
+
+## Mednet and portfolio bookmark follow-up
+
+- The old Mednet path `/portfolio/mednet-consult` returned 404. The canonical project `/portfolio/mednet` returned 200. I saved the 301 in Webflow Publishing and verified it on staging after the 26 December publish. Webflow confirmed backup `6b2efcec151b842faba0739f` before and `6b2efd319cc02fbea12ea387` after the edit.
+- Compared all 40 active archived portfolio cards with the Webflow site. All 39 matched project destinations returned 200 and none of their archived fragments collide with existing staging Home IDs. The two Origin projects share one old link fragment. Provision Recruitment has no corresponding project. The inventory is ready for a later bookmark compatibility change. [Portfolio bookmark inventory](sunday-portfolio-bookmarks.md)
+
+## Google Analytics status on 26 December
+
+Leave the built-in Google tag field in Webflow Site settings → Integrations empty. The GA4-only madewithpixels consent bundle already contains `G-VRSMQ9CNPH` and loads the tag only after analytics consent. Webflow reported no built-in Google tags. The saved head and footer and the published Home and Estimate pages showed neither the consent bundle nor a Google tag. The site will collect GA4 data only after the planned bundle is installed, published and analytics is accepted. The bundle's install and production consent checks remain open. [madewithpixels consent bundle](../../MWP-Cookie-Consent-Banner/sites/madewithpixels/README.md) · [Webflow Google Analytics guidance](https://help.webflow.com/hc/en-us/articles/33961293143059-How-do-I-connect-my-Webflow-site-to-Google-Analytics)
 
 ## Earlier checks on 25 December
 
@@ -36,7 +45,7 @@ Public DNS on 25 December still returned an apex `A` of `13.69.68.16` and a `www
 
 ## Repeatable release audit and legacy routes
 
-After the staging publish, the audit returned 200 for all 45 sitemap pages and the 45 distinct first-party destinations found in the published HTML. It also checked the two confirmation pages directly. The production check validates canonicals, the crawl rule, the expected apex-to-www route and the absence of LocalDev. The audit reads pages only. Browser form submission and inbox delivery require separate checks.
+After the staging publish, the audit returned 200 for all 45 sitemap pages and the 45 distinct first-party destinations found in the published HTML. It also checked the two confirmation pages directly. The production check validates canonicals, the crawl rule, the expected apex-to-www route, the absence of LocalDev and the saved Mednet redirect. The audit reads pages only. Browser form submission and inbox delivery require separate checks.
 
 ```sh
 python3 qa/launch-audit.py staging --require-estimate --require-confirmation-seo --redirects docs/sunday-legacy-redirects.json
@@ -46,12 +55,13 @@ python3 qa/launch-audit.py live --require-estimate --redirects docs/sunday-legac
 
 Use `--require-estimate` for a release that includes Estimate. The live command uses normal HTTPS verification and currently stops at the expired public certificate. The redirect file records expected paths for inspection, independent of whether Webflow currently has the rules configured.
 
-| Path from the archived Azure site | Expected launch destination | Staging after 23:00 UTC publish |
+| Old URL path | Expected launch destination | Staging verification |
 | --- | --- | --- |
 | `/index.htm` | `/` | HTTP 301 to expected path |
 | `/content-usage/` | `/content-usage` | HTTP 301 to expected path |
 | `/content-usage/index.html` | `/content-usage` | HTTP 301 to expected path |
 | `/privacy-policy/` | `/privacy-policy` | HTTP 301 to expected path |
 | `/privacy-policy/index.html` | `/privacy-policy` | HTTP 301 to expected path |
+| `/portfolio/mednet-consult` | `/portfolio/mednet` | HTTP 301 after 26 December publish |
 
 Sources are the sibling `madewithpixels website/mwp-website` archive at `cd6c7a1`, its sitemap, its saved `web.config` and its two directory index files. The archived Home linked to 54 fragments. The staged Home HTML contains four matching IDs (`about`, `portfolio`, `pricing` and `testimonials`). Webflow's server redirects only receive the URL path. If old portfolio fragment links are still needed, check them in the browser and handle them separately. Standalone archive pages such as `/clients/dolphin/` are outside the prepared redirect set. [Expected redirect paths](sunday-legacy-redirects.json) · [Webflow 301 redirect settings](https://help.webflow.com/hc/en-us/articles/33961294898835-How-do-I-set-up-redirects-in-Webflow)

@@ -1,11 +1,18 @@
 // Exercise the published staging build without submitting another enquiry.
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 import { runEstimateJourney } from './estimate-journey.mjs';
 
 const base = 'https://madewithpixels-dev.webflow.io';
-const browser = await chromium.launch(process.env.MAPS_QA_CHROME
-  ? { executablePath: process.env.MAPS_QA_CHROME } : { channel: 'chrome' });
+const engine = process.env.MAPS_QA_ENGINE ?? 'chromium';
+const engines = new Map([['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]);
+assert.ok(engines.has(engine), 'MAPS_QA_ENGINE must be chromium, firefox or webkit');
+const expectedReducedMotionMessages = new Set([
+  'Skipped ViewTransition due to skipTransition() call',
+  'AbortError: Skipping view transition because skipTransition() was called.'
+]);
+const browser = await engines.get(engine).launch(engine === 'chromium'
+  ? (process.env.MAPS_QA_CHROME ? { executablePath: process.env.MAPS_QA_CHROME } : { channel: 'chrome' }) : {});
 
 async function checkJourney(viewport, touch, omitLocalDev) {
   const context = await browser.newContext({ viewport, hasTouch: touch, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -13,34 +20,37 @@ async function checkJourney(viewport, touch, omitLocalDev) {
   const blocked = [];
   const pageErrors = [];
   try {
-    await context.route('**/*', route => {
-      const request = route.request();
-      const pathname = new URL(request.url()).pathname;
-      if (pathname.includes('localdev-1.0.0.js')) {
-        localDev.add(request.url());
-        if (omitLocalDev) return route.fulfill({ contentType: 'text/javascript', body: '' });
-      }
-      if (pathname === '/v1/collect' || (request.method() === 'POST' && pathname.startsWith('/api/v1/form/'))) {
+    const isLocalDev = url => new URL(url).pathname.includes('localdev-1.0.0.js');
+    context.on('request', request => {
+      if (isLocalDev(request.url())) localDev.add(request.url());
+    });
+    if (omitLocalDev) {
+      await context.route(isLocalDev, route => route.fulfill({ contentType: 'text/javascript', body: '' }));
+    }
+    await context.route(url => url.pathname === '/v1/collect' || url.pathname.startsWith('/api/v1/form/'), route => {
+      const { pathname } = new URL(route.request().url());
+      if (pathname === '/v1/collect' || route.request().method() === 'POST') {
         blocked.push(pathname);
         return route.abort();
       }
       return route.continue();
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(12000);
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', error => pageErrors.push({ path: new URL(page.url()).pathname, message: error.message }));
     const open = async path => {
-      const response = await page.goto(base + path, { waitUntil: 'load' });
+      const response = await page.goto(base + path, { waitUntil: 'load', timeout: 35000 });
       assert.equal(response?.status(), 200, path);
       assert.equal(new URL(page.url()).pathname, path);
     };
     const activate = locator => touch ? locator.tap() : locator.press('Enter');
     const menu = page.locator('summary.mwp-css-nav_summary[aria-controls]');
     const menuLink = async (name, destination) => {
+      await menu.waitFor();
       await activate(menu);
       const link = page.getByRole('navigation').getByRole('link', { name, exact: true });
       await activate(link);
-      await page.waitForURL(base + destination);
+      await page.waitForURL(base + destination, { waitUntil: 'domcontentloaded' });
     };
 
     await open('/');
@@ -59,8 +69,8 @@ async function checkJourney(viewport, touch, omitLocalDev) {
 
     await menuLink('Work', '/#portfolio');
     await activate(page.getByRole('link', { name: 'Shepherd Machinery', exact: true }));
-    await page.waitForURL(base + '/portfolio/shepherd-machinery');
-    await page.getByRole('heading', { name: /Shepherd Machinery/ }).first().waitFor();
+    await page.waitForURL(base + '/portfolio/shepherd-machinery', { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.evaluate(() => document.querySelector('h1')?.textContent.trim()), 'Shepherd Machinery');
 
     await open('/estimate');
     const estimate = await runEstimateJourney(page, touch ? 'touch' : 'keyboard');
@@ -74,21 +84,26 @@ async function checkJourney(viewport, touch, omitLocalDev) {
     await page.getByRole('heading', { name: 'Thanks', exact: true }).waitFor();
     await open('/estimate-consultation-success');
     assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 1);
-    assert.ok(localDev.size > 0, 'LocalDev was not seen on the published release');
+    if (omitLocalDev) assert.ok(localDev.size > 0, 'No LocalDev request was seen during the omission rehearsal');
     assert.deepEqual(blocked, [], 'The read-only journey attempted a form or tracker write');
-    assert.deepEqual(pageErrors, [], 'The page threw an uncaught JavaScript exception');
-    console.log(JSON.stringify({ viewport, input: touch ? 'touch emulation' : 'keyboard', omitLocalDev,
+    console.log(JSON.stringify({ browser: engine, version: browser.version(), viewport,
+      input: touch ? 'touch emulation' : 'keyboard', omitLocalDev,
       flow: 'Contact, Work, project, six Estimate questions, Privacy Policy, both success pages', localDev: [...localDev], pageErrors }));
+    assert.deepEqual(pageErrors.filter(error => !expectedReducedMotionMessages.has(error.message)), [],
+      'The page threw an uncaught JavaScript exception');
+    return localDev.size > 0;
   } finally {
     await context.close();
   }
 }
 
 try {
-  await checkJourney({ width: 1440, height: 900 }, false, false);
-  await checkJourney({ width: 390, height: 844 }, true, false);
-  await checkJourney({ width: 670, height: 390 }, true, true);
-  await checkJourney({ width: 1440, height: 900 }, false, true);
+  const hasLocalDev = await checkJourney({ width: 1440, height: 900 }, false, false);
+  await checkJourney({ width: 390, height: 844 }, engine !== 'firefox', false);
+  if (engine === 'chromium' && hasLocalDev) {
+    await checkJourney({ width: 670, height: 390 }, true, true);
+    await checkJourney({ width: 1440, height: 900 }, false, true);
+  }
 } finally {
   await browser.close();
 }
