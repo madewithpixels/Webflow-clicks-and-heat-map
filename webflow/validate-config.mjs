@@ -70,12 +70,15 @@ export function validateSites(sites) {
         errors.push(`${at}: expected a page policy object`);
         continue;
       }
-      keys(page, ['performance', 'states', 'pace', 'scroll', 'zones', 'events', 'feedback'], at);
+      keys(page, ['colourScheme', 'performance', 'states', 'pace', 'scroll', 'zones', 'events', 'feedback'], at);
       const zones = list(page.zones, `${at}.zones`);
       const states = page.states === undefined ? [] : list(page.states, `${at}.states`);
       if (page.pace !== undefined) list(page.pace, `${at}.pace`);
       if (page.performance !== undefined && typeof page.performance !== 'boolean') {
         errors.push(`${at}.performance: expected a boolean`);
+      }
+      if (page.colourScheme !== undefined && typeof page.colourScheme !== 'boolean') {
+        errors.push(`${at}.colourScheme: expected a boolean`);
       }
       if (page.scroll !== undefined) {
         if (object(page.scroll)) {

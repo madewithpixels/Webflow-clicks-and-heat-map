@@ -8,6 +8,8 @@ export function seed(store, date) {
     for (const [layout, bp] of bps.entries()) {
       const sample = 32 - layout * 5 - days;
       const rows = [['sample', '', -1, sample]];
+      const dark = Math.floor(sample * 0.4);
+      rows.push(['colour-scheme', 'dark', -1, dark], ['colour-scheme', 'light', -1, sample - dark]);
       const seen = Math.floor(sample * 0.8);
       rows.push(['depth-sample', '', -1, sample], ['section-sample', 'folio', -1, sample],
         ['section-seen', 'folio', -1, seen], ['section-engaged', 'folio', -1, Math.floor(seen * 0.4)],

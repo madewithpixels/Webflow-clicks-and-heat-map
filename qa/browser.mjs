@@ -51,7 +51,7 @@ try {
     channel: process.env.MAPS_QA_CHROME ? undefined : 'chrome',
     executablePath: process.env.MAPS_QA_CHROME
   });
-  const context = await browser.newContext({ viewport: { width: 1200, height: 750 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 750 }, colorScheme: 'light', serviceWorkers: 'block' });
   await context.route('**/*', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -174,7 +174,7 @@ try {
   });
   await flush();
   for (const [kind, label, expected, cell] of [
-    ['sample', '', 1], ['click', 'fixture-click', 1],
+    ['sample', '', 1], ['colour-scheme', 'light', 1], ['click', 'fixture-click', 1],
     ['state-click', 'project_type--estimate-next', 3], ['reach', 'project_type', 1],
     ['reach', 'features', 1], ['advance', 'project_type', 1],
     ['feedback-shown', 'fixture-question', 1], ['feedback-answer', 'fixture-question--yes', 1],

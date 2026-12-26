@@ -31,6 +31,8 @@
   let run;
   const pending = new Map();
   const measured = new Map();
+  let colourSchemeEnabled = false;
+  let colourSchemeRecorded = false;
   let collectionVersion = 0;
   const crossed = new Set();
   const scrollRecorded = new Set();
@@ -94,6 +96,7 @@
     for (const [bp, rows] of pending) {
       if (rows.has('sample')) measured.delete(bp);
       for (const [kind, label, cell] of rows.values()) {
+        if (kind === 'colour-scheme') colourSchemeRecorded = false;
         if (kind === 'perf-profile') performanceRecorded.delete(bp + ':' + cell);
         if (kind === 'move') crossed.delete(bp + ':' + label + ':' + cell);
         if (scrollKinds.has(kind)) scrollRecorded.delete(scrollKey(bp, kind, label, cell));
@@ -131,10 +134,16 @@
     else if ([...pending.values()].reduce((count, rows) => count + rows.size, 0) < maxPendingRows) {
       bucket.set(id, [kind, label, cell, 1]);
     }
+    return bucket.has(id);
   }
 
   function sample(bp = breakpoint()) {
-    if (collecting() && !measured.has(bp)) add(bp, 'sample', '');
+    if (!collecting()) return;
+    if (!measured.has(bp)) add(bp, 'sample', '');
+    if (!colourSchemeEnabled || colourSchemeRecorded || document.hidden) return;
+    const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark'
+      : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : '';
+    if (scheme) colourSchemeRecorded = add(bp, 'colour-scheme', scheme);
   }
 
   const scrollKey = (bp, kind, label, cell = -1) => [bp, kind, label, cell].join(':');
@@ -464,7 +473,10 @@
       pace?.reset(true);
       stopScroll();
       void flush();
-    } else startScroll();
+    } else {
+      if (colourSchemeEnabled && !colourSchemeRecorded) sample();
+      startScroll();
+    }
   });
   window.addEventListener('pagehide', () => {
     sampleDepth();
@@ -534,6 +546,10 @@
         startScroll();
         if (run) trackStep('reach', run.step);
       }
+    },
+    enableColourSchemeReport() {
+      colourSchemeEnabled = true;
+      sample();
     },
     enablePerformanceReport() {
       if (performanceEnabled || !window.MWPScrollPace?.readPerformance) return;
@@ -711,6 +727,11 @@
           <div class="performance-report" hidden><h3>Performance settings</h3>
             <p>Page loads that used each setting. A load can appear in more than one row if settings changed. Caps are configured limits, not measured frame rates. Full/Lite describes the selected mode, not a successful stylesheet load.</p>
             <table><thead><tr><th scope="col">Settings</th><th scope="col">Page loads</th></tr></thead><tbody class="performance-rows"></tbody></table>
+          </div>
+          <div class="colour-scheme-report" hidden>
+            <h3>Browser colour preference</h3>
+            <p class="colour-scheme-note"></p>
+            <table class="colour-scheme-table"><thead><tr><th scope="col">Preference</th><th scope="col">Page loads</th></tr></thead><tbody class="colour-scheme-rows"></tbody></table>
           </div>
           <div class="pacing" hidden><h3>Scroll pacing</h3><div class="pacing-rows"></div></div>
           <section class="comparison" hidden aria-label="Date range comparison">
@@ -916,6 +937,24 @@
       depthRows.replaceChildren();
       sectionRows.replaceChildren();
       const rate = (count, sample) => sample ? count + ' / ' + sample + ' (' + Math.round(count / sample * 100) + '%)' : '—';
+      const colourSchemes = new Map(rows.filter(row => row.kind === 'colour-scheme').map(row => [row.label, row.count]));
+      const dark = colourSchemes.get('dark') || 0;
+      const light = colourSchemes.get('light') || 0;
+      const schemeSample = dark + light;
+      get('.colour-scheme-report').hidden = !colourSchemeEnabled && !schemeSample;
+      get('.colour-scheme-note').textContent = schemeSample
+        ? 'Share of page loads with a recorded browser colour preference.'
+        : 'No browser colour preference recorded for these dates and layout.';
+      get('.colour-scheme-table').hidden = !schemeSample;
+      const schemeRows = get('.colour-scheme-rows');
+      schemeRows.replaceChildren();
+      if (schemeSample) {
+        for (const [preference, count] of [['Dark', dark], ['Light', light]]) {
+          const row = schemeRows.insertRow();
+          row.insertCell().textContent = preference;
+          row.insertCell().textContent = rate(count, schemeSample);
+        }
+      }
       for (const depth of depthBands) {
         const tr = depthRows.insertRow();
         tr.insertCell().textContent = depth + '%';

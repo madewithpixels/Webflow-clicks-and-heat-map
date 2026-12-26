@@ -12,6 +12,7 @@ createVisitorChoice({
 });
 document.querySelector('#open-maps').addEventListener('click', () => maps.open());
 maps.enablePerformanceReport();
+maps.enableColourSchemeReport();
 maps.enableScrollReport();
 maps.enableFeedback();
 maps.enablePacing(() => {

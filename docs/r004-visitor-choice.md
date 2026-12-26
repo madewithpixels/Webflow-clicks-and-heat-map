@@ -75,6 +75,8 @@ Under **Website analytics, cookies and browser storage**, add this after the exi
 
 Update the **Cloudflare (delivery and security)** entry under **Who we share it with** to **Cloudflare (delivery, security and interaction maps)** and update the page's last-updated date. The draft describes the saved totals. The adjacent notice about the technical information needed to run the site still applies. [Current Privacy Policy](https://www.madewithpixels.co.uk/privacy-policy)
 
+The later dark and light feature records the browser's preference as a display setting. At switch-on, review adding “including whether the browser prefers dark or light colours” after “display settings” to make that explicit. [Feature and test](../ROADMAP.md#r-021--show-dark-and-light-browser-preferences)
+
 ## Switch-on runbook
 
 1. Record Michael's approval. Recheck the live snippets and current production Worker version. Run `node webflow/prepare-maps-consent.mjs` against the approved cookie pack. This writes `head.html` and `footer-additions.html` to `.maps/public-maps-release/` and the exact GA4-only pair to its `ga4-only-rollback/` subfolder. Follow the Webflow backup requirements and save the current site Head, Footer and Privacy Policy before editing.

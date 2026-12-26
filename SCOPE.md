@@ -30,6 +30,8 @@ Extend the private report with scroll depth, section exposure and animation paci
 
 Michael requested performance settings alongside pacing on 9 December 2026 (R-018), plus a proposal for private reporting in Boss (R-019). The proposed Boss view reads the existing counts; its build is tracked separately from the tracker features.
 
+Michael requested dark and light preference counts on 26 December 2026 (R-021). The report counts the browser's preference once per measured page load, without identifying visitors or reading a site's own theme switch.
+
 On 19 December 2026 Michael selected the proposed comparison extension (R-020). It compares two date ranges for the same site, page and layout; reports section reach, named interactions, Estimate step progress and pacing where the aggregate denominators support a meaningful measure; and offers a downloadable aggregate JSON export. Comparisons do not estimate unique people from overlapping settings rows, merge navigation jumps with manual pacing, or infer exact percentiles from histogram buckets.
 
 Linked cross-page journeys and session replay are research items. Any implementation that stores linked visits or recordings needs a separate decision on data collection, visitor choice and retention.

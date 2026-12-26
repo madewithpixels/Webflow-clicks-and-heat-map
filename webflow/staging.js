@@ -15,7 +15,10 @@
     if (location.origin !== 'https://madewithpixels-dev.webflow.io' || window.__mwpStagingAdapterInstalled) return;
     window.__mwpStagingAdapterInstalled = true;
   }
-  if (['/', '/estimate'].includes(location.pathname)) maps.enablePerformanceReport?.();
+  if (['/', '/estimate'].includes(location.pathname)) {
+    maps.enablePerformanceReport?.();
+    maps.enableColourSchemeReport?.();
+  }
 
   // Hooks may run before this adapter. Drain only the small, allowlisted records
   // captured during this opted-in page load, then listen for any later records.

@@ -3,9 +3,14 @@
 **Stage:** `www.madewithpixels.co.uk` and the GA4-only banner are live. The heatmap Worker and retention index are deployed with public collection off. The maps-enabled bundle and GA4 rollback are prepared against the currently published markup.
 
 **Last updated:** 26 December 2026 - Codex.
-**Reviewed at commit:** `de0999b` on `main`, before recording the rollout hold.
+**Reviewed at commit:** `b22396b` on `main`, before adding browser colour preference.
 **Public maps on hold:** Michael wants to finish work on the website first. Resume the traffic check and switch-on steps when he says the site is ready and gives the go-ahead. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
 **Other acceptance:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+
+## 26 December 2026 - Added browser colour preference to the staging reports
+
+- Home and Estimate now show dark and light browser preference counts and their shares of measured page loads that reported a preference. The change counts once per opted-in load. Two published staging tests returned `204`, and their stored D1 counts matched the two private overlays. Worker version `cadcae25-bc14-44d9-95ac-38586365f04e` keeps public collection off. [Tests and release evidence](QA.md#26-december-browser-colour-preference)
+- The separate Boss report still needs access to staging counts, activation and verification with those counts. Its existing integration passed again using disposable data. [Boss setup](docs/boss-reporting-read-credential.md)
 
 ## 26 December 2026 - Put public maps on hold
 

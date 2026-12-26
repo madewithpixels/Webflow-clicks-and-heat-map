@@ -30,13 +30,13 @@ const reader = 'test-only-published-maps-reader';
 const browser = await chromium.launch(process.env.MAPS_QA_CHROME
   ? { executablePath: process.env.MAPS_QA_CHROME } : { channel: 'chrome' });
 
-async function rehearse(viewport, input, breakpoint) {
+async function rehearse(viewport, input, breakpoint, colorScheme) {
   const db = new DatabaseSync(':memory:');
   db.exec(schema);
   const env = { DB: sqliteD1(db), MAPS_READ_TOKEN: 'test-only-published-master-reader',
     MAPS_LIVE_READ_TOKEN: reader, MAPS_ENABLE_MWP_LIVE: 'true' };
   const context = await browser.newContext({ viewport, hasTouch: input === 'touch',
-    reducedMotion: 'reduce', serviceWorkers: 'block' });
+    reducedMotion: 'reduce', colorScheme, serviceWorkers: 'block' });
   let phase = 'launch';
   const seen = [];
   const uploads = [];
@@ -110,6 +110,7 @@ async function rehearse(viewport, input, breakpoint) {
     await flush(home);
     assert.equal(count('/', 'click', 'project-shepherd-machinery'), 1);
     assert.equal(count('/', 'section-seen', 'folio'), 1, 'Work section reach');
+    assert.equal(count('/', 'colour-scheme', colorScheme), 1, 'Home browser colour preference');
 
     const estimate = await open('/estimate');
     await estimate.waitForFunction(() => window.__mwpLiveAdapterInstalled);
@@ -119,6 +120,7 @@ async function rehearse(viewport, input, breakpoint) {
       assert.equal(count('/estimate', 'reach', step), 1, step);
       assert.equal(count('/estimate', 'advance', step), Number(index < 5), step);
     }
+    assert.equal(count('/estimate', 'colour-scheme', colorScheme), 1, 'Estimate browser colour preference');
     assert.ok(uploads.length && uploads.every(batch => batch.status === 204 && batch.site === 'mwp-live' && batch.bp === breakpoint));
     assert.deepEqual(forms, []);
 
@@ -138,6 +140,9 @@ async function rehearse(viewport, input, breakpoint) {
     await tap(overlay.getByRole('button', { name: 'Unlock', exact: true }));
     const firstStep = overlay.locator('.funnel tbody tr').filter({ hasText: 'project type' });
     await firstStep.getByText('1 / 1 (100%)', { exact: true }).waitFor();
+    const preference = colorScheme === 'dark' ? 'Dark' : 'Light';
+    const schemeRow = overlay.locator('.colour-scheme-rows tr').filter({ hasText: preference });
+    await schemeRow.getByText('1 / 1 (100%)', { exact: true }).waitFor();
     await flush(overlay);
     assert.equal(uploads.length, beforeReport, 'The private report tab must not collect');
     await overlay.close();
@@ -162,7 +167,7 @@ async function rehearse(viewport, input, breakpoint) {
       const batches = uploads.filter(batch => batch.page === path);
       return [path, { batches: batches.length, rows: batches.reduce((total, batch) => total + batch.rows.length, 0) }];
     }));
-    console.log(JSON.stringify({ viewport, input, breakpoint, workload,
+    console.log(JSON.stringify({ viewport, input, breakpoint, colorScheme, workload,
       passed: 'renewed consent, Home click and Work reach, six Estimate reaches and five advances, private overlay, project exclusion and withdrawal' }));
   } finally {
     await context.close();
@@ -171,8 +176,8 @@ async function rehearse(viewport, input, breakpoint) {
 }
 
 try {
-  await rehearse({ width: 1440, height: 900 }, 'click', 'desktop');
-  await rehearse({ width: 390, height: 844 }, 'touch', 'mobile');
+  await rehearse({ width: 1440, height: 900 }, 'click', 'desktop', 'dark');
+  await rehearse({ width: 390, height: 844 }, 'touch', 'mobile', 'light');
 } finally {
   await browser.close();
 }

@@ -30,6 +30,7 @@ function validDate(date) {
 function validRows(rows, policy) {
   if (!Array.isArray(rows) || rows.length < 1 || rows.length > 500) return false;
   const keys = new Set();
+  let recordedColourScheme = false;
   return rows.every((row) => {
     if (!Array.isArray(row) || row.length !== 4) return false;
     const [kind, label, cell, count] = row;
@@ -44,6 +45,11 @@ function validRows(rows, policy) {
         (kind === 'depth-sample' ? cell === -1 : DEPTH_BANDS.has(cell));
     }
     if (!MAP_LABEL.test(label)) return false;
+    if (kind === 'colour-scheme') {
+      if (recordedColourScheme || policy.colourScheme !== true || cell !== -1 || count !== 1 || !['dark', 'light'].includes(label)) return false;
+      recordedColourScheme = true;
+      return true;
+    }
     if (kind === 'perf-profile') return policy.performance === true && label === 'settings-v1' &&
       count === 1 && cell >= 36 && cell < 6516 && cell % 3 === 0;
     if (kind === 'feedback-shown') return cell === -1 && count === 1 && Object.hasOwn(policy.feedback || {}, label);

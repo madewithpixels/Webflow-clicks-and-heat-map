@@ -7,7 +7,7 @@ const script = readFileSync(new URL('../public/maps.js', import.meta.url), 'utf8
 const attrs = new Map([['data-heatmap-zone', 'folio'], ['data-track', 'project-halstead']]);
 const pacing = readFileSync(new URL('../public/pace.js', import.meta.url), 'utf8');
 
-function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduced = false, fetch: fetchRequest } = {}) {
+function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduced = false, scheme, fetch: fetchRequest } = {}) {
   const events = new Map();
   const elementEvents = new Map();
   const batches = [];
@@ -65,7 +65,11 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduc
       disconnect() {}
       takeRecords() { return []; }
     },
-    matchMedia: query => ({ get matches() { return query.includes('prefers-reduced-motion') ? reduced : viewport <= Number(query.match(/\d+/)[0]); } }),
+    matchMedia: query => ({ get matches() {
+      if (query.includes('prefers-reduced-motion')) return reduced;
+      if (query.includes('prefers-color-scheme')) return scheme != null && query === `(prefers-color-scheme: ${scheme})`;
+      return viewport <= Number(query.match(/\d+/)[0]);
+    } }),
     fetch: fetchRequest || (async (_, options) => { batches.push(JSON.parse(options.body)); return { status: 204 }; })
   };
   runInNewContext(pacing + script, context);
@@ -89,6 +93,7 @@ function collector({ scriptOptions = {}, taggedBeats = [], triggers, perf, reduc
       draw?.(frameTime);
     },
     setLite(value) { lite = value; },
+    setColourScheme(value) { scheme = value; },
     answer(value) {
       const button = { getAttribute: () => value };
       elementEvents.get('click')({ isTrusted: true,
@@ -102,6 +107,41 @@ function total(batches, bp, kind, label, cell = -1) {
     .filter(row => row[0] === kind && row[1] === label && row[2] === cell)
     .reduce((sum, row) => sum + row[3], 0);
 }
+
+test('browser colour preference follows consent and is counted once across resizing and theme changes', async () => {
+  const { maps, batches, resize, setColourScheme, lifecycle } = collector({ scheme: 'light' });
+  maps.enableColourSchemeReport();
+  await maps.flush();
+  assert.equal(batches.length, 0);
+
+  maps.setCollectionEnabled(true);
+  maps.setCollectionEnabled(false); // Discard the unsent light preference.
+  setColourScheme('dark');
+  lifecycle('visibilitychange', true);
+  maps.setCollectionEnabled(true);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'colour-scheme', 'dark'), 0);
+  lifecycle('visibilitychange', false);
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'colour-scheme', 'dark'), 1);
+  assert.equal(total(batches, 'desktop', 'colour-scheme', 'light'), 0);
+
+  setColourScheme('light');
+  resize(390);
+  maps.setCollectionEnabled(false);
+  maps.setCollectionEnabled(true);
+  await maps.flush();
+  assert.equal(total(batches, 'mobile', 'colour-scheme', 'light'), 0);
+  assert.equal(batches.flatMap(batch => batch.rows).filter(row => row[0] === 'colour-scheme').length, 1);
+});
+
+test('unsupported browser colour preference does not count as light', async () => {
+  const { maps, batches } = collector({ scriptOptions: { collect: 'on' } });
+  maps.enableColourSchemeReport();
+  await maps.flush();
+  assert.equal(total(batches, 'desktop', 'sample', ''), 1);
+  assert.equal(batches.flatMap(batch => batch.rows).filter(row => row[0] === 'colour-scheme').length, 0);
+});
 
 test('pacing measures current scroll positions against the clock at the time they are read', async () => {
   const { maps, batches, scrollTo } = collector();

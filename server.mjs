@@ -117,6 +117,7 @@ export const demoSite = {
       scroll: { sections: ['folio'] },
       pace: ['folio-demo-v1'],
       performance: true,
+      colourScheme: true,
       feedback: { 'work-relevance': ['yes', 'partly', 'no'] },
       events: {
         'repeat-click': ['project-halstead'],

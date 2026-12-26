@@ -1,5 +1,14 @@
 # Staging verification and second-site pilot
 
+## 26 December browser colour preference
+
+- The published-page rehearsal used dark desktop Chrome and light phone-size Chrome against the checked-in Worker and disposable SQLite. Home and Estimate each stored one matching preference after analytics consent. The private Estimate report showed the expected count and percentage. The report tab, project page and both withdrawn tabs added no uploads. The tested batches contained 13 aggregate rows for Home and 42 for Estimate in each viewport. No public map data or enquiry was sent.
+- Unit tests covered discarded preferences on withdrawal, one count after resizing and theme changes, unsupported preferences, backend validation and private access. A report with three dark and one light count among ten measured runs showed 75% and 25% based on four known preferences. Older dates cleared both percentages.
+- Worker version `cadcae25-bc14-44d9-95ac-38586365f04e` deployed with `MAPS_ENABLE_MWP_LIVE=false`. All three hosted browser assets matched the build, the public preflight returned `405` and the unauthenticated staging report returned `401` with `Cache-Control: no-store`. The retention schedule remains at 03:17 UTC. The previous version was `64b9263e-b14d-423d-8948-53fd278b2677`.
+- Starting from zero preference rows, a published staging Home visit with a dark preference and an Estimate visit with a light preference each returned `204`. D1 held exactly one matching desktop count on each page. In the PIN-unlocked staging overlays, Home showed dark **1 / 1 (100%)** and Estimate showed light **1 / 1 (100%)**. Both reports were locked again after checking.
+- All twelve collection-boundary cases passed after deployment. The six public cases attempted zero uploads, and a count-only D1 query found zero public totals. No Webflow publish was required.
+- All 77 unit tests, the configuration check, the isolated Chrome suite, the demo consent suite and the existing Boss report integration rehearsal passed. Boss was tested with disposable counts. Its deployed access and the colour preference display in Boss are still outside this check.
+
 ## 26 December public maps release rehearsal
 
 - Current public Home, Estimate and Shepherd Machinery returned HTTP `200` and matched the GA4-only `mwp-1` snippets built from cookie banner checkout `aafb175`. A fresh run of `qa/launch-audit.py live --require-estimate --redirects docs/sunday-legacy-redirects.json` passed 44 sitemap pages, 46 internal destinations, six permanent redirects, the apex path and query redirect and the two `noindex` confirmation pages. It still flagged the LocalDev script on all 44 pages.

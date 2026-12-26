@@ -300,5 +300,17 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 **Progress:** The comparison shipped in the 25 December Worker release. The downloaded JSON for Desktop Home contained the selected dates and matched the private report's 34 measured loads and one Work menu click at the time of download. It included all three unmatched pacing labels. Empty 24 December rates and differences were null.
 
+### R-021 · Show dark and light browser preferences
+
+**State:** built · **Evidence:** verified (live) on staging · **Acceptance:** pending
+
+**From:** Michael, 26 December 2026, asked for dark and light mode counts.
+
+**Exit criteria:** Home and Estimate count the browser's dark or light preference once per opted-in page load. The private report shows counts and percentages by page, layout and dates. Old periods with no preference data report no result. Public collection follows the hold in R-004.
+
+**Try:** Unlock the [Home report](https://madewithpixels-dev.webflow.io/?mwp-maps) or [Estimate report](https://madewithpixels-dev.webflow.io/estimate?mwp-maps) and find **Browser colour preference**. The Desktop report for 26 December has one controlled test count per page.
+
+**Evidence:** [Browser colour preference checks](QA.md#26-december-browser-colour-preference).
+
 **Populated Estimate comparison:** On 25 December, Chrome verified the published report and JSON for 25 versus 3 December at Desktop. Project type showed 3/3 against 1/2, with −50.0 percentage points under **Compared minus selected**. The JSON records the same direction and both periods' measures. Both periods had no pacing data. [QA evidence](QA.md#full-estimate-steps-and-populated-date-comparison).
 **Evidence links:** [Published export check](STATUS.md#25-december-2026---verified-wheel-counts-visitor-choice-and-comparison-export), [comparison calculations and export fixtures](test/compare.test.mjs), [overlay range and rendering fixture](test/overlay.test.mjs), implementation commits `84bdfc0` and `0877d7d`.

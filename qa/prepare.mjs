@@ -30,7 +30,7 @@ const config = {
 };
 const page = {
   zones: ['estimate'], states: ['project_type', 'features'],
-  performance: true, scroll: { sections: ['estimate'] }, pace: ['estimate-fixture-v1'], feedback: { 'fixture-question': ['yes', 'no'] },
+  performance: true, colourScheme: true, scroll: { sections: ['estimate'] }, pace: ['estimate-fixture-v1'], feedback: { 'fixture-question': ['yes', 'no'] },
   events: {
     click: ['fixture-click', 'working', 'slow', 'unresponsive', 'repeat', 'estimate-next', 'estimate-back'],
     dwell: ['estimate-next', 'estimate-back'],

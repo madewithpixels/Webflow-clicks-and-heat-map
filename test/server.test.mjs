@@ -121,6 +121,28 @@ test('analytics rows enforce per-page labels and valid aggregate bands', async t
   ].entries()) assert.equal((await write(12 + index, [row])).status, 400);
 });
 
+test('browser colour preference is private and accepts only one known preference on enabled pages', async t => {
+  const server = makeServer({ sites: {
+    demo: { ...sites.demo, pages: { ...demoSite.pages, '/disabled': { ...demoSite.pages['/'], colourScheme: false } } }
+  } });
+  t.after(() => server.close());
+  const write = (id, rows, options) => request(server, 'POST', '/v1/collect', { origin }, batch(id, rows, options));
+  const dark = ['colour-scheme', 'dark', -1, 1];
+  const light = ['colour-scheme', 'light', -1, 1];
+  assert.equal((await write(1, [dark])).status, 204);
+  assert.equal((await write(2, [light])).status, 204);
+  assert.equal((await write(2, [light])).status, 204);
+  assert.equal((await write(3, [dark, light])).status, 400);
+  assert.equal((await write(4, [dark], { page: '/disabled' })).status, 400);
+  for (const row of [['colour-scheme', 'unknown', -1, 1], ['colour-scheme', 'light', 0, 1], ['colour-scheme', 'dark', -1, 2]]) {
+    assert.equal((await write(5, [row])).status, 400);
+  }
+  assert.equal((await request(server, 'GET', report)).status, 401);
+  const { status, body } = await request(server, 'GET', report, auth);
+  assert.equal(status, 200);
+  assert.deepEqual(body.rows.map(({ kind, label, cell, count }) => [kind, label, cell, count]), [dark, light]);
+});
+
 test('site readers see only their site from its configured origin', async t => {
   const other = 'https://second.example.org';
   const otherReport = report.replace('site=demo', 'site=second');

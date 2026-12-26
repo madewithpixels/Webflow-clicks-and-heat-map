@@ -53,13 +53,13 @@ On 25 December the site’s Webflow Analyze endpoint returned HTTP 403 `Analyze 
 
 On 26 December, Cloudflare's `d1AnalyticsAdaptiveGroups` reported combined account usage by UTC day. From 12 through 25 December, the busiest complete day for writes was 25 December with **1,051 rows written** and **16,005 rows read**. The account subscription response listed Teams Free Base with no Workers Paid subscription. The model uses the Workers Free allowances of 100,000 writes and 5 million reads per day. The observed peak leaves 98,949 writes before new public traffic and cleanup. [D1 account analytics](https://developers.cloudflare.com/d1/observability/metrics-analytics/) · [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
 
-The controlled `mwp-2` rehearsal on copies of the published pages produced two Home batches with 12 aggregate rows and one Estimate batch with 41 rows in each viewport. Applying one receipt and receipt-index write per batch and up to one live index write per aggregate row, those visits model up to 28 writes for Home and 84 for Estimate. Keep the larger staging assumption of **64 writes per opted-in load** for an 80% Home, 20% Estimate mix. Longer visits, a larger Estimate share, report reads, cleanup and concurrent account activity need separate allowance. [Rehearsal evidence](../QA.md#26-december-public-maps-release-rehearsal)
+The latest `mwp-2` rehearsal on copies of the published pages produced two Home batches with 13 aggregate rows and one Estimate batch with 42 rows in each viewport. Applying one receipt and receipt-index write per batch and up to one live index write per aggregate row, those visits model up to 30 writes for Home and 86 for Estimate. Use **66 writes per opted-in load** for an 80% Home, 20% Estimate mix. That adds up to two writes for the browser colour preference to the earlier 64-write staging model. Longer visits, a larger Estimate share, report reads, cleanup and concurrent account activity need separate allowance. [Rehearsal evidence](../QA.md#26-december-browser-colour-preference)
 
 | Opted-in Home and Estimate loads per UTC day | Modeled maps writes | Modeled account writes with the observed baseline |
 | ---: | ---: | ---: |
-| 250 | 16,000 | 17,051 |
-| 1,000 | 64,000 | 65,051 |
-| 1,500 | 96,000 | 97,051 |
+| 250 | 16,500 | 17,551 |
+| 1,000 | 66,000 | 67,051 |
+| 1,500 | 99,000 | 100,051 |
 
 26 December was the cutover day and only a partial UTC day at the time of the check. Michael approved the initial budget of 250 opted-in page loads per day and expects lower daily visitor traffic. Compare representative public Home and Estimate load counts and their split with the model before switch-on. Use total eligible loads as a stress case when consent rates are unknown. The candidate has no sampling or daily volume cap. Check combined D1 writes and collection errors during the first release window and after the first full UTC day. If activity exceeds the agreed budget, pause public collection using the Worker flag and recheck the traffic mix and accounting usage. [Approval](../DECISIONS.md#d-007---approve-the-initial-public-heatmap-scope-and-budget) · [Switch-on runbook](r004-visitor-choice.md#switch-on-runbook)
 

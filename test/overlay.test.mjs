@@ -102,6 +102,7 @@ function setupOverlay(fetch, saved = new Map()) {
   };
   return {
     get, open: () => window.MWPMaps.open(), pageButton,
+    enableColourSchemeReport: () => window.MWPMaps.enableColourSchemeReport(),
     pendingFrames: () => frame.size,
     flushFrames: tick,
     layoutReads: () => layoutReads,
@@ -464,4 +465,29 @@ test('performance settings display counts and clear when the report filters chan
   get('select').value = 'tablet';
   get('select').listeners.change();
   assert.equal(get('.performance-report').hidden, true);
+});
+
+test('browser colour preference percentages exclude unclassified page loads and clear for older dates', async () => {
+  let reportRows = [
+    ...report,
+    { kind: 'colour-scheme', label: 'dark', cell: -1, count: 3 },
+    { kind: 'colour-scheme', label: 'light', cell: -1, count: 1 }
+  ];
+  const { get, open, enableColourSchemeReport } = setupOverlay(async () => ({ ok: true, json: async () => ({ rows: reportRows }) }));
+  enableColourSchemeReport();
+  open();
+  get('input[type=password]').value = 'test-token';
+  get('.login').listeners.submit({ preventDefault() {} });
+  await new Promise(setImmediate);
+  assert.equal(get('.colour-scheme-table').hidden, false);
+  assert.deepEqual(get('.colour-scheme-rows').children.map(row => row.children.map(cell => cell.textContent)), [
+    ['Dark', '3 / 4 (75%)'], ['Light', '1 / 4 (25%)']
+  ]);
+
+  reportRows = report;
+  get('.refresh').listeners.click();
+  await new Promise(setImmediate);
+  assert.equal(get('.colour-scheme-report').hidden, false);
+  assert.equal(get('.colour-scheme-table').hidden, true);
+  assert.match(get('.colour-scheme-note').textContent, /No browser colour preference recorded/);
 });
