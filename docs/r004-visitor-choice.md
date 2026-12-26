@@ -63,9 +63,9 @@ node qa/published-maps-rehearsal.mjs
 
 ## Decisions for Michael
 
-1. Approve the Home and Estimate scope, the existing `mwp-2` Analytics wording and the Privacy Policy amendment below. Review the inventory and wording with your adviser as appropriate. The choice is stored for 180 days. The public maps totals have a separate 365-day retention period.
-2. Agree the initial traffic budget using representative public Home and Estimate loads and the measured account baseline. The draft pilot model uses 250 opted-in loads per day. The adapter collects from each eligible, consenting page load, so that forecast does not enforce a daily cap. [Capacity model](operations.md#public-rollout-budget)
-3. Give the go-ahead to publish the privacy and consent changes to `www.madewithpixels.co.uk` and enable the public Worker policy. After release, review the live report before recording acceptance.
+- **Agreed on 26 December.** Home and Estimate only, the `mwp-2` Analytics wording and the Privacy Policy amendment below. Visitors' choice is stored for 180 days. Daily totals are kept for 365 days. [Decision](../DECISIONS.md#d-007---approve-the-initial-public-heatmap-scope-and-budget)
+- **Agreed on 26 December.** Use 250 opted-in page loads per day for the initial budget. Check actual Home and Estimate traffic against that figure. Collection applies to each eligible, consenting page load. [Capacity model](operations.md#public-rollout-budget)
+- **Pending.** Michael's go-ahead to publish the privacy and consent changes and turn on heatmaps at `www.madewithpixels.co.uk`. Michael can review the report after release.
 
 ### Privacy Policy draft
 
@@ -88,6 +88,7 @@ Update the **Cloudflare (delivery and security)** entry under **Who we share it 
 - [x] Deploy the Worker and 365-day retention index with the public flag off. Verify hosted staging and the public boundary.
 - [x] Prepare and rehearse `mwp-2` and its rollback using published pages. Confirm the preference lifetime and fresh choice on version change.
 - [x] Measure account D1 use and document the initial rollout model.
-- [ ] Agree the privacy wording, scope, initial budget and production go-ahead with Michael.
+- [x] Agree the privacy wording, scope and initial budget with Michael.
+- [ ] Record the production go-ahead from Michael.
 - [ ] Set the live reader, publish the approved copy and banner, and enable the Worker policy.
 - [ ] Verify the live consent boundary, first stored counts, private reports and account usage. Record Michael's acceptance separately.

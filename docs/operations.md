@@ -61,7 +61,7 @@ The controlled `mwp-2` rehearsal on copies of the published pages produced two H
 | 1,000 | 64,000 | 65,051 |
 | 1,500 | 96,000 | 97,051 |
 
-26 December was the cutover day and only a partial UTC day at the time of the check. Compare representative public Home and Estimate load counts and their split with the model before switch-on. Use total eligible loads as a stress case when consent rates are unknown. The candidate has no sampling or daily volume cap. The proposed pilot budgets for 250 opted-in loads per day. Check combined D1 writes and collection errors during the first release window and after the first full UTC day. If activity exceeds the agreed budget, pause public collection using the Worker flag and recheck the traffic mix and accounting usage. [Switch-on runbook](r004-visitor-choice.md#switch-on-runbook)
+26 December was the cutover day and only a partial UTC day at the time of the check. Michael approved the initial budget of 250 opted-in page loads per day and expects lower daily visitor traffic. Compare representative public Home and Estimate load counts and their split with the model before switch-on. Use total eligible loads as a stress case when consent rates are unknown. The candidate has no sampling or daily volume cap. Check combined D1 writes and collection errors during the first release window and after the first full UTC day. If activity exceeds the agreed budget, pause public collection using the Worker flag and recheck the traffic mix and accounting usage. [Approval](../DECISIONS.md#d-007---approve-the-initial-public-heatmap-scope-and-budget) · [Switch-on runbook](r004-visitor-choice.md#switch-on-runbook)
 
 ## Check growth without deleting data
 

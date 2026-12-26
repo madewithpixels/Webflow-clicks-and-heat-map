@@ -3,10 +3,14 @@
 **Stage:** `www.madewithpixels.co.uk` and the GA4-only banner are live. The heatmap Worker and retention index are deployed with public collection off. The maps-enabled bundle and GA4 rollback are prepared against the currently published markup.
 
 **Last updated:** 26 December 2026 - Codex.
-**Reviewed at commit:** `f9f6ce5` on `main`, before this batch.
+**Reviewed at commit:** `a5c6862` on `main`, before recording the approvals below.
 **Next action:** Use the first representative public Home and Estimate traffic to check the rollout budget. After approval, provision the separate live reader, publish the approved banner and verify the first stored public counts. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
-**Needs Michael for public maps:** Approve the privacy copy and Home and Estimate scope, agree the initial traffic budget, and give the production go-ahead. [Decisions for Michael](docs/r004-visitor-choice.md#decisions-for-michael)
+**Needs Michael for public maps:** Give the go-ahead to publish the agreed copy and turn on collection. The Home and Estimate scope, privacy wording and starting budget are approved. [Decisions for Michael](docs/r004-visitor-choice.md#decisions-for-michael)
 **Other acceptance:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+
+## 26 December 2026 - Approved public maps scope and starting budget
+
+- Michael agreed to the proposed Home and Estimate scope, visitor consent and privacy wording. He agreed to using 250 opted-in page loads per day for planning and expects actual traffic to be lower. The production go-ahead and live report acceptance are pending. [Decision](DECISIONS.md#d-007---approve-the-initial-public-heatmap-scope-and-budget)
 
 ## 26 December 2026 - Rehearsed public maps and prepared release and rollback
 

@@ -78,3 +78,15 @@ Use a dedicated server-only bearer credential for aggregate report reads. Map ea
 **Consequence:** A Boss server must keep the credential secret and request only approved sites. Deployment and secret setup remain separate from this implementation. The Boss endpoint must still enforce signed-in user and project access.
 
 **Source:** Brief #635; [read-only report contract](README.md#read-only-server-reporting-api).
+
+## D-007 - Approve the initial public heatmap scope and budget
+
+**Status:** Accepted for scope, wording and planning budget. Production switch-on pending.
+
+**Date:** 26 December 2026
+
+Collect daily totals on Home and Estimate after visitors accept analytics. Count clicks, pointer movement, scroll reach and Estimate progress alongside broad screen and display settings. Keep the totals for 365 days and use the agreed cookie banner and Privacy Policy wording.
+
+Use 250 opted-in page loads per day for the initial capacity budget. Michael expects fewer than 250 visitors a day. Check observed Home and Estimate traffic and account usage against the plan.
+
+**Source:** Michael in chat on 26 December, confirming item 1 and saying “budget agreed” for item 2. [Approved wording and release steps](docs/r004-visitor-choice.md#decisions-for-michael) · [Capacity model](docs/operations.md#public-rollout-budget)
