@@ -1,6 +1,6 @@
 # Visitor choice and public maps rollout
 
-**State:** public GA4 banner live. Maps release rehearsed on copies of published pages. Public maps collection off.
+**State:** public GA4 banner live. Maps release rehearsed on copies of published pages. Public maps collection on hold at Michael's request.
 
 ## Demonstration
 
@@ -65,7 +65,7 @@ node qa/published-maps-rehearsal.mjs
 
 - **Agreed on 26 December.** Home and Estimate only, the `mwp-2` Analytics wording and the Privacy Policy amendment below. Visitors' choice is stored for 180 days. Daily totals are kept for 365 days. [Decision](../DECISIONS.md#d-007---approve-the-initial-public-heatmap-scope-and-budget)
 - **Agreed on 26 December.** Use 250 opted-in page loads per day for the initial budget. Check actual Home and Estimate traffic against that figure. Collection applies to each eligible, consenting page load. [Capacity model](operations.md#public-rollout-budget)
-- **Pending.** Michael's go-ahead to publish the privacy and consent changes and turn on heatmaps at `www.madewithpixels.co.uk`. Michael can review the report after release.
+- **On hold.** Michael wants to finish work on the website first. Publish the privacy and consent changes and turn on heatmaps at `www.madewithpixels.co.uk` after he gives the go-ahead. [Hold decision](../DECISIONS.md#d-008---hold-public-heatmaps-until-the-site-is-ready)
 
 ### Privacy Policy draft
 

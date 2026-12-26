@@ -11,7 +11,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 ### Remaining builds
 
 - **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
-- **Live-site collection controls (R-004):** Michael approved the Home and Estimate scope, privacy wording and starting budget. The maps banner and its rollback are prepared. Check public traffic against the budget and get the production go-ahead. The release still needs a separate live reader and first-count verification. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook).
+- **Live-site collection controls (R-004):** Public switch-on is on hold until Michael is happy with the website and gives the go-ahead. The Home and Estimate scope, privacy wording and budget are approved for that release. [Hold decision](DECISIONS.md#d-008---hold-public-heatmaps-until-the-site-is-ready).
 - **Public collection check (R-004):** the twelve public and staging boundary cases passed after cutover and Worker deployment. Public Home and Estimate attempted zero uploads even with the staging test flags. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
 ### Release and verification
@@ -31,7 +31,7 @@ Cross-page journey research (R-012) is complete. Any future Work → Estimate �
 
 1. Finish the physical-device checks.
 2. Configure the scoped reader, use Switch on and verify the private boss report with staging counts.
-3. Check the public rollout budget against actual traffic, then complete the authorised maps activation and verify the first stored counts.
+3. Once Michael lifts the hold, check the public rollout budget against actual traffic and verify the first stored counts after activation.
 
 This is a recommended sequence, not deployment approval, a queued brief or acceptance.
 

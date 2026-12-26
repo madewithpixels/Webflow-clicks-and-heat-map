@@ -3,10 +3,13 @@
 **Stage:** `www.madewithpixels.co.uk` and the GA4-only banner are live. The heatmap Worker and retention index are deployed with public collection off. The maps-enabled bundle and GA4 rollback are prepared against the currently published markup.
 
 **Last updated:** 26 December 2026 - Codex.
-**Reviewed at commit:** `a5c6862` on `main`, before recording the approvals below.
-**Next action:** Use the first representative public Home and Estimate traffic to check the rollout budget. After approval, provision the separate live reader, publish the approved banner and verify the first stored public counts. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
-**Needs Michael for public maps:** Give the go-ahead to publish the agreed copy and turn on collection. The Home and Estimate scope, privacy wording and starting budget are approved. [Decisions for Michael](docs/r004-visitor-choice.md#decisions-for-michael)
+**Reviewed at commit:** `de0999b` on `main`, before recording the rollout hold.
+**Public maps on hold:** Michael wants to finish work on the website first. Resume the traffic check and switch-on steps when he says the site is ready and gives the go-ahead. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
 **Other acceptance:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+
+## 26 December 2026 - Put public maps on hold
+
+- Michael asked to leave public heatmaps off while the site still needs work. There is no scheduled switch-on. The scope, privacy wording and budget already agreed are recorded for when he is ready. [Decision](DECISIONS.md#d-008---hold-public-heatmaps-until-the-site-is-ready)
 
 ## 26 December 2026 - Approved public maps scope and starting budget
 

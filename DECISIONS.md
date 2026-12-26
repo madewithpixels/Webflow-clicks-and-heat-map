@@ -90,3 +90,13 @@ Collect daily totals on Home and Estimate after visitors accept analytics. Count
 Use 250 opted-in page loads per day for the initial capacity budget. Michael expects fewer than 250 visitors a day. Check observed Home and Estimate traffic and account usage against the plan.
 
 **Source:** Michael in chat on 26 December, confirming item 1 and saying “budget agreed” for item 2. [Approved wording and release steps](docs/r004-visitor-choice.md#decisions-for-michael) · [Capacity model](docs/operations.md#public-rollout-budget)
+
+## D-008 - Hold public heatmaps until the site is ready
+
+**Status:** On hold at Michael's request.
+
+**Date:** 26 December 2026
+
+Leave the GA4-only banner live and public heatmap collection off while website work continues. Resume when Michael says he is happy with the site and asks to switch on. Use the scope, wording and budget in [D-007](#d-007---approve-the-initial-public-heatmap-scope-and-budget) when preparing that release.
+
+**Source:** Michael in chat on 26 December, “Let’s leave it off for now. Site still needs work and no one will be looking at it this week. We’ll turn them on once I’m happy”.
