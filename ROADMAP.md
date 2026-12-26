@@ -4,14 +4,14 @@
 
 ## What remains
 
-The website and its GA4-only banner are live. The heatmap Worker and 365-day retention index are deployed with public collection off. The maps-enabled banner configuration was rehearsed locally. The boss report is built and needs activation. Work state, verification and Michael's acceptance are tracked below.
+The website and its GA4-only banner are live. The heatmap Worker and 365-day retention index are deployed with public collection off. The maps-enabled banner passed a rehearsal using the published pages and disposable storage. The boss report is built and needs activation. Work state, verification and Michael's acceptance are tracked below.
 
 We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how much scroll distance each scroll-tied animation gets and how strongly the desktop scroll catchers intervene on madewithpixels.
 
 ### Remaining builds
 
 - **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
-- **Live-site collection controls (R-004):** the hosted Worker and retention index are ready with collection off. Confirm Cloudflare capacity and privacy wording, configure the separate live reader, and activate the maps-enabled banner and Worker together. Verify consent and stored counts on the live site after the authorised release. [Rollout checklist](docs/r004-visitor-choice.md#rollout-checklist).
+- **Live-site collection controls (R-004):** the maps banner and its rollback are prepared and account-level D1 usage is measured. Confirm public traffic, approve the privacy wording and scope, and authorise production activation. The release still needs a separate live reader and first-count verification. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook).
 - **Public collection check (R-004):** the twelve public and staging boundary cases passed after cutover and Worker deployment. Public Home and Estimate attempted zero uploads even with the staging test flags. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
 ### Release and verification
@@ -31,7 +31,7 @@ Cross-page journey research (R-012) is complete. Any future Work → Estimate �
 
 1. Finish the physical-device checks.
 2. Configure the scoped reader, use Switch on and verify the private boss report with staging counts.
-3. Finish the maps rollout checks before enabling public collection, including Cloudflare capacity and privacy wording.
+3. Agree the public rollout budget and privacy wording, then complete the authorised maps activation and verify the first stored counts.
 
 This is a recommended sequence, not deployment approval, a queued brief or acceptance.
 
@@ -74,8 +74,8 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 **Depends on:** R-003  
 **Exit criteria:** Use the staging results to decide whether to enable collection on the live domain. If approved, agree where it runs, connect the visitor choice, and check traffic and database write costs before enabling it.
 
-**Progress:** Michael chose to tie future live maps to analytics consent and keep daily totals for 365 days. The deployed Worker contains a separate `mwp-live` key, limited to Home and Estimate on the apex and `www`, a consent-loaded adapter and independent indexed expiry. The public allowlist stays off. The GA4 banner is already live, and the maps-enabled bundle passed a local rehearsal against a disposable database. [Candidate and rollout checklist](docs/r004-visitor-choice.md#live-candidate).
-**Try:** On the local synthetic demo, use Allow collection, Refuse collection and Withdraw permission. Reload and open a second tab to check that the saved choice is followed. The [isolated Chrome check](docs/r004-visitor-choice.md#browser-verification) verified that both tabs discard pending activity on withdrawal and a tab with failed storage stays off.
+**Progress:** Michael chose to tie future live maps to analytics consent and keep daily totals for 365 days. The deployed Worker contains a separate `mwp-live` key, limited to Home and Estimate on the apex and `www`, a consent-loaded adapter and independent indexed expiry. The public allowlist stays off. Replaced only the consent snippets in local copies of the published pages and verified the updated choice and stored counts in Chrome using a disposable database. Account D1 usage, the draft privacy update, and the installation and rollback steps are recorded. [Live candidate](docs/r004-visitor-choice.md#live-candidate).
+**Try:** Run the [published-page rehearsal](QA.md#26-december-public-maps-release-rehearsal) to see the new consent choice and a private Estimate report backed by disposable counts.
 
 ## Next reports for the MWP site
 

@@ -1,5 +1,20 @@
 # Staging verification and second-site pilot
 
+## 26 December public maps release rehearsal
+
+- Current public Home, Estimate and Shepherd Machinery returned HTTP `200` and matched the GA4-only `mwp-1` snippets built from cookie banner checkout `aafb175`. A fresh run of `qa/launch-audit.py live --require-estimate --redirects docs/sunday-legacy-redirects.json` passed 44 sitemap pages, 46 internal destinations, six permanent redirects, the apex path and query redirect and the two `noindex` confirmation pages. It still flagged the LocalDev script on all 44 pages.
+- The maps rehearsal replaced only the consent snippets in those pages in desktop Chrome (1440 × 900) and phone portrait touch emulation (390 × 844). After accepting GA4 in `mwp-1`, `mwp-2` asked for consent again and loaded no tracker before acceptance. A pre-consent click never appeared in the totals. After acceptance, Home stored one Shepherd Machinery click and one Work section reach. Estimate stored one reach at each of six steps and one advance at each of the first five.
+- The private report returned `401` unauthenticated. Unlocking the Estimate overlay with a disposable reader showed Project type **1 / 1 (100%)** and the report tab added zero uploads. The project page loaded no tracker. Withdrawal in Cookie preferences reloaded both open tabs and stopped map requests. Each viewport produced two Home batches with 12 aggregate rows and one Estimate batch with 41 aggregate rows. Tracker requests ran through the checked-in Worker and disposable SQLite. Google Analytics was intercepted and no enquiry was sent.
+- Separately, the hosted public collection preflight still returned `405`, and a read-only D1 count found zero `mwp-live` totals. Live verification of accepted writes and reports is pending switch-on. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
+- All 73 unit tests, the isolated Chrome regression suite and the synthetic consent check passed.
+
+```sh
+node webflow/prepare-maps-consent.mjs
+node webflow/build-worker-assets.mjs
+node qa/live-consent.mjs
+node qa/published-maps-rehearsal.mjs
+```
+
 ## 26 December post-cutover and Worker verification
 
 - The [live release audit](docs/sunday-launch-check.md#26-december-production-verification) checked all 44 sitemap pages, six permanent redirects, the two exact form destinations and the default `www` redirect with a query. LocalDev was the only failure.

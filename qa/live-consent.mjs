@@ -1,20 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
 import worker from '../worker.mjs';
 import { sqliteD1 } from './sqlite-d1.mjs';
+import { prepareMapsConsent } from '../webflow/prepare-maps-consent.mjs';
 
-const cookieRepo = resolve(process.argv[2] ?? '../MWP-Cookie-Consent-Banner');
-const require = createRequire(import.meta.url);
-const buildPack = require(resolve(cookieRepo, 'sites/build-pack.cjs'));
-const settings = JSON.parse(await readFile(resolve(cookieRepo, 'sites/madewithpixels/next-maps.json'), 'utf8'));
-const { endpoint } = settings.interactionMaps;
-settings.interactionMaps.site = 'mwp-live';
-settings.interactionMaps.adapter = endpoint + '/webflow/live.js';
-const { files } = buildPack(settings, resolve(cookieRepo, 'dist'));
+const { maps: files, endpoint } = await prepareMapsConsent(process.argv[2]);
 const asset = path => readFile(new URL('../.maps/worker-assets/' + path, import.meta.url), 'utf8');
 const [collector, adapter] = await Promise.all([asset('maps.js'), asset('webflow/live.js')]);
 const home = `<main id="portfolio" style="min-height:160vh">

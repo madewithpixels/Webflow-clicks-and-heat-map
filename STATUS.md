@@ -1,11 +1,19 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** `www.madewithpixels.co.uk` and the GA4 consent banner are live. The heatmap Worker and retention index are deployed with public collection off. Staging writes and the private report passed after deployment.
+**Stage:** `www.madewithpixels.co.uk` and the GA4-only banner are live. The heatmap Worker and retention index are deployed with public collection off. The maps-enabled bundle and GA4 rollback are prepared against the currently published markup.
 
 **Last updated:** 26 December 2026 - Codex.
-**Reviewed at commit:** `4db1a64` on `main`, before this batch.
-**Next action:** Confirm account-level Cloudflare headroom and live traffic before the maps rollout. Finish the physical-device checks and verify the boss report after activation.
-**Needs Michael:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The public maps release still needs the approved privacy wording and go-ahead. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+**Reviewed at commit:** `f9f6ce5` on `main`, before this batch.
+**Next action:** Use the first representative public Home and Estimate traffic to check the rollout budget. After approval, provision the separate live reader, publish the approved banner and verify the first stored public counts. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
+**Needs Michael for public maps:** Approve the privacy copy and Home and Estimate scope, agree the initial traffic budget, and give the production go-ahead. [Decisions for Michael](docs/r004-visitor-choice.md#decisions-for-michael)
+**Other acceptance:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+
+## 26 December 2026 - Rehearsed public maps and prepared release and rollback
+
+- **Current live site:** Home, Estimate and Shepherd Machinery serve the exact generated GA4-only `mwp-1` snippets. The live release audit passed the 44 sitemap pages, 46 internal destinations, six legacy redirects, both confirmation pages, canonical URLs and the apex redirect. It still flagged LocalDev on all 44 pages. [Public verification](QA.md#26-december-public-maps-release-rehearsal)
+- **Release rehearsal:** Replaced only the consent snippets in local copies of those public pages. Desktop and phone-size Chrome verified fresh consent, a stored Home portfolio click, all six Estimate reaches and five advances, private reporting and two-tab withdrawal. All map writes went to disposable SQLite. [Public verification](QA.md#26-december-public-maps-release-rehearsal)
+- **Rollout budget:** Cloudflare reported a busiest complete day of 1,051 D1 writes across the account for 12–25 December UTC. The model uses Workers Free limits. Representative public traffic is still needed to estimate opted-in load. [Account baseline and pilot budget](docs/operations.md#public-rollout-budget)
+- **Handoff:** Generated the `mwp-2` and `mwp-1` snippets and drafted the Privacy Policy amendment. Public collection is off. [Decisions and switch-on runbook](docs/r004-visitor-choice.md#decisions-for-michael)
 
 ## 26 December 2026 - Verified the live launch and deployed the inactive maps release
 
