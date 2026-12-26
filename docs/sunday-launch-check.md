@@ -1,11 +1,17 @@
 # Sunday website launch check
 
-Michael chose the staging build for Sunday's launch. The previous benchmarks and Home submission used the 25 December 2026 23:00:55 UTC release. Webflow records a newer staging publish at 10:39:22 UTC on 26 December. The cutover time is open. The website repository owns the domain move, redirects and form setup. [Website launch checklist](../../mwp-webflow/docs/launch-seo-checklist.md) · [Website roadmap](../../mwp-webflow/ROADMAP.md#r-059--redirect-the-old-sites-addresses-and-move-the-domain)
+Michael confirmed the site is live at `https://www.madewithpixels.co.uk`. Webflow records the production publish of both custom domains at 11:34:42 UTC on 26 December 2026. The previous benchmarks and Home submission used the 25 December staging release. [Website launch checklist](../../mwp-webflow/docs/launch-seo-checklist.md) · [Website roadmap](../../mwp-webflow/ROADMAP.md#r-059--redirect-the-old-sites-addresses-and-move-the-domain)
+
+## 26 December production verification
+
+- Both HTTPS hostnames worked. The apex returned `301` to `www`, including the Privacy Policy probe with its query preserved. All 44 public sitemap URLs and 46 internal destinations worked, and all six legacy redirects returned `301` to their expected targets. Both confirmation pages returned `200` with `noindex` outside the sitemap. The Home and Estimate forms still point to their intended thank-you pages. This was a read-only check. The Home test inbox and public end-to-end deliveries remain open.
+- LocalDev was the only failure reported by the production audit. The published site still loads `localdev-1.0.0.js` on all 44 reviewed sitemap pages. In Chrome at desktop and phone widths the live Contact, Work, project, Estimate and thank-you journeys passed after rejecting analytics. The same checks passed with LocalDev omitted in the browser. Detaching the site header script and publishing it remains a website release action. [Browser evidence](../QA.md#26-december-post-cutover-and-worker-verification)
+- The active GA4-only banner passed default refusal, stored refusal, acceptance and two-tab withdrawal in Chrome, Firefox and WebKit with Google and collection requests intercepted. Public heatmaps stayed off, including with the staging test flags. [Consent and tracker evidence](../QA.md#26-december-post-cutover-and-worker-verification)
 
 ## Chosen build and Home contact test
 
 - Chrome checked the published Home **Email Form** with blank fields. The browser kept the visitor on Home and focused the Name field. One valid test with the optional telephone left blank reached `/contact-success` and displayed “Thanks”. Webflow saved submission `6b2ef8c56440b9bddb0db81c` at 23:14:13 UTC. Michael can look for `MWP-SUN-HOME-01` to verify inbox receipt. [Submission evidence](../QA.md#authorised-staging-home-contact-submission)
-- The read-only staging audit verified both named enquiry forms point to the intended confirmation routes, both confirmations return `200` with `noindex`, all 45 sitemap URLs return `200`, and all five archived aliases redirect permanently. The public probe still fails HTTPS on the apex and `www`.
+- The pre-cutover audit verified both named staging enquiry forms point to the intended confirmation routes, both confirmations return `200` with `noindex`, all 45 sitemap URLs return `200`, and all five archived aliases redirect permanently. HTTPS on the old Azure hosts was still failing at the time.
 - In Chrome, keyboard at 1440 × 900 and emulated touch at 390 × 844 passed the Home Contact and Work navigation, Shepherd Machinery page, all six Estimate questions, Privacy Policy and both confirmation pages. The same checks passed at 1440 × 900 and 670 × 390 when Chrome substituted an empty response for `localdev-1.0.0.js`. This rehearsed the change before cutover. The published staging site still loads the script. These read-only runs produced no form or tracker writes and no page JavaScript exceptions. [Browser rehearsal](../QA.md#sunday-release-browser-rehearsal)
 
 ## Verified after the 25 December staging publish
@@ -22,7 +28,7 @@ Michael chose the staging build for Sunday's launch. The previous benchmarks and
 
 ## Google Analytics status on 26 December
 
-Leave the built-in Google tag field in Webflow Site settings → Integrations empty. The GA4-only madewithpixels consent bundle already contains `G-VRSMQ9CNPH` and loads the tag only after analytics consent. Webflow reported no built-in Google tags. The saved head and footer and the published Home and Estimate pages showed neither the consent bundle nor a Google tag. The site will collect GA4 data only after the planned bundle is installed, published and analytics is accepted. The bundle's install and production consent checks remain open. [madewithpixels consent bundle](../../MWP-Cookie-Consent-Banner/sites/madewithpixels/README.md) · [Webflow Google Analytics guidance](https://help.webflow.com/hc/en-us/articles/33961293143059-How-do-I-connect-my-Webflow-site-to-Google-Analytics)
+Leave the built-in Google tag field in Webflow Site settings → Integrations empty. Webflow reports no built-in Google tags. The published GA4-only consent bundle already contains `G-VRSMQ9CNPH`. The production browser checks observed a single request for that tag per consenting page and zero before consent or after withdrawal. The checks intercepted Google code and data collection. [madewithpixels consent bundle](../../MWP-Cookie-Consent-Banner/sites/madewithpixels/README.md) · [Webflow Google Analytics guidance](https://help.webflow.com/hc/en-us/articles/33961293143059-How-do-I-connect-my-Webflow-site-to-Google-Analytics)
 
 ## Earlier checks on 25 December
 
@@ -51,9 +57,11 @@ After the staging publish, the audit returned 200 for all 45 sitemap pages and t
 python3 qa/launch-audit.py staging --require-estimate --require-confirmation-seo --redirects docs/sunday-legacy-redirects.json
 node qa/sunday-browser.mjs
 python3 qa/launch-audit.py live --require-estimate --redirects docs/sunday-legacy-redirects.json
+node qa/sunday-browser.mjs --live
+node qa/production-consent.mjs
 ```
 
-Use `--require-estimate` for a release that includes Estimate. The live command uses normal HTTPS verification and currently stops at the expired public certificate. The redirect file records expected paths for inspection, independent of whether Webflow currently has the rules configured.
+Use `--require-estimate` for a release that includes Estimate. The live command uses normal HTTPS verification and currently flags LocalDev. The redirect file records the required paths in both environments.
 
 | Old URL path | Expected launch destination | Staging verification |
 | --- | --- | --- |

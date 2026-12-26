@@ -62,15 +62,22 @@ The output gives totals and eligible row counts for two existing expiry rules an
 
 - Batch receipts. The scheduled Worker already expires them after nine days. Keep the cleanup window longer than the accepted late-upload period so a retry cannot be accepted twice.
 - Paired reader devices. The scheduled Worker already removes expired rows. Check expiry counts and PIN failures together before changing how long a device stays paired.
-- Daily totals. The deployed Worker has no totals expiry. The local candidate adds indexed 365-day expiry for public-site totals. The comparison query continues to show possible windows across existing data.
+- Daily totals. The Worker deployed on 26 December includes indexed 365-day expiry for public-site totals. The comparison query continues to show possible windows across existing data.
 
 On 25 December 2026, the staging preview returned 520 daily aggregate rows, 65 receipts and one reader device. It scanned 3,193 rows and wrote zero. The disposable QA database returned 44 aggregate rows, five expired receipts and one reader device. It scanned 281 rows and wrote zero. Treat these as dated growth checks, not report-read billing estimates.
 
 ## Live totals retention
 
-Migration `0003_live_totals_retention.sql` adds a partial index on the day for `mwp-live`. The migration and Wrangler deploy dry run passed. `EXPLAIN QUERY PLAN` on disposable local D1 returned `SEARCH totals USING INDEX totals_mwp_live_day (day<?)`. The scheduled expiry test includes the oldest retained day, the exact expiry day, older live totals, a second run and an old staging row that stays in place. The 03:17 UTC scheduled job runs separately from the flag allowing new public writes. Apply the migration before releasing the Worker, then verify the plan and measure the cleanup on hosted D1. [Cloudflare partial indexes and query plans](https://developers.cloudflare.com/d1/best-practices/use-indexes/)
+Migration `0003_live_totals_retention.sql` adds a partial index on the day for `mwp-live`. The migration and Wrangler deploy dry run passed. `EXPLAIN QUERY PLAN` on disposable local D1 and hosted D1 returned `SEARCH totals USING INDEX totals_mwp_live_day (day<?)`. The local scheduled expiry test includes the oldest retained day, the exact expiry day, older live totals, a second run and an old staging row that stays in place. The 03:17 UTC scheduled job runs separately from the flag allowing new public writes. Measure its cleanup workload on hosted D1 after the public site has eligible rows. [Cloudflare partial indexes and query plans](https://developers.cloudflare.com/d1/best-practices/use-indexes/)
 
 Budget for index writes on new live buckets and on expiry. An upper bound adds one index write per aggregate row in the staging model. At 23 aggregate rows for Home and 58 for Estimate, an 80/20 mix increases the estimate from about 34 to about 64 writes per opted-in load before cleanup. Use public traffic and D1 usage to revise that estimate before activation. [Cloudflare D1 billing](https://developers.cloudflare.com/d1/platform/pricing/#billing-metrics)
+
+## 26 December hosted deployment with public collection off
+
+- Built from `4db1a64`. Worker version `64b9263e-b14d-423d-8948-53fd278b2677` is active with `MAPS_ENABLE_MWP_LIVE=false`. The previous version is `d142fc0d-4f04-4b6e-ab61-4105c3c8834f`. Before applying migration `0003`, the remote migration list showed only that migration pending, the live partition was empty and a D1 Time Travel bookmark was recorded.
+- The migration completed. All three served browser assets matched the build. A staging preflight returned `204` with the staging origin, the public preflight returned `405` without an allowed origin, and the unauthenticated staging report returned `401` with `Cache-Control: no-store`.
+- A controlled staging Estimate advance returned `204`. The 26 December desktop first-step total went from zero to one in D1 and the private report displayed one of one. The public partition still had zero rows. The scheduled deletion trigger is deployed. The hosted index check was read-only. [Browser and stored-count evidence](../QA.md#26-december-post-cutover-and-worker-verification)
+- Before the migration, the tracker database reported 975 rows written and 10,478 rows read in the previous 24 hours. This measures the tracker database. Peak live load and the Cloudflare account's overall headroom remain open. [D1 billing metrics](https://developers.cloudflare.com/d1/platform/pricing/#billing-metrics)
 
 ## Release and verify
 

@@ -1,18 +1,18 @@
 # Webflow Click/Heat Map - Roadmap
 
-**Last updated:** 25 December 2026 - Codex
+**Last updated:** 26 December 2026 - Codex
 
 ## What remains
 
-The boss report is built and needs activation. The live collection candidate follows the cookie banner's analytics choice, with a separate site key and 365-day totals retention. Sunday website launch checks and maps rollout have separate release gates. Work state, verification and Michael's acceptance are tracked below.
+The website and its GA4-only banner are live. The heatmap Worker and 365-day retention index are deployed with public collection off. The maps-enabled banner configuration was rehearsed locally. The boss report is built and needs activation. Work state, verification and Michael's acceptance are tracked below.
 
 We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how much scroll distance each scroll-tied animation gets and how strongly the desktop scroll catchers intervene on madewithpixels.
 
 ### Remaining builds
 
 - **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
-- **Live-site collection controls (R-004):** the local candidate is built for Home and Estimate. Confirm Cloudflare capacity and privacy wording, then verify the authorised maps rollout after the domain cutover. [Rollout checklist](docs/r004-visitor-choice.md#rollout-checklist).
-- **Public collection check (R-004):** the six staging boundary cases passed. The public check is blocked by the expired certificate on the legacy Azure site. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
+- **Live-site collection controls (R-004):** the hosted Worker and retention index are ready with collection off. Confirm Cloudflare capacity and privacy wording, configure the separate live reader, and activate the maps-enabled banner and Worker together. Verify consent and stored counts on the live site after the authorised release. [Rollout checklist](docs/r004-visitor-choice.md#rollout-checklist).
+- **Public collection check (R-004):** the twelve public and staging boundary cases passed after cutover and Worker deployment. Public Home and Estimate attempted zero uploads even with the staging test flags. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
 ### Release and verification
 
@@ -21,11 +21,11 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 - **Physical phones (R-015):** check touch passes and tap placement on the iPhone 15 and a basic Android phone where available.
 - **iPad Air 2 (R-016):** compare scrolling with collection off and on, recording the selected performance mode.
 - **Published Estimate delivery (R-017, supporting R-007):** one authorised staging enquiry reached Webflow and matched the private report's confirmation count. Michael confirmed receipt of the email. [Submission evidence](QA.md#authorised-staging-estimate-submission).
-- **Sunday website release:** The chosen staging build passed the route, form and browser checks. The Home test reached Webflow and its confirmation page. The Home inbox check and the public custom-domain release remain open. [Cutover checklist](docs/sunday-launch-check.md).
+- **Sunday website release:** The site is live. The public route, form-destination and consent checks passed. LocalDev removal and end-to-end public form delivery remain open. [Cutover checklist](docs/sunday-launch-check.md).
 
 ### Optional research
 
-Cross-page journey research (R-012) is complete. Recommendation: narrow any future measure to one tab-level Work → Estimate → confirmed enquiry count, then keep real collection parked until visitor choice and retention are separately decided. Session replay (R-013) remains research. Neither feature is required for the current aggregate reports.
+Cross-page journey research (R-012) is complete. Any future Work → Estimate → confirmed enquiry count needs its own scope and approval. Session replay (R-013) remains research. The current release scope covers page-level aggregate counts.
 
 ### Recommended order
 
@@ -69,12 +69,12 @@ This is a recommended sequence, not deployment approval, a queued brief or accep
 
 ### R-004 · Decide whether to use the heatmap on the live site
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) with public collection off · **Acceptance:** pending
 **Task:** 43612573 in your boss list
 **Depends on:** R-003  
 **Exit criteria:** Use the staging results to decide whether to enable collection on the live domain. If approved, agree where it runs, connect the visitor choice, and check traffic and database write costs before enabling it.
 
-**Progress:** Michael chose to tie future live maps to analytics consent and keep daily totals for 365 days. The local candidate has a separate `mwp-live` key, limited to Home and Estimate on the apex and `www`, a consent-loaded adapter and independent indexed expiry. The deployed allowlist and banner installation are pending. [Candidate and rollout checklist](docs/r004-visitor-choice.md#live-candidate).
+**Progress:** Michael chose to tie future live maps to analytics consent and keep daily totals for 365 days. The deployed Worker contains a separate `mwp-live` key, limited to Home and Estimate on the apex and `www`, a consent-loaded adapter and independent indexed expiry. The public allowlist stays off. The GA4 banner is already live, and the maps-enabled bundle passed a local rehearsal against a disposable database. [Candidate and rollout checklist](docs/r004-visitor-choice.md#live-candidate).
 **Try:** On the local synthetic demo, use Allow collection, Refuse collection and Withdraw permission. Reload and open a second tab to check that the saved choice is followed. The [isolated Chrome check](docs/r004-visitor-choice.md#browser-verification) verified that both tabs discard pending activity on withdrawal and a tab with failed storage stays off.
 
 ## Next reports for the MWP site

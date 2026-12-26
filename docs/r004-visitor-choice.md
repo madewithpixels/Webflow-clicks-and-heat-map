@@ -42,22 +42,22 @@ This is draft wording for discussion, not legal approval. Confirm the exact meas
 
 On 25 December 2026, the browser check covered Home and Estimate on staging. An ordinary visit and a visit combining `?mwp-maps-test&mwp-maps` each attempted zero uploads. The combined query opened the private report. A visit with only `?mwp-maps-test` attempted one batch with one load count per page. The browser intercepted all uploads.
 
-The public-host check stopped at TLS verification. Chrome blocked the apex visit and curl rejected both public hostnames. The certificate they presented covered both names and expired at 23:59:59 UTC on 23 December 2026. The apex still resolved to `13.69.68.16`. The `www` CNAME reached `madewithpixels-website.azurewebsites.net`, which also resolved to that address. The Webflow staging hostname loaded separately and the Webflow site record listed zero custom domains. The website roadmap already tracks the eventual domain move and redirects as R-059. Restoring HTTPS on the current host is a separate production operation from that move. [Azure App Service certificate and binding guidance](https://learn.microsoft.com/en-us/azure/app-service/configure-ssl-certificate).
+Before the cutover, the old Azure certificate blocked the public test. After the cutover on 26 December, normal HTTPS and the apex-to-`www` redirect passed. The same browser checks on both hosts passed all twelve cases. Public Home and Estimate attempted zero uploads on ordinary visits and with either staging flag combination. The Worker rejected the live origin and allowed staging. [Published boundary checks](../QA.md#26-december-post-cutover-and-worker-verification)
 
 ```sh
 node qa/collection-boundary.mjs --staging-only
 node qa/collection-boundary.mjs
 ```
 
-The second command also checks the two public pages after the staging checks. It stops on a certificate error using Chrome's normal verification.
+The second command also checks the two public pages after the staging checks, using normal HTTPS verification.
 
 ## Live candidate
 
 Michael chose to gate maps on the cookie banner's analytics choice and release the banner in stages. The local build now supports `mwp-live` at `https://madewithpixels.co.uk` and `https://www.madewithpixels.co.uk` for `/` and `/estimate`. The Worker requires `MAPS_ENABLE_MWP_LIVE=true` and a distinct `MAPS_LIVE_READ_TOKEN` secret to accept that site's batches. The versioned cookie pack would use `interactionMaps.site` set to `mwp-live` and `interactionMaps.adapter` set to `https://mwp-interaction-maps.madewithpixels.workers.dev/webflow/live.js`. The live adapter skips the staging startup queue, so it starts on the already-rendered page and ignores buffered activity from before consent. The existing website's staging-specific preview and pacing motion hooks need a separate public review if those measures are required. [Cookie banner decision](../../MWP-Cookie-Consent-Banner/DECISIONS.md#d-044--interaction-maps-follow-the-analytics-choice)
 
-The daily UTC job uses the scheduled timestamp and expires `mwp-live` totals on and before the date 365 days earlier. The current day counts towards the 365-day window. The partial index only covers live totals and lets expiry continue even if collection is later disabled. Apply migration `0003_live_totals_retention.sql` before deploying this Worker. [Retention and capacity](operations.md#live-totals-retention)
+The daily UTC job uses the scheduled timestamp and expires `mwp-live` totals on and before the date 365 days earlier. The current day counts towards the 365-day window. The partial index only covers live totals and lets expiry continue even if collection is later disabled. Migration `0003_live_totals_retention.sql` and the Worker were deployed on 26 December with the public flag off. [Hosted deployment](operations.md#26-december-hosted-deployment-with-public-collection-off)
 
-The 25 December local Chrome check used the actual sibling cookie pack and the built tracker assets with all requests routed to fixtures. It verified zero tracker requests before consent, one stored Home click after consent, no queued click after withdrawal, and one stored Estimate advance and second-step reach after consent. On a project page and the staging hostname the pack started no tracker. The isolated browser suite also passed the existing staging loader, report and retry checks. After Michael's publish, the six opt-in and report cases passed on published staging with uploads intercepted. Public deployment, D1 maintenance and on-site consent remain unverified.
+The local Chrome check used the actual sibling maps-enabled cookie pack and the built tracker assets with all requests routed to fixtures. It verified zero tracker requests before consent, one stored Home click after consent, no queued click after withdrawal, and one stored Estimate advance and second-step reach after consent. On a project page and the staging hostname the pack started no tracker. This passed again against the current cookie project before the hosted deployment. The published banner is still GA4-only. Its refusal, grant and cross-tab withdrawal passed in Chrome, Firefox and WebKit with analytics intercepted. Public maps consent needs its own verification after activation.
 
 ```sh
 npm test
@@ -79,5 +79,7 @@ node qa/collection-boundary.mjs --staging-only
 - [ ] Review the data inventory and privacy notice with the appropriate adviser before any public rollout.
 - [x] Measure representative staging request volumes and model D1 write costs. [Staging workload](operations.md#staging-workload-for-a-live-rollout-decision).
 - [ ] Confirm peak public traffic, the Cloudflare plan and combined account headroom before enabling production collection.
-- [ ] Confirm public HTTPS and re-run the browser test that the staging switch leaves public collection off.
+- [x] Deploy the Worker and retention index with the public flag off. Verify the served assets and the existing staging report.
+- [x] Confirm public HTTPS and re-run the browser test that the staging switch leaves public collection off.
+- [ ] Configure the distinct live reader and enable the approved scope, then publish the maps-enabled banner.
 - [ ] Record the authorised release, exact configuration and post-release checks separately; this prototype does not authorise publishing or collection.

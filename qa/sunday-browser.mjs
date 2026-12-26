@@ -1,9 +1,10 @@
-// Exercise the published staging build without submitting another enquiry.
+// Exercise the published build without submitting another enquiry.
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { runEstimateJourney } from './estimate-journey.mjs';
 
-const base = 'https://madewithpixels-dev.webflow.io';
+const live = process.argv.includes('--live');
+const base = live ? 'https://www.madewithpixels.co.uk' : 'https://madewithpixels-dev.webflow.io';
 const engine = process.env.MAPS_QA_ENGINE ?? 'chromium';
 const engines = new Map([['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]);
 assert.ok(engines.has(engine), 'MAPS_QA_ENGINE must be chromium, firefox or webkit');
@@ -35,6 +36,12 @@ async function checkJourney(viewport, touch, omitLocalDev) {
       }
       return route.continue();
     });
+    if (live) {
+      await context.route(url => /(?:^|\.)(?:googletagmanager|google-analytics|doubleclick)\.com$/.test(url.hostname), route => {
+        blocked.push(new URL(route.request().url()).hostname);
+        return route.abort();
+      });
+    }
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => pageErrors.push({ path: new URL(page.url()).pathname, message: error.message }));
@@ -54,6 +61,12 @@ async function checkJourney(viewport, touch, omitLocalDev) {
     };
 
     await open('/');
+    if (live) {
+      const reject = page.locator('#cc-reject-btn');
+      await reject.waitFor();
+      await activate(reject);
+      await page.locator('#cc-banner').waitFor({ state: 'hidden' });
+    }
     await menuLink('Contact', '/#contact');
     const form = page.getByRole('form', { name: 'Email Form', exact: true });
     await form.getByPlaceholder('Your name', { exact: true }).focus();
@@ -73,7 +86,7 @@ async function checkJourney(viewport, touch, omitLocalDev) {
     assert.equal(await page.evaluate(() => document.querySelector('h1')?.textContent.trim()), 'Shepherd Machinery');
 
     await open('/estimate');
-    const estimate = await runEstimateJourney(page, touch ? 'touch' : 'keyboard');
+    const estimate = await runEstimateJourney(page, touch ? 'touch' : 'keyboard', { waitForTracker: !live });
     const estimateForm = estimate.locator('form[data-redirect="/estimate-consultation-success"]');
     if (!(await estimateForm.isVisible())) await activate(estimate.locator('[data-mwp="bar-cta"]:visible'));
     await estimateForm.waitFor();
@@ -86,7 +99,7 @@ async function checkJourney(viewport, touch, omitLocalDev) {
     assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 1);
     if (omitLocalDev) assert.ok(localDev.size > 0, 'No LocalDev request was seen during the omission rehearsal');
     assert.deepEqual(blocked, [], 'The read-only journey attempted a form or tracker write');
-    console.log(JSON.stringify({ browser: engine, version: browser.version(), viewport,
+    console.log(JSON.stringify({ target: live ? 'live' : 'staging', browser: engine, version: browser.version(), viewport,
       input: touch ? 'touch emulation' : 'keyboard', omitLocalDev,
       flow: 'Contact, Work, project, six Estimate questions, Privacy Policy, both success pages', localDev: [...localDev], pageErrors }));
     assert.deepEqual(pageErrors.filter(error => !expectedReducedMotionMessages.has(error.message)), [],

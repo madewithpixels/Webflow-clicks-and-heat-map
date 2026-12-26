@@ -31,3 +31,5 @@ Open **Reports → Website behaviour** as approved staff. Select Home, Desktop a
 ## Local integration rehearsal
 
 Run `node qa/boss-report.mjs` in the tracker repository with the boss checkout at `../boss`. Pass its path as the first argument if it is elsewhere. The script imports the actual Worker, boss report handler and boss report summary. It uses synthetic uploads, a disposable database, and fixture access decisions. The 25 December run against boss checkout `3283e5c` matched browser-reader and boss rows for Home, Estimate, Mobile portrait, an empty Tablet filter and an empty day. It confirmed the server key was refused for browser-origin, other-site and write requests. Missing and unapproved sessions stopped before the Worker was called. Supabase staff access and the live site mapping still need the post-activation check.
+
+The 26 December deployment rehearsal passed again against `3283e5c`. The hosted Worker still needs the scoped server reader before activation. Staging browser access was verified separately through the PIN-protected Estimate report. [Release verification](../QA.md#26-december-post-cutover-and-worker-verification)

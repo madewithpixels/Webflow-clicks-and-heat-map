@@ -1,11 +1,17 @@
 # Webflow Click/Heat Map - Status
 
-**Stage:** Staging now serves the Mednet 301. The Home contact test and the previous Chrome launch rehearsal are recorded. Webflow's Google tag field is empty and the consent bundle is awaiting install.
+**Stage:** `www.madewithpixels.co.uk` and the GA4 consent banner are live. The heatmap Worker and retention index are deployed with public collection off. Staging writes and the private report passed after deployment.
 
 **Last updated:** 26 December 2026 - Codex.
-**Reviewed at commit:** `5f4d025` on `main`, before this batch.
-**Next action:** Complete the custom-domain cutover and run the public release checks. Keep live maps for the later analytics-consent release. Finish physical-device checks and verify the live boss report after activation.
-**Needs Michael:** Confirm receipt of Home test `MWP-SUN-HOME-01` and arrange the custom-domain cutover. The other tracker work still needs the physical phones and iPad Air 2, the scoped reader and Switch on in boss, and approval for the public maps rollout after capacity and privacy review.
+**Reviewed at commit:** `4db1a64` on `main`, before this batch.
+**Next action:** Confirm account-level Cloudflare headroom and live traffic before the maps rollout. Finish the physical-device checks and verify the boss report after activation.
+**Needs Michael:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The public maps release still needs the approved privacy wording and go-ahead. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+
+## 26 December 2026 - Verified the live launch and deployed the inactive maps release
+
+- **Production site:** HTTPS, the permanent apex redirect, 44 sitemap URLs, all six redirects and both form destinations passed. The consent banner passed in Chrome, Firefox and WebKit with Google and tracker requests intercepted. The live site still serves LocalDev, the only failed release-audit check. [Production verification](docs/sunday-launch-check.md#26-december-production-verification)
+- **Hosted maps:** Applied `0003_live_totals_retention.sql` and deployed version `64b9263e-b14d-423d-8948-53fd278b2677` with public collection off. All served assets matched the build. A controlled staging Estimate advance returned `204`, the daily D1 count moved from zero to one and the private report matched. The public partition stayed empty. [Deployment and rollback record](docs/operations.md#26-december-hosted-deployment-with-public-collection-off)
+- **Boss:** The integration rehearsal passed against Boss checkout `3283e5c`. The scoped reader and live activation remain open. [Boss setup](docs/boss-reporting-read-credential.md)
 
 ## 26 December 2026 - Verified the new staging publish and Google tag settings
 

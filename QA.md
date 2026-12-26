@@ -1,5 +1,13 @@
 # Staging verification and second-site pilot
 
+## 26 December post-cutover and Worker verification
+
+- The [live release audit](docs/sunday-launch-check.md#26-december-production-verification) checked all 44 sitemap pages, six permanent redirects, the two exact form destinations and the default `www` redirect with a query. LocalDev was the only failure.
+- `node qa/sunday-browser.mjs --live` completed Contact, Work, Shepherd Machinery, all six Estimate questions and both thank-you pages after rejecting analytics. Chrome covered desktop keyboard, phone portrait touch emulation and two LocalDev-omitted runs. No enquiry, analytics upload or map batch was sent on the public site.
+- `node qa/production-consent.mjs` checked the actual GA4-only banner in Chrome 159, Firefox 162 and Playwright WebKit 27.2. Default and saved refusal produced zero tracking requests. After acceptance the banner requested one GA4 tag per consenting page. The preferences menu showed Necessary and Analytics, and withdrawal reloaded both same-origin tabs without another tag. Google code and all collection endpoints were intercepted. This verifies the banner wiring and request boundary. [Test script](qa/production-consent.mjs)
+- After Worker version `64b9263e-b14d-423d-8948-53fd278b2677` deployed, the six staging and six public opt-in cases passed with writes intercepted. A separate desktop staging Estimate test sent one real first-step advance. It returned `204`, the D1 total for 26 December went from zero to one, and the private Estimate report showed project type **1 / 1 (100%)**, with website size reached once. The browser report was locked again after the check. The live partition had zero rows. [Hosted deployment](docs/operations.md#26-december-hosted-deployment-with-public-collection-off)
+- The staging Estimate regression passed at all four breakpoints with one recorded blocked Next attempt, six reaches and five advances per run. The test now dismisses the consent banner first. The banner had intercepted the original phone-portrait test tap. [Estimate rehearsal](qa/staging-estimate-layouts.mjs)
+
 ## Repeatable local Chrome suite
 
 From the tracker repository in Terminal, run:
