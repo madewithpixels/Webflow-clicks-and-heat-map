@@ -10,7 +10,7 @@ We’ll use the scroll pacing and performance data (R-006 and R-018) to tune how
 
 ### Remaining builds
 
-- **Private reporting in Boss (R-019):** bring performance settings, scroll pacing, section reach, clicks and Estimate outcomes into one Website behaviour view, with page/date/layout filters and protected access to the existing counts. The report and its access checks are built locally. The scoped reader and Switch on remain open.
+- **Private reporting in boss (R-019):** Website behaviour is live for signed-in staff, reads staging counts and shows dark and light browser preferences. Home and Estimate matched the stored counts. Michael's review is pending. [Report](https://boss.madewithpixels.workers.dev/reports/website-behaviour)
 - **Live-site collection controls (R-004):** Public switch-on is on hold until Michael is happy with the website and gives the go-ahead. The Home and Estimate scope, privacy wording and budget are approved for that release. [Hold decision](DECISIONS.md#d-008---hold-public-heatmaps-until-the-site-is-ready).
 - **Public collection check (R-004):** the twelve public and staging boundary cases passed after cutover and Worker deployment. Public Home and Estimate attempted zero uploads even with the staging test flags. [Verification and retest](docs/r004-visitor-choice.md#staging-switch-and-public-https).
 
@@ -30,7 +30,7 @@ Cross-page journey research (R-012) is complete. Any future Work → Estimate �
 ### Recommended order
 
 1. Finish the physical-device checks.
-2. Configure the scoped reader, use Switch on and verify the private boss report with staging counts.
+2. Review the [private boss report](https://boss.madewithpixels.workers.dev/reports/website-behaviour).
 3. Once Michael lifts the hold, check the public rollout budget against actual traffic and verify the first stored counts after activation.
 
 This is a recommended sequence, not deployment approval, a queued brief or acceptance.
@@ -279,15 +279,17 @@ The first additions are scroll reach on Work, scroll pacing on the Home page and
 
 ### R-019 · Bring website behaviour reports into Boss
 
-**State:** built · **Evidence:** verified (local) · **Acceptance:** pending
+**State:** built · **Evidence:** verified (live) against staging data · **Acceptance:** pending
+
+**Try:** Open [Reports → Website behaviour](https://boss.madewithpixels.workers.dev/reports/website-behaviour) in boss. Choose Desktop and 20–26 December 2026. Home has one recorded dark preference and Estimate has one light preference. Select Mobile portrait on Estimate to see the older load with no recorded preference.
 
 **From:** Michael, 9 December 2026: Boss is a good place to collect and display the data. Follow-up: “Add tracking and propose the Boss integration”.
 **Exit criteria:** A private Boss report reads the existing collected counts and shows performance settings alongside scroll, reach, click and Estimate results with date/page/layout filters. A signed-in server endpoint protects the reader credential and checks access to the requested site. Verify matching totals, denied access, empty states and failed reads.
-**Proposal:** [Boss integration](README.md#proposed-boss-reporting-integration). Keep Cloudflare D1 as the source; add a Website behaviour view under Reports and a project link. The Boss view and server access check are built locally. In Chrome with synthetic data I verified the Reports link, filters, settings, historical pacing, Estimate totals, empty and failed views.
+**Proposal:** Keep Cloudflare D1 as the source and add Website behaviour under Reports and on the project page. The initial Chrome rehearsal verified the link, filters, settings, historical pacing, Estimate totals, empty and failed views with disposable data. [Boss integration](README.md#proposed-boss-reporting-integration)
 
-**Tracker foundation:** A dedicated server-only read credential can request the existing aggregates for explicitly approved sites. It cannot write collections or pair a PIN. The local API contract, synthetic multi-site fixture and separate deployment/secret setup note are in the [README](README.md#read-only-server-reporting-api) and [setup note](docs/boss-reporting-read-credential.md). The Worker code reached staging on 25 December. The unauthenticated boss function route returned HTTP 404 `Requested function was not found` that day. Configure the dedicated reader and use Switch on before verifying real counts and live staff access. [Boss activation checklist](../boss/docs/website-behaviour.md#switch-on).
+**Tracker foundation:** The dedicated server-only reader requests aggregates for its approved staging site. Collection writes and PIN pairing remain outside its permissions. [API contract](README.md#read-only-server-reporting-api) · [Setup record](docs/boss-reporting-read-credential.md)
 
-**Local integration:** The actual tracker Worker and boss report handler read identical Home, Estimate, Mobile portrait and empty results from disposable totals. The rehearsal covers filtered rows, summary counts, denied sessions and scope enforcement. The site mapping and live staff access still need checking after activation. [Integration rehearsal](docs/boss-reporting-read-credential.md#local-integration-rehearsal).
+**Live integration:** The linked site, staff access and private staging reader passed after switch-on. The signed-in report matched the stored Home, Estimate and Mobile portrait results, including the browser colour preferences and Estimate advances. A request without sign-in was refused. The disposable rehearsal also covers non-staff refusal, empty results and failed reads. [Release evidence](QA.md#26-december-live-boss-report).
 
 ### R-020 · Compare two reporting periods
 

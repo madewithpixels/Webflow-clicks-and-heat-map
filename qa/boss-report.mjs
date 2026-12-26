@@ -70,14 +70,16 @@ try {
   const commonHome = [sample, ['section-sample', 'folio', -1, 1], ['perf-profile', 'settings-v1', 5733, 1]];
   const homeSeen = [['section-seen', 'folio', -1, 1], ['pace-dwell', 'folio-exit-v1', 573326, 1]];
   const homeEngaged = [['click', 'menu-work', -1, 1], ['section-engaged', 'folio', -1, 1]];
-  for (const events of [[...homeSeen, ...homeEngaged, ['pace-jump', 'folio-exit-v1', 573500, 1]],
-    [...homeSeen, ...homeEngaged], homeSeen, []]) {
+  const dark = ['colour-scheme', 'dark', -1, 1];
+  const light = ['colour-scheme', 'light', -1, 1];
+  for (const events of [[...homeSeen, ...homeEngaged, ['pace-jump', 'folio-exit-v1', 573500, 1], dark],
+    [...homeSeen, ...homeEngaged, dark], [...homeSeen, light], []]) {
     assert.equal((await collect(home, [...commonHome, ...events])).status, 204);
   }
   const estimateStart = [sample, ['reach', 'project_type', -1, 1]];
   const estimateAdvance = [['advance', 'project_type', -1, 1], ['reach', 'website_size', -1, 1]];
-  for (const events of [[...estimateAdvance, ['estimate-attempt', 'enquiry', -1, 1], ['estimate-sent', 'enquiry', -1, 1]],
-    estimateAdvance, []]) {
+  for (const events of [[...estimateAdvance, ['estimate-attempt', 'enquiry', -1, 1], ['estimate-sent', 'enquiry', -1, 1], light],
+    [...estimateAdvance, light], []]) {
     assert.equal((await collect(estimate, [...estimateStart, ...events])).status, 204);
   }
   assert.equal((await collect({ ...home, layout: 'mobile' }, [sample])).status, 204);
@@ -98,6 +100,10 @@ try {
     approvedCounts.push(summarizeWebsiteBehaviour(values.rows));
   }
   assert.deepEqual(approvedCounts.map(report => report.loads), [4, 3, 1, 0, 0]);
+  assert.deepEqual(approvedCounts.map(report => report.colourPreference), [
+    { dark: 2, light: 1, total: 3 }, { dark: 0, light: 2, total: 2 },
+    { dark: 0, light: 0, total: 0 }, { dark: 0, light: 0, total: 0 }, { dark: 0, light: 0, total: 0 }
+  ]);
   assert.deepEqual(approvedCounts[0].clicks, [{ label: 'menu work', count: 2 }]);
   assert.deepEqual(approvedCounts[0].sections, [{ key: 'folio', label: 'folio', measured: 4, seen: 3, engaged: 2 }]);
   assert.equal(approvedCounts[0].settings[0].count, 4);

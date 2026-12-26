@@ -3,9 +3,15 @@
 **Stage:** `www.madewithpixels.co.uk` and the GA4-only banner are live. The heatmap Worker and retention index are deployed with public collection off. The maps-enabled bundle and GA4 rollback are prepared against the currently published markup.
 
 **Last updated:** 26 December 2026 - Codex.
-**Reviewed at commit:** `b22396b` on `main`, before adding browser colour preference.
+**Reviewed at commit:** `15b62e6` on `main`, before activating the boss report.
 **Public maps on hold:** Michael wants to finish work on the website first. Resume the traffic check and switch-on steps when he says the site is ready and gives the go-ahead. [Switch-on runbook](docs/r004-visitor-choice.md#switch-on-runbook)
-**Other acceptance:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The boss report needs its scoped reader and Switch on. Phone and iPad Air 2 acceptance still needs the physical devices.
+**Other acceptance:** Confirm the Home test `MWP-SUN-HOME-01` if it arrived. The boss report is ready for Michael's review. Phone and iPad Air 2 acceptance still needs the physical devices.
+
+## 26 December 2026 - Connected and verified the private boss report
+
+- **Changed:** Linked the existing madewithpixels site in boss and installed its staging-only reader. Switched on the Website behaviour service and released the dark and light breakdown on the signed-in report. [Report](https://boss.madewithpixels.workers.dev/reports/website-behaviour)
+- **Checked how:** Compared the signed-in report with the stored staging totals for 20–26 December UTC. Desktop Home showed 43 measured loads and one dark preference. Desktop Estimate showed six measured loads, one light preference and five advances from six first-step reaches. Estimate in Mobile portrait had one measured load and no recorded colour preference. [Release evidence](QA.md#26-december-live-boss-report)
+- **Still open:** Michael's review of the report. Public heatmaps remain on hold. The public preflight returned `405` and the public database still had zero map rows.
 
 ## 26 December 2026 - Added browser colour preference to the staging reports
 

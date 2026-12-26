@@ -1,6 +1,6 @@
 # Boss reporting read credential: deployment and setup
 
-The staging Worker supports the scoped reader. The boss function is committed and still needs live activation. Secret setup needs separate approval through the boss secret workflow. **Switch on** deploys the function from committed code.
+The private report is live for signed-in staff and reads staging only. On 26 December 2026, Michael authorised setup and switch-on. The scoped reader was provisioned on tracker Worker version `c4fc69cb-1704-4d2d-a27c-339ec4530e1c`, and the boss function went live at version 1. The signed-in report matched the staging counts. [Release evidence](../QA.md#26-december-live-boss-report)
 
 ## Secret format
 

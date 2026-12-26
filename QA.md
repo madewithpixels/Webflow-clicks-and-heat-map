@@ -1,5 +1,11 @@
 # Staging verification and second-site pilot
 
+## 26 December live boss report
+
+- Boss frontend commit `60ca168` was released as Worker version `22ecbb67-5fb1-40d5-a695-550ba841d7c3`. The switch-on request selected `website-behaviour` alone. Its immediate version check failed, then Supabase independently showed the service active at version 1 and the signed-in report loaded. Request 39 was corrected to match the verified result.
+- In the signed-in boss app for 20–26 December UTC, Desktop Home showed 43 loads, dark **1 / 1 (100%)** and light **0 / 1 (0%)**. Desktop Estimate showed six loads, dark **0 / 1 (0%)**, light **1 / 1 (100%)**, and Project type advanced **5 / 6 (83%)**. Estimate Mobile portrait showed one run, one first-step advance and no recorded colour preference. The figures matched D1. [Report](https://boss.madewithpixels.workers.dev/reports/website-behaviour)
+- The unsigned Boss function request returned `401` with `Cache-Control: private, no-store`. The scoped reader succeeded for staging server reads and was refused for browser-origin reads, writes and access to the public site key. The public preflight returned `405` and D1 contained zero public totals. The live non-staff path remains covered by the disposable access fixture.
+
 ## 26 December browser colour preference
 
 - The published-page rehearsal used dark desktop Chrome and light phone-size Chrome against the checked-in Worker and disposable SQLite. Home and Estimate each stored one matching preference after analytics consent. The private Estimate report showed the expected count and percentage. The report tab, project page and both withdrawn tabs added no uploads. The tested batches contained 13 aggregate rows for Home and 42 for Estimate in each viewport. No public map data or enquiry was sent.
